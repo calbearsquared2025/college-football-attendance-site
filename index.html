@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=b45f5e7d809a">
+  <link rel="stylesheet" href="./styles.css?v=a88fad5abad1">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=fa6ada48aad8"></script>
+  <script type="module" src="./app.js?v=a05bb1f143bc"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
@@ -28,6 +28,7 @@
       <option value="all">All FBS</option>
       <option value="conference">Conference</option>
       <option value="school">School</option>
+      <option value="bcs">Historical BCS AQ (2001–2013)</option>
       <option value="p5">Historical P5 (2014–2023)</option>
       <option value="p4">P4 (2024–present)</option>
       <option value="custom">Custom group</option>
@@ -231,6 +232,26 @@
     </div>
     <p class="conference-comparison-note" id="conferenceComparisonNote"></p>
   </details>
+  <section class="conference-trend-section" aria-labelledby="conferenceTrendTitle">
+    <div class="section-heading"><h2 id="conferenceTrendTitle">Conference Attendance Trends</h2></div>
+    <div class="conference-trend-controls">
+      <label class="field"><span>CONFERENCE MEMBERSHIP</span>
+        <select id="conferenceTrendMembership" aria-label="Conference trend membership basis">
+          <option value="historical">Actual members each season</option>
+          <option value="fixed">2026 school cohorts</option>
+        </select>
+      </label>
+      <label class="field"><span>COMPARE CONFERENCES</span><select id="conferenceTrendAdd" aria-label="Add conference to trend chart"></select></label>
+      <button type="button" class="text-button" id="conferenceTrendReset">Reset conferences</button>
+    </div>
+    <div class="chart-key" id="conferenceTrendLegend" aria-label="Selected conferences"></div>
+    <p class="trend-coverage-note">Average spectators per home game</p>
+    <div class="chart-container">
+      <svg id="conferenceTrendChart" viewBox="0 0 1050 300" role="img" tabindex="0" aria-label="Conference attendance from 2001 to 2026; click or use arrow keys to inspect seasons"></svg>
+      <div class="trend-tooltip" id="conferenceTrendTooltip" role="status" aria-live="polite" hidden></div>
+    </div>
+    <p class="conference-comparison-note" id="conferenceTrendNote"></p>
+  </section>
 
 </main>
 <footer class="site-footer">

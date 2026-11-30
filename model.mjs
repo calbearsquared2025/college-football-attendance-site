@@ -163,13 +163,20 @@ export function conferenceTrendSeries(currentRows, historicalRows, conference, m
 // attendance, so realignment cannot masquerade as attendance growth or loss.
 export const HISTORICAL_P5 = Object.freeze(["ACC","Big Ten","Big 12","Pac-10","Pac-12","SEC"]);
 export const MODERN_P4 = Object.freeze(["ACC","Big Ten","Big 12","SEC"]);
+// Conference AQ status, not individual BCS bowl eligibility (Notre Dame is independent).
+export function bcsAQConferences(year) {
+  if(year<FIRST_YEAR || year>2013) return [];
+  return ["ACC","Big Ten","Big 12",year<=2010?"Pac-10":"Pac-12","SEC",
+    year===2013?"American Athletic":"Big East"];
+}
 
 export function powerGroupMemberIds(membershipRows, cohort, category, baseline, target, levelMode = false) {
-  if(category !== "p5" && category !== "p4") throw new Error("Unknown power-conference category");
-  const anchor = category === "p5" ? (levelMode ? target : baseline) : target;
+  if(!["bcs","p5","p4"].includes(category)) throw new Error("Unknown power-conference category");
+  const anchor = category === "p4" ? target : (levelMode ? target : baseline);
+  if(category === "bcs" && (anchor < FIRST_YEAR || anchor > 2013)) return [];
   if(category === "p5" && (anchor < 2014 || anchor > 2023)) return [];
   if(category === "p4" && anchor < 2024) return [];
-  const eligible = new Set(category === "p5" ? HISTORICAL_P5 : MODERN_P4);
+  const eligible = new Set(category === "bcs" ? bcsAQConferences(anchor) : category === "p5" ? HISTORICAL_P5 : MODERN_P4);
   const validIds = new Set(cohort.map(s=>Number(s.school_id)));
   const members = anchor === 2026
     ? cohort.filter(s=>eligible.has(s.conference_2026))

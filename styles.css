@@ -610,6 +610,22 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .game-chart-wrap{position:relative}
 .weekly-actual-point{pointer-events:none}
 .weekly-actual-key{display:inline-block;width:9px;height:9px;flex:none;border-radius:50%;border:1px solid var(--paper,#fff);box-shadow:0 0 0 1px #8885}
-.weekly-tooltip{right:auto;top:8px;max-width:245px;min-width:205px}
+.trend-tooltip,.weekly-tooltip{box-sizing:border-box;min-width:0;width:max-content;max-width:265px;overflow-wrap:anywhere}
+.trend-tooltip .tooltip-metric{margin:0 0 7px;font-size:11px}
+.trend-tooltip .tooltip-series span{min-width:0}
 #weeklyAverageChart{cursor:crosshair}
 #weeklyAverageChart:focus-visible{outline:2px solid var(--rise);outline-offset:-2px}
+
+/* Standalone conference trends remain visible when the comparison table is collapsed. */
+.conference-trend-section{border-top:1px solid var(--rule);padding-top:18px;margin:23px 0 28px;min-width:0}
+.conference-trend-controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px 15px;margin:10px 0}
+.conference-trend-controls .field{min-width:0;flex:0 1 230px}
+.conference-trend-controls .field select{width:100%;min-width:0}
+.conference-trend-chip,.conference-trend-table-link{font:inherit;color:var(--ink);cursor:pointer}
+.conference-trend-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:var(--surface);border-radius:4px;padding:5px 8px}
+.conference-trend-chip:disabled{cursor:default}
+.conference-trend-table-link{border:0;background:transparent;padding:0;font-weight:600;text-align:left}
+.conference-trend-table-link:hover{text-decoration:underline}
+#conferenceTrendChart{cursor:crosshair}
+#conferenceTrendChart:focus-visible{outline:2px solid var(--rise);outline-offset:-2px}
+@media(max-width:620px){.conference-trend-controls .field{flex:1 1 145px}.conference-trend-controls .text-button{min-height:36px}}
