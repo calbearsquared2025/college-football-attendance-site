@@ -2150,8 +2150,6 @@ function renderPilotWeeklyChart(schoolId,year) {
     }
     head.textContent="W"+game.week+(dateLabel?" · "+dateLabel:"")+" · "+game.opponent;
     el.append(head);
-    const metric=document.createElement("small");metric.className="tooltip-metric";
-    metric.textContent="Spectators · home games";el.append(metric);
     function addRow(label,value,color,mark=null){
       const row=document.createElement("div");row.className="tooltip-series";
       const name=document.createElement("span");
