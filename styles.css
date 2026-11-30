@@ -629,3 +629,32 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 #conferenceTrendChart{cursor:crosshair}
 #conferenceTrendChart:focus-visible{outline:2px solid var(--rise);outline-offset:-2px}
 @media(max-width:620px){.conference-trend-controls .field{flex:1 1 145px}.conference-trend-controls .text-button{min-height:36px}}
+
+/* Three editorial analysis modules; no extra chart cards or shadows. */
+.analysis-panel{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:18px 20px;min-width:0;margin:0 0 20px}
+.explorer-panel .controls-bar{border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:0 0 14px;margin:0 0 15px}
+.school-analysis-panel .trends-section{margin:0 0 18px}
+.school-analysis-panel .game-details-section{margin:0;padding-top:17px}
+.conference-analysis-panel .conference-trend-section{margin:0;border:0;padding:0}
+.conference-analysis-panel .conference-comparison-section{margin:16px 0 0;padding-top:14px}
+.conference-analysis-panel .conference-comparison-summary{margin:0}
+.conference-analysis-panel .conference-comparison-section[open] .conference-comparison-summary{margin-bottom:12px}
+.game-table-details{border-top:1px solid var(--rule);margin-top:12px;padding-top:8px}
+.game-table-details>summary{cursor:pointer;color:var(--soft);font-weight:600;padding:5px 0;min-height:30px}
+.game-table-details[open]>summary{margin-bottom:5px}
+.identity-logo{display:inline-block;flex:none;object-fit:contain;vertical-align:middle;max-width:100%}
+[data-theme="dark"] .identity-logo{background:#f8f8f5;border-radius:3px;padding:1px}
+.school-summary-heading h2,.conference-link,.mover-school,.suggested-school-chip,.selected-comparison-chip,.conference-trend-table-link{display:flex;align-items:center;gap:6px}
+.suggested-comparisons{align-items:center}
+.suggested-school-chip{min-height:26px;padding:3px 8px}
+.chart-key .identity-logo,.benchmark-chip .identity-logo{margin-right:2px}
+.mark-disclaimer{flex-basis:100%;font-size:10px;line-height:1.4;margin:0}
+@media(max-width:620px){.analysis-panel{padding:12px 10px;border-radius:6px;margin-bottom:14px}.explorer-panel .controls-bar{padding-bottom:10px}.school-analysis-panel .trends-section{margin-bottom:14px}.conference-analysis-panel .conference-comparison-section{margin-top:12px}.suggested-school-chip{min-height:32px}.mark-disclaimer{order:3}}
+
+.logo-loading-slot{width:18px;height:18px;flex:none}
+#conferenceTrendLegend{min-height:32px;align-content:start}
+.map-sidebar .mover-school{min-height:20px}
+@media(max-width:620px){#conferenceTrendLegend{min-height:72px}}
+
+/* Reserve stable mobile KPI and ranking heights while the initial data loads. */
+@media(max-width:620px){.map-sidebar .stats-grid .stat{min-height:63px}.map-sidebar .mover-item{min-height:116px}.map-footnote{min-height:16px}}

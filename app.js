@@ -18,6 +18,35 @@ const state = { baseline: 2019, target: 2025, metric: "pct", conference: "All", 
   comparisonSchoolIds: [], selectedConference: "ACC",
   groupIds: [], moverType:"school", keyStatsMembership:"fixed",
   benchmarks:[{key:"historical",type:"historical"}] };
+
+const PREVIEW_LOGOS=document.documentElement.dataset.privateLogoPreview==="true";
+const LOGO_ROOT=PUBLIC_BUILD||PREVIEW_LOGOS?"./logos/":"./logos/";
+function conferenceLogoKey(name,year=2026){
+  if(name==="Pac-12")return year>=2026?"pac-12-2026":"pac-12-2011-2025";
+  if(name==="Pac-10")return year===2010?"pac-10-2010":"pac-10-2001-2009";
+  if(name==="Big East")return year>=2005?"big-east-2005-2012":"big-east-2001-2004";
+  return ({"ACC":"acc","Big Ten":"big-ten","Big 12":"big-12","SEC":"sec","Conference USA":"conference-usa","Mid-American":"mid-american","Mountain West":"mountain-west","Sun Belt":"sun-belt","American Athletic":"american-athletic","Western Athletic":"western-athletic"})[name]||null;
+}
+function markLogo(kind,id,year=2026,size=18){
+  if(!LOGO_ROOT)return null;
+  const key=kind==="school"?String(id):conferenceLogoKey(id,year);
+  if(!key||!(/^[a-z0-9-]+$/).test(key))return null;
+  const img=document.createElement("img");
+  img.className="identity-logo";img.alt="";img.setAttribute("aria-hidden","true");
+  img.width=size;img.height=size;img.loading="lazy";img.decoding="async";
+  img.addEventListener("error",()=>img.remove(),{once:true});
+  img.src=LOGO_ROOT+(kind==="school"?"schools/":"conferences/")+key+".png";
+  return img;
+}
+function prependMark(element,kind,id,year=2026,size=18){
+  const img=markLogo(kind,id,year,size);
+  if(img)element.prepend(img);
+}
+function benchmarkMark(entry,school,year=2026){
+  if(!entry||entry.type==="custom"||entry.type==="historical")return null;
+  return entry.type==="fixed"?[school.conference_2026,2026]:[entry.conference,year];
+}
+
 const MAX_COMPARISON_SCHOOLS=3;
 const $ = id => document.getElementById(id);
 let trendTooltipPinned=false;
@@ -292,6 +321,8 @@ function renderBenchmarkChips(school) {
     const label=document.createElement("span");
     label.textContent=benchmarkName(benchmark,school)+(i===0?" (primary)":" ×");
     element.append(swatch,label);
+    const mark=benchmarkMark(benchmark,school,state.target);
+    if(mark)prependMark(element,"conference",...mark,18);
     if(i!==0)element.addEventListener("click",()=>{
       state.benchmarks=state.benchmarks.filter(item=>item.key!==benchmark.key);
       hiddenWeeklySeries.clear();
@@ -480,12 +511,7 @@ function setupControls() {
   renderGroupChips();
   syncBenchmarkDraftControls();
   $("keyStatsMembership").addEventListener("change",()=>{state.keyStatsMembership=$("keyStatsMembership").value;renderMovers();});
-  $("conferenceTableMembership").addEventListener("change",()=>{
-    $("conferenceTrendMembership").value=$("conferenceTableMembership").value;
-    renderConferenceComparison();renderConferenceTrend();
-  });
   $("conferenceTrendMembership").addEventListener("change",()=>{
-    $("conferenceTableMembership").value=$("conferenceTrendMembership").value;
     renderConferenceComparison();renderConferenceTrend();
   });
   $("conferenceTrendAdd").addEventListener("change",event=>{
@@ -551,6 +577,7 @@ function renderSuggestedComparisons() {
     button.type="button";
     button.className="suggested-school-chip";
     button.textContent=school.school_name;
+    prependMark(button,"school",school.school_id,2026,18);
     button.setAttribute("aria-label","Compare with "+school.school_name);
     button.disabled=full;
     button.addEventListener("click",()=>selectComparisonSchool(Number(school.school_id)));
@@ -581,6 +608,7 @@ function renderSelectedComparisonSchools() {
     const close=document.createElement("span");close.className="remove-mark";
     close.textContent="×";close.setAttribute("aria-hidden","true");
     button.append(name,close);
+    prependMark(button,"school",id,2026,18);
     button.addEventListener("click",()=>removeComparisonSchool(id));
     container.append(button);
   }
@@ -969,7 +997,9 @@ function renderSchoolCard() {
   const change = state.target===2026 ?
     compareProvisionalYtd(before,after,"pct") : compareSchool(before,after,"pct");
   $("selectedName").textContent = item.school_name;
+  prependMark($("selectedName"),"school",state.schoolId,2026,36);
   $("selectedConference").textContent = `Conference: ${item.conference_2026} (2026)`;
+  prependMark($("selectedConference"),"conference",item.conference_2026,2026,18);
   const level=state.metric==="attendance";
   $("selectedBefore").parentElement.hidden=level;
   $("selectedDifference").parentElement.hidden=level;
@@ -1111,6 +1141,7 @@ function renderMovers() {
     button.disabled=!row;
     const name=button.querySelector(".mover-school");
     name.replaceChildren();name.append(document.createTextNode(row?.name??"No qualifying result"));
+    if(row)prependMark(name,conferences?"conference":"school",conferences?row.conference:row.school.school_id,conferences&&state.keyStatsMembership==="fixed"?2026:state.target,20);
     const context=row&&!conferences ?
       disruptionsForComparison(disruptionRows,row.school.school_id,state.baseline,state.target) : [];
     if(context.length){
@@ -1154,7 +1185,7 @@ function renderMovers() {
 // Independent conference overview using the same validated aggregates as Key Stats.
 // Historical names are literal: Pac-10/Pac-12 and Big East/American are not silently merged.
 function renderConferenceComparison() {
-  const basis=$("conferenceTableMembership").value;
+  const basis=$("conferenceTrendMembership").value;
   const historical=basis==="historical";
   const level=state.metric==="attendance";
   const fromYear=state.baseline,toYear=state.target;
@@ -1206,6 +1237,7 @@ function renderConferenceComparison() {
     select.type="button";select.className="conference-trend-table-link";
     select.title="Add "+item.name+" to conference trends";
     select.append(swatch,document.createTextNode(item.name));
+    prependMark(select,"conference",item.name,!historical?2026:item.to!==null?toYear:fromYear,24);
     select.addEventListener("click",()=>addConferenceTrend(item.name));
     name.append(select);
     tr.append(name);
@@ -1267,6 +1299,8 @@ function renderConferenceTrend(){
     button.disabled=series.length===1;button.setAttribute("aria-label","Remove "+item.name);
     const swatch=document.createElement("i");swatch.className="key-line";swatch.style.background=item.color;
     button.append(swatch,document.createTextNode(item.name+" ×"));
+    const latest=item.data.filter(d=>d.average!==null&&Number.isFinite(d.average)).at(-1)?.year??2026;
+    prependMark(button,"conference",item.name,mode==="fixed"?2026:latest,18);
     button.addEventListener("click",()=>{
       selectedConferenceTrends=selectedConferenceTrends.filter(n=>n!==item.name);renderConferenceTrend();
     });legend.append(button);
@@ -1662,7 +1696,10 @@ function renderTrendChart() {
     swatch.style.background=seriesSwatch(item);
     if(item.dash)swatch.classList.add("dashed");
     const label=document.createElement("span");label.textContent=item.name;
-    wrapper.append(swatch,label);key.append(wrapper);
+    wrapper.append(swatch,label);
+    if(!item.benchmark)prependMark(wrapper,"school",item.schoolId,2026,18);
+    else {const entry=state.benchmarks.find(b=>b.key===item.key),mark=benchmarkMark(entry,selected,state.target);if(mark)prependMark(wrapper,"conference",...mark,18);}
+    key.append(wrapper);
   });
   const withheld=new Set(series.filter(s=>s.benchmark).flatMap(s=>s.data
     .filter(d=>d.year<2026 && d.eligible>0 && d.average===null).map(d=>d.year)));
@@ -1939,12 +1976,12 @@ function renderPilotWeeklyChart(schoolId,year) {
   if(wrap.hidden)return;
   const series=[
     ...comparisonSchoolVisuals().map(({school:entry,id,palette:colors,dash},i)=>({
-      key:i===0?"school":"school:"+id,name:entry.school_name,
+      key:i===0?"school":"school:"+id,name:entry.school_name,schoolId:id,
       points:i===0?points:weeklySchoolPoints(id),color:colors.primary,
       width:i===0?2.7:2.5,dash,primary:i===0,
     })),
     ...(PUBLIC_BUILD?state.benchmarks.map(entry=>({
-      key:"benchmark:"+entry.key,
+      key:"benchmark:"+entry.key,conferenceMark:entry.type==="historical"||entry.type==="fixed"?school.conference_2026:entry.type==="selected"?entry.conference:null,
       // In the 2026 view, "historical" resolves to today's conference cohort.
       name:entry.type==="historical"?school.conference_2026:
         benchmarkName(entry,school),
@@ -2045,6 +2082,8 @@ function renderPilotWeeklyChart(schoolId,year) {
     const label=document.createElement("span");
     label.textContent=item.name+(available?"":" (no 2026 reports)");
     element.append(swatch,label);
+    if(item.schoolId)prependMark(element,"school",item.schoolId,2026,18);
+    else if(item.conferenceMark)prependMark(element,"conference",item.conferenceMark,2026,18);
     legend.append(element);
   }
   if(actualGames.length){
@@ -2347,6 +2386,8 @@ function render() {
   const ids=activeFocusIds();
   currentPoints=ids && state.mapFocus!=="school"
     ? mapPoints.filter(p=>ids.has(p.school_id)) : mapPoints;
+  $("schoolAnalysisPanel").hidden=state.schoolId===null;
+  $("markDisclaimer").hidden=!LOGO_ROOT;
   renderMap();renderSchoolCard();renderStats();renderConferenceComparison();renderQuickTrend();renderTrendChart();
   void renderCfbdGameDetails();
 }
