@@ -658,3 +658,8 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 
 /* Reserve stable mobile KPI and ranking heights while the initial data loads. */
 @media(max-width:620px){.map-sidebar .stats-grid .stat{min-height:63px}.map-sidebar .mover-item{min-height:116px}.map-footnote{min-height:16px}}
+
+/* Chart annotations share the same small identity marks as comparison chips. */
+.trend-tooltip .identity-logo{flex:none;object-fit:contain}
+.chart-end-logo-tile{fill:transparent}
+[data-theme="dark"] .chart-end-logo-tile{fill:#f8f8f5}

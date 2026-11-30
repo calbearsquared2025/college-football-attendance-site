@@ -27,15 +27,20 @@ function conferenceLogoKey(name,year=2026){
   if(name==="Big East")return year>=2005?"big-east-2005-2012":"big-east-2001-2004";
   return ({"ACC":"acc","Big Ten":"big-ten","Big 12":"big-12","SEC":"sec","Conference USA":"conference-usa","Mid-American":"mid-american","Mountain West":"mountain-west","Sun Belt":"sun-belt","American Athletic":"american-athletic","Western Athletic":"western-athletic"})[name]||null;
 }
-function markLogo(kind,id,year=2026,size=18){
-  if(!LOGO_ROOT)return null;
+function markLogoUrl(kind,id,year=2026){
+  if(!LOGO_ROOT||id==null)return null;
   const key=kind==="school"?String(id):conferenceLogoKey(id,year);
   if(!key||!(/^[a-z0-9-]+$/).test(key))return null;
+  return LOGO_ROOT+(kind==="school"?"schools/":"conferences/")+key+".png";
+}
+function markLogo(kind,id,year=2026,size=18){
+  const url=markLogoUrl(kind,id,year);
+  if(!url)return null;
   const img=document.createElement("img");
   img.className="identity-logo";img.alt="";img.setAttribute("aria-hidden","true");
   img.width=size;img.height=size;img.loading="lazy";img.decoding="async";
   img.addEventListener("error",()=>img.remove(),{once:true});
-  img.src=LOGO_ROOT+(kind==="school"?"schools/":"conferences/")+key+".png";
+  img.src=url;
   return img;
 }
 function prependMark(element,kind,id,year=2026,size=18){
@@ -1345,6 +1350,7 @@ function renderConferenceTrend(){
       const row=document.createElement("div");row.className="tooltip-series";
       const label=document.createElement("span"),chip=document.createElement("i");chip.style.background=item.color;
       label.append(chip,document.createTextNode(item.name));
+      prependMark(label,"conference",item.name,mode==="fixed"?2026:year,16);
       const value=document.createElement("b");value.textContent=Number.isFinite(d?.average)?attendanceFormat(d.average):"—";
       row.append(label,value);tooltip.append(row);
       if(year===LAST_YEAR&&d?.eligible){
@@ -1682,13 +1688,20 @@ function renderTrendChart() {
     })),
     ...state.benchmarks.map(entry=>({
       key:entry.key,name:benchmarkName(entry,selected),
-      short:entry.type==="historical"?"Historical":entry.type==="fixed"?"Current cohort":
+      short:entry.type==="historical"?"Conference avg.":entry.type==="fixed"?"Current cohort":
         entry.type==="custom"?"Custom group":entry.conference,
       color:benchmarkColor(entry,selected),dash:"5 4",width:2.1,
       data:benchmarkTrendSeries(entry,selected),benchmark:true,
-      type:entry.type,followLineage:entry.followLineage,
+      type:entry.type,followLineage:entry.followLineage,conferenceMark:entry.type==="fixed"?selected.conference_2026:entry.conference,
     })),
   ];
+  function annualMark(item,d){
+    if(!item.benchmark)return ["school",item.schoolId,2026];
+    if(item.type==="custom")return null;
+    if(item.type==="fixed")return ["conference",item.conferenceMark,2026];
+    const name=d?.conference||(item.type==="historical"&&d?.year===2026?selected.conference_2026:item.conferenceMark);
+    return name?["conference",name,d?.year??2026]:null;
+  }
   const key=$("trendSeriesKey");key.replaceChildren();
   series.forEach(item=>{
     const wrapper=document.createElement("span");
@@ -1714,7 +1727,7 @@ function renderTrendChart() {
   svg.attr("aria-label","Annual home attendance for "+series.map(s=>s.name).join(", ")+
     ", 2001–2026. Use left and right arrows to inspect years.");
   const w=1050,h=330+Math.max(0,series.length-3)*28,
-    margin={top:35,right:112,bottom:33,left:66};
+    margin={top:35,right:150,bottom:33,left:66};
   svg.attr("viewBox","0 0 "+w+" "+h);
   const x=d3.scaleLinear().domain([FIRST_YEAR,LAST_YEAR]).range([margin.left,w-margin.right]);
   const observed=series.flatMap(s=>s.data).filter(d=>d.average!==null);
@@ -1809,7 +1822,7 @@ function renderTrendChart() {
     const last=item.data.filter(d=>d.average!==null).at(-1);
     return last?{item,last,raw:y(last.average),display:y(last.average)}:null;
   }).filter(Boolean).sort((a,b)=>a.raw-b.raw);
-  const minY=margin.top+12,maxY=h-margin.bottom-7,spacing=15;
+  const minY=margin.top+12,maxY=h-margin.bottom-7,spacing=18;
   ends.forEach((e,i)=>e.display=Math.max(e.raw,i?ends[i-1].display+spacing:minY));
   if(ends.length&&ends.at(-1).display>maxY){
     ends.at(-1).display=maxY;
@@ -1820,8 +1833,15 @@ function renderTrendChart() {
     plot.append("path").attr("class","chart-end-leader")
       .attr("d","M"+(xEnd+3)+","+e.raw+" L"+(xLabel-4)+","+e.display)
       .attr("stroke",e.item.color);
-    plot.append("text").attr("x",xLabel).attr("y",e.display+3)
+    const mark=annualMark(e.item,e.last),url=mark?markLogoUrl(...mark):null;
+    const label=plot.append("g").attr("class","chart-end-label").attr("pointer-events","none");
+    if(url){
+      const tile=label.append("rect").attr("class","chart-end-logo-tile").attr("x",xLabel).attr("y",e.display-7).attr("width",14).attr("height",14).attr("rx",2);
+      label.append("image").attr("class","chart-end-logo").attr("href",url).attr("x",xLabel).attr("y",e.display-7).attr("width",14).attr("height",14).attr("preserveAspectRatio","xMidYMid meet").attr("aria-hidden","true").on("error",function(){this.remove();tile.remove();});
+    }
+    label.append("text").attr("x",xLabel+(url?18:0)).attr("y",e.display+3)
       .attr("fill",e.item.color).attr("font-size",10.5).text(e.item.short);
+    if(e.item.type==="historical")label.append("title").text("Average for the school's actual conference in each season; endpoint logo represents "+(mark?.[1]||"the last available conference")+".");
   }
   plot.append("text").attr("x",margin.left).attr("y",27).attr("fill",themeColor("--soft"))
     .attr("font-size",10).text("REPORTED SPECTATORS / HOME GAME");
@@ -1861,6 +1881,8 @@ function renderTrendChart() {
       const name=document.createElement("span");
       const chip=document.createElement("i");chip.style.background=seriesPointColor(item,d);
       name.append(chip,document.createTextNode(displayName(item,d)));
+      const mark=annualMark(item,d||{year:hoverYear});
+      if(mark)prependMark(name,...mark,16);
       const value=document.createElement("b");
       value.textContent=d?.average===null||!d?"—":attendanceFormat(d.average);
       row.append(name,value);tooltip.append(row);
@@ -2130,18 +2152,19 @@ function renderPilotWeeklyChart(schoolId,year) {
     el.append(head);
     const metric=document.createElement("small");metric.className="tooltip-metric";
     metric.textContent="Spectators · home games";el.append(metric);
-    function addRow(label,value,color){
+    function addRow(label,value,color,mark=null){
       const row=document.createElement("div");row.className="tooltip-series";
       const name=document.createElement("span");
       const chip=document.createElement("i");chip.style.background=color;
       name.append(chip,document.createTextNode(label));
+      if(mark)prependMark(name,...mark,16);
       const val=document.createElement("b");val.textContent=value;
       row.append(name,val);el.append(row);
     }
     if(Number.isFinite(game.attendance))
       addRow("Game attendance",attendanceFormat(game.attendance),palette.secondary);
     for(const {item,point} of atWeek)
-      addRow(item.name+" running avg",attendanceFormat(point.average),item.color);
+      addRow(item.name+" running avg",attendanceFormat(point.average),item.color,item.schoolId?["school",item.schoolId,2026]:item.conferenceMark?["conference",item.conferenceMark,2026]:null);
     const note=document.createElement("small");
     note.textContent="Provisional data through "+(ytdDataThroughLabel()||"date unavailable");
     el.append(note);el.hidden=false;positionTooltip(chosenIndex);
