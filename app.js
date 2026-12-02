@@ -515,6 +515,20 @@ function setupControls() {
   });
   renderGroupChips();
   syncBenchmarkDraftControls();
+  $("openRankings").addEventListener("click",()=>{
+    $("fullRankings").open=true;renderFullRankings();
+    $("fullRankings").scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    $("rankingsSearch").focus({preventScroll:true});
+  });
+  $("fullRankings").addEventListener("toggle",()=>{
+    $("openRankings").setAttribute("aria-expanded",String($("fullRankings").open));renderFullRankings();
+  });
+  $("rankingsSearch").addEventListener("input",renderFullRankings);
+  $("clearRankingsSearch").addEventListener("click",()=>{$("rankingsSearch").value="";renderFullRankings();$("rankingsSearch").focus();});
+  for(const button of document.querySelectorAll("[data-ranking-sort]"))button.addEventListener("click",()=>{
+    const key=button.dataset.rankingSort;
+    rankingSort={key,desc:rankingSort.key===key?!rankingSort.desc:key!=="name"};renderFullRankings();
+  });
   $("keyStatsMembership").addEventListener("change",()=>{state.keyStatsMembership=$("keyStatsMembership").value;renderMovers();});
   $("conferenceTrendMembership").addEventListener("change",()=>{
     renderConferenceComparison();renderConferenceTrend();
@@ -1078,6 +1092,74 @@ function renderSchoolCard() {
   }
 }
 
+let rankingRows=[], rankingSort={key:"pct",desc:true}, rankingMetric=null, rankingEntity=null;
+function rankNumber(value){return Number.isFinite(value)?value:null;}
+function selectRankEntity(row,conferences){
+  if(conferences){
+    state.conference=row.conference;state.mapFocus="conference";state.schoolId=null;state.comparisonSchoolIds=[];render();
+  }else selectSchool(row.school.school_id);
+}
+function rankingContext(row,conferences){
+  return conferences?[]:disruptionsForComparison(disruptionRows,row.school.school_id,state.target===2026?2025:state.baseline,state.target);
+}
+function appendRankingName(element,row,conferences,size=18){
+  const mark=markLogo(conferences?"conference":"school",conferences?row.conference:row.school.school_id,conferences&&state.keyStatsMembership==="fixed"?2026:state.target,size);
+  if(mark)element.append(mark);
+  const label=document.createElement("span");label.className="rank-entity-name";label.textContent=row.name;element.append(label);
+  const context=rankingContext(row,conferences);
+  if(context.length){
+    const flag=document.createElement("span");flag.className="mover-context-marker";
+    flag.textContent="(context)";flag.title=contextSummary(context);element.append(flag);
+  }
+  return context;
+}
+function renderFullRankings(){
+  const conferences=state.moverType==="conference",level=state.metric==="attendance";
+  const details=$("fullRankings"),query=$("rankingsSearch").value.trim().toLocaleLowerCase();
+  const from=state.target===2026?2025:state.baseline,to=state.target===2026?"2026 YTD":String(state.target);
+  $("rankingsTitle").textContent=(conferences?"Conference":"School")+" Attendance Rankings";
+  $("rankingsCount").textContent=rankingRows.length+" "+(conferences?"conferences":"schools");
+  $("rankingsSearch").placeholder="Search "+(conferences?"conferences":"schools")+"…";
+  $("rankingsSearch").setAttribute("aria-label",$("rankingsSearch").placeholder.replace("…",""));
+  $("clearRankingsSearch").disabled=!query;
+  $("rankingsScope").textContent=[level?to:from+" → "+to,$("moversSubtitle").textContent].filter(Boolean).join(" · ");
+  const labels={name:conferences?"Conference":"School",before:String(from),average:to,difference:"Change / game",pct:"% change"};
+  for(const th of document.querySelectorAll("[data-ranking-column]")){
+    const key=th.dataset.rankingColumn;th.hidden=level&&["before","difference","pct"].includes(key);
+    th.querySelector("button > span").textContent=labels[key];
+    th.querySelector(".ranking-sort-indicator").textContent=key===rankingSort.key?(rankingSort.desc?" ▼":" ▲"):"";
+    if(key===rankingSort.key)th.setAttribute("aria-sort",rankingSort.desc?"descending":"ascending");else th.removeAttribute("aria-sort");
+  }
+  if(!details.open)return;
+  const sorted=[...rankingRows].sort((a,b)=>{
+    const x=a[rankingSort.key],y=b[rankingSort.key];
+    if(x==null)return y==null?a.name.localeCompare(b.name):1;
+    if(y==null)return -1;
+    const cmp=typeof x==="string"?x.localeCompare(y):x-y;
+    return cmp*(rankingSort.desc?-1:1)||a.name.localeCompare(b.name);
+  });
+  const visible=sorted.map((row,i)=>({row,position:i+1})).filter(({row})=>row.name.toLocaleLowerCase().includes(query));
+  const body=$("rankingsRows");body.replaceChildren();
+  for(const {row,position} of visible){
+    const tr=document.createElement("tr");
+    const pos=document.createElement("td");pos.className="rank-position";pos.textContent=position;tr.append(pos);
+    const name=document.createElement("th");name.scope="row";
+    const button=document.createElement("button");button.type="button";button.className="rank-entity-button";
+    const context=appendRankingName(button,row,conferences);
+    button.title=(conferences?"Highlight ":"Select ")+row.name+(context.length?": "+contextSummary(context):"");
+    if(!conferences&&state.schoolId===row.school.school_id)button.setAttribute("aria-current","true");
+    button.onclick=()=>selectRankEntity(row,conferences);name.append(button);tr.append(name);
+    for(const key of ["before","average","difference","pct"]){
+      const td=document.createElement("td");td.hidden=level&&key!=="average";
+      const value=row[key];td.dataset.value=value==null?"":String(value);
+      td.textContent=value==null?"—":key==="pct"?formattedChange(value,"pct"):key==="difference"?fansDelta(value):attendanceFormat(value);
+      if(["difference","pct"].includes(key)&&value!=null)td.className=value>0?"conference-positive":value<0?"conference-negative":"";
+      tr.append(td);
+    }
+    body.append(tr);
+  }
+  $("rankingsNote").textContent=(query?visible.length+" of ":"")+rankingRows.length+" "+(conferences?"conferences":"schools")+" with reported ending-season attendance. "+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"")+(state.target===2026?"2026 YTD is provisional; comparison is to the full 2025 season.":"");
+}
 function renderMovers() {
   const section=$("moversSection");
   const level=state.metric==="attendance";
@@ -1114,20 +1196,22 @@ function renderMovers() {
     const yearValue=year=>year===2026
       ? conference2026Ytd(members,schoolIndex).average
       : series.find(d=>d.year===year)?.average;
-    const first=yearValue(state.baseline),last=yearValue(state.target);
+    const first=yearValue(state.target===2026?2025:state.baseline),last=yearValue(state.target);
     if(!Number.isFinite(last)||last<=0)return null;
     const difference=Number.isFinite(first)&&first>0?last-first:null;
-    return {name,conference:name,average:last,result:difference===null?null:
-      {difference,value:100*difference/first}};
+    const pct=difference===null?null:100*difference/first;
+    return {name,conference:name,before:rankNumber(first),average:last,difference,pct,result:difference===null?null:{difference,value:pct}};
   }).filter(Boolean) : currentPoints.map(school=>{
-    const result=school.comparison;
     const average=school.target?.average_reported_attendance;
     if(!Number.isFinite(average)||school.target?.reported_home_games<=0)return null;
-    return {name:school.school_name,school,average,result};
+    const compare=state.target===2026?compareProvisionalYtd:compareSchool;
+    const difference=compare(school.baseline,school.target,"absolute")?.difference??null;
+    const pct=compare(school.baseline,school.target,"pct")?.value??null;
+    return {name:school.school_name,school,before:school.baseline?.reported_home_games>0?rankNumber(school.baseline.average_reported_attendance):null,average,difference,pct,result:difference===null?null:{difference,value:pct}};
   }).filter(Boolean);
 
   const byAbsolute=state.metric==="absolute";
-  const rank=row=>row.result?(byAbsolute?row.result.difference:row.result.value):null;
+  const rank=row=>byAbsolute?row.difference:row.pct;
   const comparable=comparisonRows.filter(row=>rank(row)!==null&&Number.isFinite(rank(row)));
   const rises=comparable.filter(row=>rank(row)>0).sort((a,b)=>rank(a)-rank(b));
   const falls=comparable.filter(row=>rank(row)<0).sort((a,b)=>rank(a)-rank(b));
@@ -1142,33 +1226,29 @@ function renderMovers() {
     $(id).hidden=level;
   }
   for(const [id,row] of Object.entries(entries)){
-    const button=$(id);
+    const entry=$(id),button=entry.querySelector("button");
     button.disabled=!row;
-    const name=button.querySelector(".mover-school");
-    name.replaceChildren();name.append(document.createTextNode(row?.name??"No qualifying result"));
-    if(row)prependMark(name,conferences?"conference":"school",conferences?row.conference:row.school.school_id,conferences&&state.keyStatsMembership==="fixed"?2026:state.target,20);
-    const context=row&&!conferences ?
-      disruptionsForComparison(disruptionRows,row.school.school_id,state.baseline,state.target) : [];
-    if(context.length){
-      const mark=document.createElement("span");mark.className="mover-context-marker";
-      mark.textContent=" (context)";mark.title=contextSummary(context);name.append(mark);
-    }
-    const value=button.querySelector(".mover-value");
-    value.replaceChildren();
+    const name=entry.querySelector(".mover-school");
+    name.replaceChildren();
+    const context=row?appendRankingName(name,row,conferences,18):[];
+    if(!row)name.textContent="No qualifying result";
+    const value=entry.querySelector(".mover-value");value.replaceChildren();
     if(!row){value.textContent="—";button.onclick=null;continue;}
     const aLevel=id==="highestAverage"||id==="lowestAverage";
-    value.append(document.createTextNode(aLevel?
-      attendanceFormat(row.average)+" / game":formattedChange(row.result.value,byAbsolute?"absolute":"pct")));
-    if(!aLevel){
-      const detail=document.createElement("small");
-      detail.textContent=fansDelta(row.result.difference)+" / game";
-      value.append(detail);
-    }
-    button.title=(conferences?"Highlight "+row.conference+" on the map":"Show "+row.name+" on the map")+
-      (context.length?"; Attendance context: "+contextSummary(context):"");
-    button.onclick=conferences?()=>{
-      state.conference=row.conference;state.mapFocus="conference";state.schoolId=null;render();
-    }:()=>selectSchool(row.school.school_id);
+    value.append(document.createTextNode(aLevel?attendanceFormat(row.average):byAbsolute?fansDelta(row.difference):formattedChange(row.pct,"pct")));
+    const detail=document.createElement("small");
+    detail.textContent=aLevel?"/ game":byAbsolute?(row.pct==null?"":formattedChange(row.pct,"pct")):fansDelta(row.difference)+" / game";
+    if(detail.textContent)value.append(detail);
+    value.classList.toggle("conference-positive",!aLevel&&row.difference>0);
+    value.classList.toggle("conference-negative",!aLevel&&row.difference<0);
+    button.title=(conferences?"Highlight ":"Select ")+row.name+(context.length?"; Attendance context: "+contextSummary(context):"");
+    button.onclick=()=>selectRankEntity(row,conferences);
+  }
+  $("moverEntityHeading").textContent=conferences?"Conference":"School";
+  rankingRows=comparisonRows;
+  if(rankingMetric!==state.metric||rankingEntity!==state.moverType){
+    rankingMetric=state.metric;rankingEntity=state.moverType;
+    rankingSort={key:level?"average":byAbsolute?"difference":"pct",desc:true};
   }
   const scope=conferences
     ? state.keyStatsMembership==="historical"
@@ -1185,6 +1265,7 @@ function renderMovers() {
   const description=[scope,minimumScope].filter(Boolean).join(" · ");
   $("moversSubtitle").textContent=description;
   $("moversSubtitle").hidden=!description;
+  renderFullRankings();
 }
 
 // Independent conference overview using the same validated aggregates as Key Stats.

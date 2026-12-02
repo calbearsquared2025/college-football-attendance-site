@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=f2c3dfdb011b">
+  <link rel="stylesheet" href="./styles.css?v=f066ac23f6a6">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=749f845fce14"></script>
+  <script type="module" src="./app.js?v=01f633bdd222"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
@@ -111,12 +111,17 @@
     </div>
     <span class="visually-hidden" id="medianLabel"></span>
   </section>
-        <div class="mover-list">
-          <button type="button" id="largestRise" class="mover-item"><span class="mover-label">Biggest increase</span><span class="mover-school"></span><strong class="mover-value"></strong></button>
-          <button type="button" id="largestFall" class="mover-item"><span class="mover-label">Biggest decrease</span><span class="mover-school"></span><strong class="mover-value"></strong></button>
-          <button type="button" id="highestAverage" class="mover-item"><span class="mover-label">Highest attendance (2025)</span><span class="mover-school"></span><strong class="mover-value"></strong></button>
-          <button type="button" id="lowestAverage" class="mover-item"><span class="mover-label">Lowest attendance (2025)</span><span class="mover-school"></span><strong class="mover-value"></strong></button>
-        </div>
+        <table class="mover-summary-table" aria-label="Attendance ranking highlights">
+          <colgroup><col class="mover-category-col"><col class="mover-name-col"><col class="mover-number-col"></colgroup>
+          <thead><tr><th scope="col">Category</th><th scope="col" id="moverEntityHeading">School</th><th scope="col">Value</th></tr></thead>
+          <tbody>
+            <tr id="largestRise"><th scope="row" class="mover-label">Biggest increase</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
+            <tr id="largestFall"><th scope="row" class="mover-label">Biggest decrease</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
+            <tr id="highestAverage"><th scope="row" class="mover-label">Highest attendance (2025)</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
+            <tr id="lowestAverage"><th scope="row" class="mover-label">Lowest attendance (2025)</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
+          </tbody>
+        </table>
+        <button type="button" class="rankings-open-link text-button" id="openRankings" aria-controls="fullRankings" aria-expanded="false">View full rankings ↓</button>
       </section>
     <section class="school-card sidebar-school-card" id="selectedSchoolCard" aria-label="Selected school details" hidden>
     <div class="school-summary-heading"><h2 id="selectedName"></h2><button type="button" class="conference-link" id="selectedConference" title="Highlight this conference on the map"></button></div>
@@ -142,6 +147,17 @@
 
 
 
+    <details class="full-rankings" id="fullRankings">
+      <summary class="rankings-summary"><span id="rankingsTitle">School Attendance Rankings</span><span class="rankings-summary-count" id="rankingsCount"></span></summary>
+      <div class="rankings-toolbar"><label class="field rankings-search-field"><span>SEARCH</span><input type="search" id="rankingsSearch" placeholder="Search schools…" autocomplete="off"></label><button type="button" id="clearRankingsSearch" class="text-button">Clear search</button><span id="rankingsScope" class="rankings-scope"></span></div>
+      <div class="rankings-scroll" role="region" tabindex="0" aria-label="Attendance rankings; scroll horizontally to see all columns">
+        <table class="rankings-table" aria-label="Sortable attendance rankings">
+          <thead><tr><th scope="col" class="rank-position">#</th><th scope="col" data-ranking-column="name"><button type="button" data-ranking-sort="name"><span>School</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="before"><button type="button" data-ranking-sort="before"><span>2019</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="average"><button type="button" data-ranking-sort="average"><span>2025</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="difference"><button type="button" data-ranking-sort="difference"><span>Change / game</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="pct"><button type="button" data-ranking-sort="pct"><span>% change</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th></tr></thead>
+          <tbody id="rankingsRows"></tbody>
+        </table>
+      </div>
+      <p id="rankingsNote" class="rankings-note" role="status"></p>
+    </details>
   </div>
   <div class="analysis-panel school-analysis-panel" id="schoolAnalysisPanel" hidden>
   <section class="trends-section" aria-labelledby="trendTitle" hidden>

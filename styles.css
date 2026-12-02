@@ -663,3 +663,42 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .trend-tooltip .identity-logo{flex:none;object-fit:contain}
 .chart-end-logo-tile{fill:transparent}
 [data-theme="dark"] .chart-end-logo-tile{fill:#f8f8f5}
+
+/* Compact summary leaderboard and optional full-width analytical table. */
+.mover-summary-table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:12px;font-size:12px}
+.mover-category-col{width:37%}.mover-name-col{width:37%}.mover-number-col{width:26%}
+.mover-summary-table thead th{text-align:left;font-size:10px;color:var(--soft);font-weight:700;border-bottom:1px solid var(--rule);padding:4px 5px}
+.mover-summary-table thead th:last-child{text-align:right}
+.mover-summary-table tbody tr{height:51px;border-bottom:1px solid var(--rule)}
+.mover-summary-table tbody th,.mover-summary-table td{padding:5px;vertical-align:middle;text-align:left;min-width:0;overflow-wrap:anywhere}
+.mover-summary-table td:last-child{text-align:right}
+.mover-summary-table tbody .mover-label{font-size:10px;text-transform:none;letter-spacing:0;line-height:1.25}
+.map-sidebar .mover-summary-table .mover-item{display:block;width:100%;padding:3px 0;min-height:0;background:none;border:0;font-size:inherit}
+.map-sidebar .mover-summary-table .mover-item:hover{background:var(--surface-hover)}
+.map-sidebar .mover-summary-table .mover-school{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;font-size:12px;line-height:1.2;min-height:20px}
+.rank-entity-name{min-width:0;overflow-wrap:anywhere}
+.map-sidebar .mover-summary-table .mover-value{display:block;font-size:14px;line-height:1.15;text-align:right;white-space:nowrap}
+.map-sidebar .mover-summary-table .mover-value small{font-size:9px;white-space:nowrap}
+.rankings-open-link{margin:6px 0 0 auto;display:block;min-height:30px}
+.map-sidebar .sidebar-school-card .school-summary-heading{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.map-sidebar .sidebar-school-card .school-stat{border-block:1px solid var(--rule);padding:6px 0}
+.map-sidebar .sidebar-school-card .school-sources{gap:3px;flex-direction:column}
+.full-rankings{border-top:1px solid var(--rule);margin-top:16px;padding-top:12px;min-width:0;scroll-margin-top:12px}
+.rankings-summary{font-size:15px;font-weight:700;cursor:pointer;line-height:1.5}
+.rankings-summary-count{font-size:11px;color:var(--soft);font-weight:400;margin-left:10px}
+.rankings-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:8px 14px;margin:12px 0}
+.rankings-search-field{flex:0 1 250px}
+.rankings-search-field input{min-width:0;width:100%;height:36px;padding:6px 8px;color:var(--ink);background:var(--surface);border:1px solid var(--field-border);border-radius:4px;font:inherit}
+.rankings-scope{font-size:11px;color:var(--soft);align-self:center}
+.rankings-scroll{overflow:auto;max-height:520px;min-width:0;overscroll-behavior:contain;border-block:1px solid var(--rule)}
+.rankings-table{border-collapse:separate;border-spacing:0;min-width:630px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.rankings-table thead th{position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:1px solid var(--rule);white-space:nowrap;text-align:right}
+.rankings-table th,.rankings-table td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:right}
+.rankings-table th[scope="row"],.rankings-table th[data-ranking-column="name"]{text-align:left}
+.rankings-table thead button{border:0;padding:3px 0;background:none;color:var(--ink);font-size:11px;font-weight:700;white-space:nowrap}
+.rankings-table .rank-position{width:35px;color:var(--soft)}
+.rank-entity-button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);padding:3px 0;text-align:left;font-size:12px;font-weight:600}
+.rank-entity-button:hover,.rank-entity-button[aria-current]{color:var(--rise);text-decoration:underline}
+.rankings-table tbody tr:hover{background:var(--surface-hover)}
+.rankings-note{color:var(--soft);font-size:11px;margin:8px 0 0}
+@media(max-width:620px){.mover-summary-table tbody tr{height:52px}.mover-summary-table td,.mover-summary-table tbody th{padding:4px 3px}.map-sidebar .mover-summary-table .mover-school{font-size:11px}.map-sidebar .mover-summary-table .mover-value{font-size:13px}.rankings-search-field{flex:1 1 160px}.rankings-scroll{max-height:440px}}
