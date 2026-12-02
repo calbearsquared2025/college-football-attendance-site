@@ -540,21 +540,21 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .map-sidebar .stat-overall-value{display:flex;align-items:baseline;gap:9px;white-space:nowrap;min-width:0}
 .map-sidebar .stat-overall-value small{font-size:11px;line-height:1;white-space:nowrap;flex:0 1 auto}
 .map-sidebar .stat-overall-value small:empty{display:none}
-.map-sidebar .sidebar-school-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 11px;margin:15px 0 0;padding:14px 2px 0;border-top:1px solid var(--rule);max-width:none}
-.map-sidebar .sidebar-school-card[hidden]{display:none}
-.map-sidebar .sidebar-school-card .school-summary-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 13px;grid-column:1/-1}
-.map-sidebar .sidebar-school-card .school-summary-heading h2{font-size:21px}
-.map-sidebar .sidebar-school-card .school-stat{min-width:0}
-.map-sidebar .sidebar-school-card .school-stat--change{grid-column:auto}
-.map-sidebar .sidebar-school-card .school-stat strong{font-size:20px;white-space:nowrap}
-.map-sidebar .sidebar-school-card .school-sources{display:flex;grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:3px 12px}
-.map-sidebar .sidebar-school-card .school-source{font-size:10px}
-.map-sidebar .sidebar-school-card .quick-trend[hidden]{display:none}
+.map-card .sidebar-school-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 11px;margin:15px 0 0;padding:14px 2px 0;border-top:1px solid var(--rule);max-width:none}
+.map-card .sidebar-school-card[hidden]{display:none}
+.map-card .sidebar-school-card .school-summary-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 13px;grid-column:1/-1}
+.map-card .sidebar-school-card .school-summary-heading h2{font-size:21px}
+.map-card .sidebar-school-card .school-stat{min-width:0}
+.map-card .sidebar-school-card .school-stat--change{grid-column:auto}
+.map-card .sidebar-school-card .school-stat strong{font-size:20px;white-space:nowrap}
+.map-card .sidebar-school-card .school-sources{display:flex;grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:3px 12px}
+.map-card .sidebar-school-card .school-source{font-size:10px}
+.map-card .sidebar-school-card .quick-trend[hidden]{display:none}
 @media(max-width:620px){
- .map-sidebar .sidebar-school-card{grid-template-columns:repeat(3,minmax(0,1fr))}
- .map-sidebar .sidebar-school-card .school-summary-heading{gap:3px 9px}
- .map-sidebar .sidebar-school-card .school-stat strong{font-size:17px}
- .map-sidebar .sidebar-school-card .school-sources{flex-direction:column}
+ .map-card .sidebar-school-card{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .map-card .sidebar-school-card .school-summary-heading{gap:3px 9px}
+ .map-card .sidebar-school-card .school-stat strong{font-size:17px}
+ .map-card .sidebar-school-card .school-sources{flex-direction:column}
  .map-sidebar .stat-overall-value{gap:6px}
  .map-sidebar .stat-overall-value small{font-size:10px}
 }
@@ -680,9 +680,9 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .map-sidebar .mover-summary-table .mover-value{display:block;font-size:14px;line-height:1.15;text-align:right;white-space:nowrap}
 .map-sidebar .mover-summary-table .mover-value small{font-size:9px;white-space:nowrap}
 .rankings-open-link{margin:6px 0 0 auto;display:block;min-height:30px}
-.map-sidebar .sidebar-school-card .school-summary-heading{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-.map-sidebar .sidebar-school-card .school-stat{border-block:1px solid var(--rule);padding:6px 0}
-.map-sidebar .sidebar-school-card .school-sources{gap:3px;flex-direction:column}
+.map-card .sidebar-school-card .school-summary-heading{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.map-card .sidebar-school-card .school-stat{border-block:1px solid var(--rule);padding:6px 0}
+.map-card .sidebar-school-card .school-sources{gap:3px;flex-direction:column}
 .full-rankings{border-top:1px solid var(--rule);margin-top:16px;padding-top:12px;min-width:0;scroll-margin-top:12px}
 .rankings-summary{font-size:15px;font-weight:700;cursor:pointer;line-height:1.5}
 .rankings-summary-count{font-size:11px;color:var(--soft);font-weight:400;margin-left:10px}
@@ -702,3 +702,39 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .rankings-table tbody tr:hover{background:var(--surface-hover)}
 .rankings-note{color:var(--soft);font-size:11px;margin:8px 0 0}
 @media(max-width:620px){.mover-summary-table tbody tr{height:52px}.mover-summary-table td,.mover-summary-table tbody th{padding:4px 3px}.map-sidebar .mover-summary-table .mover-school{font-size:11px}.map-sidebar .mover-summary-table .mover-value{font-size:13px}.rankings-search-field{flex:1 1 160px}.rankings-scroll{max-height:440px}}
+
+/* Compact footer and untruncated conference selectors. */
+.site-footer{padding-block:9px}
+.site-footer-actions a{min-height:32px}
+.footer-theme select{min-height:32px;height:32px;width:80px;padding:4px 6px}
+.conference-trend-controls .field{flex:0 1 245px}
+.conference-trend-controls .text-button{height:39px;min-height:39px;border-radius:5px}
+/* Two accessible native range handles sharing a track, with exact bounds. */
+.attendance-minimum{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#minimumAttendanceLabel{font-size:11px;font-weight:600;color:var(--soft);white-space:nowrap}
+.attendance-range-track{position:relative;flex:1 1 140px;min-width:95px;height:36px;--range-low:0%;--range-high:100%;cursor:pointer}
+.attendance-range-track::before,.attendance-range-fill{position:absolute;top:50%;height:5px;border-radius:4px;transform:translateY(-50%);pointer-events:none}
+.attendance-range-track::before{content:"";left:8px;right:8px;background:var(--rule)}
+.attendance-range-fill{left:8px;right:8px;background:linear-gradient(to right,transparent 0 var(--range-low),var(--rise) var(--range-low) var(--range-high),transparent var(--range-high) 100%)}
+.attendance-minimum .attendance-range-track input[type="range"]{position:absolute;inset:0;width:100%;height:36px;min-width:0;margin:0;padding:0;appearance:none;background:transparent;pointer-events:none}
+.attendance-range-track input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--rise);border:1px solid var(--surface);pointer-events:auto;cursor:ew-resize}
+.attendance-range-track input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--rise);border:1px solid var(--surface);pointer-events:auto;cursor:ew-resize}
+.attendance-range-track input::-moz-range-track{background:transparent}
+.attendance-range-track input:focus-visible{outline:2px solid var(--rise);outline-offset:1px}
+.attendance-range-track.lower-on-top #minimumAttendanceRange{z-index:2}
+.attendance-minimum .attendance-bound{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.attendance-minimum .attendance-bound input{width:80px}
+.map-card .sidebar-school-card{margin-top:12px;margin-bottom:0;max-width:none;padding-top:10px;gap:5px 12px}
+.map-card .sidebar-school-card .school-summary-heading{flex-direction:row;align-items:center;gap:5px 12px}
+.map-card .sidebar-school-card .school-stat{padding:5px 0}
+.map-card .sidebar-school-card .school-sources{flex-direction:row;flex-wrap:wrap;gap:4px 14px}
+@media(max-width:620px){
+ .attendance-minimum{display:grid;grid-template-columns:1fr 1fr auto;gap:5px 8px}
+ #minimumAttendanceLabel,.attendance-range-track{grid-column:1/-1}
+ .attendance-minimum .attendance-bound{grid-column:auto;min-width:0}
+ .attendance-minimum .attendance-bound input{width:100%;min-width:0}
+ .attendance-range-track,.attendance-minimum .attendance-range-track input[type="range"]{height:40px}
+ .conference-trend-controls .field{flex:1 1 150px}
+ .map-card .sidebar-school-card .school-summary-heading{flex-direction:column;align-items:flex-start}
+ .map-card .sidebar-school-card .school-sources{flex-direction:column}
+}

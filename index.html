@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=f066ac23f6a6">
+  <link rel="stylesheet" href="./styles.css?v=959b1c156e13">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=01f633bdd222"></script>
+  <script type="module" src="./app.js?v=33df9829e94e"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
@@ -47,11 +47,16 @@
       <button type="button" class="metric-button" data-metric="attendance" aria-pressed="false">Attendance level</button>
     </div>
     <div class="attendance-minimum" role="group" aria-labelledby="minimumAttendanceLabel">
-      <label id="minimumAttendanceLabel" for="minimumAttendanceNumber">2025 minimum attendance / game</label>
-      <input id="minimumAttendanceRange" type="range" min="0" max="120000" step="1" value="0" aria-label="Minimum average home attendance per game">
-      <input id="minimumAttendanceNumber" type="number" min="0" max="120000" step="1" value="0" inputmode="numeric" aria-describedby="minimumAttendanceHelp">
+      <span id="minimumAttendanceLabel">2025 attendance / game</span>
+      <div class="attendance-range-track" id="attendanceRangeTrack">
+        <div class="attendance-range-fill" aria-hidden="true"></div>
+        <input id="minimumAttendanceRange" type="range" min="0" max="120000" step="1" value="0" aria-label="Minimum average home attendance per game">
+        <input id="maximumAttendanceRange" type="range" min="0" max="120000" step="1" value="120000" aria-label="Maximum average home attendance per game">
+      </div>
+      <label class="attendance-bound"><span>Min</span><input id="minimumAttendanceNumber" type="number" min="0" max="120000" step="1" value="0" inputmode="numeric" aria-label="Minimum attendance" aria-describedby="minimumAttendanceHelp"></label>
+      <label class="attendance-bound"><span>Max</span><input id="maximumAttendanceNumber" type="number" min="0" max="120000" step="1" value="120000" inputmode="numeric" aria-label="Maximum attendance" aria-describedby="minimumAttendanceHelp"></label>
       <button type="button" class="text-button" id="resetMinimumAttendance" disabled>Reset</button>
-      <span class="visually-hidden" id="minimumAttendanceHelp">Ending-season reported home average. Zero shows all programs, including unavailable attendance.</span>
+      <span class="visually-hidden" id="minimumAttendanceHelp">Ending-season reported home average. The full range includes unavailable attendance; any active bound excludes unavailable values. Maximum 120,000 means no upper limit.</span>
     </div>
   </section>
   <p id="mapFocusNote" class="context-note" role="status" hidden></p>
@@ -84,6 +89,24 @@
         <div class="map-length-samples" id="mapLengthSamples"></div>
       </div>
       <p class="legend-explainer" id="markerScaleLegend" hidden></p>
+    <section class="school-card sidebar-school-card" id="selectedSchoolCard" aria-label="Selected school details" hidden>
+    <div class="school-summary-heading"><h2 id="selectedName"></h2><button type="button" class="conference-link" id="selectedConference" title="Highlight this conference on the map"></button></div>
+    <div class="school-stat"><span id="selectedBeforeLabel"></span><strong id="selectedBefore">—</strong></div>
+    <div class="school-stat"><span id="selectedNowLabel"></span><strong id="selectedNow">—</strong></div>
+    <div class="school-stat school-stat--change"><span id="selectedDifferenceLabel">Change</span><strong id="selectedDifference">—</strong></div>
+    <div class="quick-trend" aria-labelledby="quickTrendTitle" hidden>
+      <div class="quick-trend-heading"><span id="quickTrendTitle">Attendance over time</span><a href="#trendTitle" id="quickTrendExpand" hidden>Detailed comparison</a></div>
+      <p id="quickTrendEmpty" hidden>Historical attendance unavailable for this school.</p>
+      <svg id="quickTrendChart" viewBox="0 0 390 145" role="img" aria-label="Selected school's historical attendance trend" hidden></svg><div id="quickTrendTooltip" class="quick-trend-tooltip" role="status" hidden></div>
+    </div>
+    <div class="school-sources">
+      <div class="school-source" id="baselineSourceRow" hidden><span id="baselineCoverage"></span> <a id="baselineReportSource" target="_blank" rel="noopener noreferrer" hidden>View source</a></div>
+      <div class="school-source"><span id="selectedCoverage"></span> <a id="annualReportSource" target="_blank" rel="noopener noreferrer" hidden>View source</a></div>
+    </div>
+    <p id="disruptionNotice" class="disruption-notice" role="note" hidden></p>
+    <p id="annualSpecialNote" class="source-exception" hidden></p>
+    <span id="selectedStadium" class="visually-hidden"></span>
+  </section>
     </div>
     <aside class="map-sidebar" aria-label="Key attendance statistics">
       <section class="movers-section" id="moversSection" aria-labelledby="moversTitle" aria-busy="true">
@@ -94,8 +117,8 @@
             <button type="button" class="mover-type-button" data-mover-type="conference" aria-pressed="false">Conferences</button>
           </div>
           <label class="field" id="keyStatsMembershipField" hidden><span>CONFERENCE MEMBERSHIP</span><select id="keyStatsMembership" aria-label="Conference membership basis for key stats">
-            <option value="fixed">2026 school cohorts</option>
-            <option value="historical">Actual members each season</option>
+            <option value="fixed">2026 membership</option>
+            <option value="historical">Historical membership</option>
           </select></label>
         </div>
         <p id="moversSubtitle" hidden></p>
@@ -123,24 +146,6 @@
         </table>
         <button type="button" class="rankings-open-link text-button" id="openRankings" aria-controls="fullRankings" aria-expanded="false">View full rankings ↓</button>
       </section>
-    <section class="school-card sidebar-school-card" id="selectedSchoolCard" aria-label="Selected school details" hidden>
-    <div class="school-summary-heading"><h2 id="selectedName"></h2><button type="button" class="conference-link" id="selectedConference" title="Highlight this conference on the map"></button></div>
-    <div class="school-stat"><span id="selectedBeforeLabel"></span><strong id="selectedBefore">—</strong></div>
-    <div class="school-stat"><span id="selectedNowLabel"></span><strong id="selectedNow">—</strong></div>
-    <div class="school-stat school-stat--change"><span id="selectedDifferenceLabel">Change</span><strong id="selectedDifference">—</strong></div>
-    <div class="quick-trend" aria-labelledby="quickTrendTitle" hidden>
-      <div class="quick-trend-heading"><span id="quickTrendTitle">Attendance over time</span><a href="#trendTitle" id="quickTrendExpand" hidden>Detailed comparison</a></div>
-      <p id="quickTrendEmpty" hidden>Historical attendance unavailable for this school.</p>
-      <svg id="quickTrendChart" viewBox="0 0 390 145" role="img" aria-label="Selected school's historical attendance trend" hidden></svg><div id="quickTrendTooltip" class="quick-trend-tooltip" role="status" hidden></div>
-    </div>
-    <div class="school-sources">
-      <div class="school-source" id="baselineSourceRow" hidden><span id="baselineCoverage"></span> <a id="baselineReportSource" target="_blank" rel="noopener noreferrer" hidden>View source</a></div>
-      <div class="school-source"><span id="selectedCoverage"></span> <a id="annualReportSource" target="_blank" rel="noopener noreferrer" hidden>View source</a></div>
-    </div>
-    <p id="disruptionNotice" class="disruption-notice" role="note" hidden></p>
-    <p id="annualSpecialNote" class="source-exception" hidden></p>
-    <span id="selectedStadium" class="visually-hidden"></span>
-  </section>
     </aside>
   </section>
 
@@ -230,12 +235,12 @@
     <div class="conference-trend-controls">
       <label class="field"><span>CONFERENCE MEMBERSHIP</span>
         <select id="conferenceTrendMembership" aria-label="Conference trend membership basis">
-          <option value="historical">Actual members each season</option>
-          <option value="fixed">2026 school cohorts</option>
+          <option value="historical">Historical membership</option>
+          <option value="fixed">2026 membership</option>
         </select>
       </label>
       <label class="field"><span>COMPARE CONFERENCES</span><select id="conferenceTrendAdd" aria-label="Add conference to trend chart"></select></label>
-      <button type="button" class="text-button" id="conferenceTrendReset">Reset conferences</button>
+      <button type="button" class="text-button" id="conferenceTrendReset" aria-label="Reset conferences">Reset</button>
     </div>
     <div class="chart-key" id="conferenceTrendLegend" aria-label="Selected conferences"><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>ACC ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>Big Ten ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>Big 12 ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>SEC ×</span></div>
     <p class="trend-coverage-note">Average spectators per home game</p>

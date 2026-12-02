@@ -186,12 +186,13 @@ export function powerGroupMemberIds(membershipRows, cohort, category, baseline, 
 
 // A positive minimum requires an observed ending-season home average. Zero
 // preserves the existing unavailable markers and all unfiltered programs.
-export function meetsMinimumAttendance(point, minimum = 0) {
-  if (!(minimum > 0)) return true;
+export function meetsMinimumAttendance(point, minimum = 0, maximum = Infinity) {
+  if (!(minimum > 0) && maximum === Infinity) return true;
   const target = point.target;
   return target?.reported_home_games > 0 &&
     Number.isFinite(target.average_reported_attendance) &&
-    target.average_reported_attendance >= minimum;
+    target.average_reported_attendance >= minimum &&
+    target.average_reported_attendance <= maximum;
 }
 
 export function selectedPrograms(cohort, schoolIndex, locations, filters) {

@@ -14,7 +14,7 @@ const d3 = window.d3;
 const topojson = window.topojson;
 const PUBLIC_BUILD = window.__PUBLIC_ATTENDANCE_BUILD__ === true;
 
-const state = { baseline: 2019, target: 2025, metric: "pct", conference: "All", mapFocus: "all", schoolId: null, minimumAttendance: 0,
+const state = { baseline: 2019, target: 2025, metric: "pct", conference: "All", mapFocus: "all", schoolId: null, minimumAttendance: 0, maximumAttendance: 120000,
   comparisonSchoolIds: [], selectedConference: "ACC",
   groupIds: [], moverType:"school", keyStatsMembership:"fixed",
   benchmarks:[{key:"historical",type:"historical"}] };
@@ -390,25 +390,33 @@ function syncMapFocusControls() {
   if(note)note.hidden=!note.textContent;
 }
 
+const ATTENDANCE_RANGE_MAX=120000;
+function attendanceRangeActive(){return state.minimumAttendance>0||state.maximumAttendance<ATTENDANCE_RANGE_MAX;}
 function syncMinimumAttendanceControls() {
   const season=state.target===2026?"2026 YTD":String(state.target);
-  $("minimumAttendanceLabel").textContent=season+" minimum attendance / game";
-  $("minimumAttendanceRange").value=String(state.minimumAttendance);
-  $("minimumAttendanceRange").setAttribute("aria-valuetext",state.minimumAttendance
-    ? attendanceFormat(state.minimumAttendance)+" or more spectators per home game":"All programs");
-  $("minimumAttendanceNumber").value=String(state.minimumAttendance);
-  $("resetMinimumAttendance").disabled=state.minimumAttendance===0;
+  $("minimumAttendanceLabel").textContent=season+" attendance / game";
+  for(const [key,value] of [["minimum",state.minimumAttendance],["maximum",state.maximumAttendance]]){
+    $(key+"AttendanceRange").value=String(value);
+    $(key+"AttendanceNumber").value=String(value);
+    $(key+"AttendanceRange").setAttribute("aria-valuetext",key==="maximum"&&value===ATTENDANCE_RANGE_MAX?"No upper limit":attendanceFormat(value)+" spectators per home game");
+  }
+  const track=$("attendanceRangeTrack");
+  track.style.setProperty("--range-low",100*state.minimumAttendance/ATTENDANCE_RANGE_MAX+"%");
+  track.style.setProperty("--range-high",100*state.maximumAttendance/ATTENDANCE_RANGE_MAX+"%");
+  // When both handles meet at the upper end, keep the lower handle reachable.
+  track.classList.toggle("lower-on-top",state.minimumAttendance===state.maximumAttendance&&state.maximumAttendance===ATTENDANCE_RANGE_MAX);
+  $("resetMinimumAttendance").disabled=!attendanceRangeActive();
 }
-
-function setMinimumAttendance(value) {
-  const maximum=Number($("minimumAttendanceRange").max);
-  const next=Math.min(maximum,Math.max(0,Math.round(Number(value)||0)));
-  if(next===state.minimumAttendance){syncMinimumAttendanceControls();return;}
-  state.minimumAttendance=next;
-  hideTooltip();
-  render();
+function setAttendanceBounds(low,high){
+  if(low===state.minimumAttendance&&high===state.maximumAttendance){syncMinimumAttendanceControls();return;}
+  state.minimumAttendance=low;state.maximumAttendance=high;
+  hideTooltip();render();
 }
-
+function setAttendanceBound(which,value){
+  const n=Math.max(0,Math.min(ATTENDANCE_RANGE_MAX,Math.round(Number(value)||0)));
+  if(which==="minimum")setAttendanceBounds(Math.min(n,state.maximumAttendance),state.maximumAttendance);
+  else setAttendanceBounds(state.minimumAttendance,Math.max(n,state.minimumAttendance));
+}
 function setupControls() {
   availableYears = [...verifiedAnnualYears].filter(y => y !== 2020).sort((a,b) => a-b);
   for (const year of availableYears) {
@@ -441,12 +449,21 @@ function setupControls() {
   $("schoolFilter").value = "";
   $("schoolBFilter").value = "";
   $("conferenceMode").value = state.benchmarks[0]?.type||"historical";
-  $("minimumAttendanceRange").addEventListener("input",event=>setMinimumAttendance(event.target.value));
-  $("minimumAttendanceNumber").addEventListener("change",event=>setMinimumAttendance(event.target.value));
-  $("minimumAttendanceNumber").addEventListener("keydown",event=>{
-    if(event.key==="Enter"){event.preventDefault();setMinimumAttendance(event.target.value);}
+  for(const which of ["minimum","maximum"]){
+    $(which+"AttendanceRange").addEventListener("input",event=>setAttendanceBound(which,event.target.value));
+    $(which+"AttendanceNumber").addEventListener("change",event=>setAttendanceBound(which,event.target.value));
+    $(which+"AttendanceNumber").addEventListener("keydown",event=>{
+      if(event.key==="Enter"){event.preventDefault();setAttendanceBound(which,event.target.value);}
+    });
+  }
+  $("attendanceRangeTrack").addEventListener("pointerdown",event=>{
+    if(event.target!==$("attendanceRangeTrack")&&!event.target.classList.contains("attendance-range-fill"))return;
+    const r=event.currentTarget.getBoundingClientRect();
+    const value=Math.round(ATTENDANCE_RANGE_MAX*Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)));
+    const which=Math.abs(value-state.minimumAttendance)<Math.abs(value-state.maximumAttendance)?"minimum":"maximum";
+    setAttendanceBound(which,value);$(which+"AttendanceRange").focus();
   });
-  $("resetMinimumAttendance").addEventListener("click",()=>setMinimumAttendance(0));
+  $("resetMinimumAttendance").addEventListener("click",()=>setAttendanceBounds(0,ATTENDANCE_RANGE_MAX));
   $("baselineYear").addEventListener("change", () => {
     state.baseline = Number($("baselineYear").value);
     if (state.baseline >= state.target) {
@@ -975,8 +992,8 @@ function renderMap() {
   selection.select("title").text(d => `${d.school_name}: ${d.value == null ? "no reported value" :
     state.metric === "attendance" ? attendanceFormat(d.value) : formattedChange(d.value,state.metric)}`);
   const focusPoints = plotting.filter(inFocus);
-  $("mapStatus").textContent=state.minimumAttendance>0
-    ? `${plotting.length} of ${mappedProgramCount} mapped schools meet minimum`+
+  $("mapStatus").textContent=attendanceRangeActive()
+    ? `${plotting.length} of ${mappedProgramCount} mapped schools meet attendance range`+
       (focusIds===null?"":` · ${focusPoints.length} highlighted`)
     : focusIds===null
       ? `${focusPoints.filter(p=>p.value!==null).length} of ${plotting.length} mapped schools with values`
@@ -1164,7 +1181,7 @@ function renderMovers() {
   const section=$("moversSection");
   const level=state.metric==="attendance";
   const scopeConferences=new Set(currentPoints.map(s=>s.conference_2026).filter(Boolean));
-  const canRankConferences=state.minimumAttendance===0 && scopeConferences.size>1;
+  const canRankConferences=!attendanceRangeActive() && scopeConferences.size>1;
   document.querySelector(".mover-type-switch").hidden=!canRankConferences;
   if(!canRankConferences)state.moverType="school";
   const conferences=state.moverType==="conference";
@@ -1259,8 +1276,8 @@ function renderMovers() {
     : state.mapFocus==="p4"?"P4 cohort"
     : state.mapFocus==="conference"?`${state.conference} (2026 members)`
     : state.mapFocus==="custom"?"Custom group":"";
-  const minimumScope=state.minimumAttendance>0
-    ? attendanceFormat(state.minimumAttendance)+"+ per game in "+(state.target===2026?"2026 YTD":state.target)
+  const minimumScope=attendanceRangeActive()
+    ? (state.maximumAttendance===ATTENDANCE_RANGE_MAX?attendanceFormat(state.minimumAttendance)+"+":state.minimumAttendance===0?"Up to "+attendanceFormat(state.maximumAttendance):attendanceFormat(state.minimumAttendance)+"–"+attendanceFormat(state.maximumAttendance))+" per game in "+(state.target===2026?"2026 YTD":state.target)
     : "";
   const description=[scope,minimumScope].filter(Boolean).join(" · ");
   $("moversSubtitle").textContent=description;
@@ -2471,7 +2488,7 @@ function render() {
   if(state.schoolId===null){hiddenWeeklySeries.clear();weeklySeriesSchoolId=null;}
   const allMapPoints=selectedPrograms(cohort,schoolIndex,locations,{...state,conference:"All"});
   mappedProgramCount=allMapPoints.filter(p=>p.mappable && projection([p.geo.longitude,p.geo.latitude])).length;
-  mapPoints=allMapPoints.filter(point=>meetsMinimumAttendance(point,state.minimumAttendance));
+  mapPoints=allMapPoints.filter(point=>meetsMinimumAttendance(point,state.minimumAttendance,state.maximumAttendance===ATTENDANCE_RANGE_MAX?Infinity:state.maximumAttendance));
   const qualifyingIds=new Set(mapPoints.map(point=>point.school_id));
   // A filtered-out school must not remain selected or selectable in the map picker.
   if(state.schoolId!==null && !qualifyingIds.has(state.schoolId)){
