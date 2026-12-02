@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=959b1c156e13">
+  <link rel="stylesheet" href="./styles.css?v=349f3b434c56">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=33df9829e94e"></script>
+  <script type="module" src="./app.js?v=6f8092acaaf9"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
@@ -47,13 +47,13 @@
       <button type="button" class="metric-button" data-metric="attendance" aria-pressed="false">Attendance level</button>
     </div>
     <div class="attendance-minimum" role="group" aria-labelledby="minimumAttendanceLabel">
-      <span id="minimumAttendanceLabel">2025 attendance / game</span>
+      <span id="minimumAttendanceLabel">2025 attendance range</span>
+      <label class="attendance-bound"><span>Min</span><input id="minimumAttendanceNumber" type="number" min="0" max="120000" step="1" value="0" inputmode="numeric" aria-label="Minimum attendance" aria-describedby="minimumAttendanceHelp"></label>
       <div class="attendance-range-track" id="attendanceRangeTrack">
         <div class="attendance-range-fill" aria-hidden="true"></div>
         <input id="minimumAttendanceRange" type="range" min="0" max="120000" step="1" value="0" aria-label="Minimum average home attendance per game">
         <input id="maximumAttendanceRange" type="range" min="0" max="120000" step="1" value="120000" aria-label="Maximum average home attendance per game">
       </div>
-      <label class="attendance-bound"><span>Min</span><input id="minimumAttendanceNumber" type="number" min="0" max="120000" step="1" value="0" inputmode="numeric" aria-label="Minimum attendance" aria-describedby="minimumAttendanceHelp"></label>
       <label class="attendance-bound"><span>Max</span><input id="maximumAttendanceNumber" type="number" min="0" max="120000" step="1" value="120000" inputmode="numeric" aria-label="Maximum attendance" aria-describedby="minimumAttendanceHelp"></label>
       <button type="button" class="text-button" id="resetMinimumAttendance" disabled>Reset</button>
       <span class="visually-hidden" id="minimumAttendanceHelp">Ending-season reported home average. The full range includes unavailable attendance; any active bound excludes unavailable values. Maximum 120,000 means no upper limit.</span>

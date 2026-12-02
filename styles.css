@@ -738,3 +738,30 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
  .map-card .sidebar-school-card .school-summary-heading{flex-direction:column;align-items:flex-start}
  .map-card .sidebar-school-card .school-sources{flex-direction:column}
 }
+
+/* Treat the range as an ordinary explorer control, not a separate panel. */
+.explorer-panel .controls-bar{gap:8px 12px;padding-bottom:10px;margin-bottom:10px}
+.attendance-minimum{border-top:0;padding-top:0;gap:7px;align-items:center}
+#minimumAttendanceLabel{font-size:10px;text-transform:uppercase;letter-spacing:.045em}
+.attendance-minimum .attendance-bound input{height:32px;width:76px;padding:3px 5px}
+.attendance-minimum .attendance-bound span{font-size:10px}
+.attendance-range-track,.attendance-minimum .attendance-range-track input[type="range"]{height:32px}
+.attendance-minimum .text-button{height:32px;min-height:32px;padding:3px 8px;border-radius:4px}
+.map-card .sidebar-school-card{padding-top:8px;margin-top:8px;border-top:0;gap:4px 12px}
+.map-card .sidebar-school-card .school-stat{border-bottom:0;padding:4px 0}
+@media(min-width:1051px){
+ .attendance-minimum{flex:1 0 100%}
+}
+@media(max-width:620px){
+ .explorer-panel .controls-bar{gap:6px 8px}
+ .attendance-minimum{grid-template-columns: minmax(70px,1fr) minmax(85px,1.5fr) minmax(76px,1fr);gap:3px 5px}
+ #minimumAttendanceLabel{grid-column:1/3;grid-row:1}
+ .attendance-minimum #resetMinimumAttendance{grid-column:3;grid-row:1;justify-self:end}
+ .attendance-minimum .attendance-bound:first-of-type{grid-column:1;grid-row:2}
+ .attendance-range-track{grid-column:2;grid-row:2;min-width:0}
+ .attendance-minimum .attendance-bound:last-of-type{grid-column:3;grid-row:2}
+ .attendance-minimum .attendance-bound{gap:3px}
+ .attendance-minimum .attendance-bound input{width:100%;min-width:0;min-height:36px;font-size:12px}
+ .attendance-range-track,.attendance-minimum .attendance-range-track input[type="range"]{height:36px}
+ .map-card .sidebar-school-card .school-summary-heading{flex-direction:row;align-items:center}
+}

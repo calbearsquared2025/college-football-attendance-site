@@ -394,7 +394,7 @@ const ATTENDANCE_RANGE_MAX=120000;
 function attendanceRangeActive(){return state.minimumAttendance>0||state.maximumAttendance<ATTENDANCE_RANGE_MAX;}
 function syncMinimumAttendanceControls() {
   const season=state.target===2026?"2026 YTD":String(state.target);
-  $("minimumAttendanceLabel").textContent=season+" attendance / game";
+  $("minimumAttendanceLabel").textContent=season+" attendance range";
   for(const [key,value] of [["minimum",state.minimumAttendance],["maximum",state.maximumAttendance]]){
     $(key+"AttendanceRange").value=String(value);
     $(key+"AttendanceNumber").value=String(value);
