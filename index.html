@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=349f3b434c56">
+  <link rel="stylesheet" href="./styles.css?v=dc12cba8c8bf">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=6f8092acaaf9"></script>
+  <script type="module" src="./app.js?v=1b95b6133df5"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
@@ -89,24 +89,6 @@
         <div class="map-length-samples" id="mapLengthSamples"></div>
       </div>
       <p class="legend-explainer" id="markerScaleLegend" hidden></p>
-    <section class="school-card sidebar-school-card" id="selectedSchoolCard" aria-label="Selected school details" hidden>
-    <div class="school-summary-heading"><h2 id="selectedName"></h2><button type="button" class="conference-link" id="selectedConference" title="Highlight this conference on the map"></button></div>
-    <div class="school-stat"><span id="selectedBeforeLabel"></span><strong id="selectedBefore">—</strong></div>
-    <div class="school-stat"><span id="selectedNowLabel"></span><strong id="selectedNow">—</strong></div>
-    <div class="school-stat school-stat--change"><span id="selectedDifferenceLabel">Change</span><strong id="selectedDifference">—</strong></div>
-    <div class="quick-trend" aria-labelledby="quickTrendTitle" hidden>
-      <div class="quick-trend-heading"><span id="quickTrendTitle">Attendance over time</span><a href="#trendTitle" id="quickTrendExpand" hidden>Detailed comparison</a></div>
-      <p id="quickTrendEmpty" hidden>Historical attendance unavailable for this school.</p>
-      <svg id="quickTrendChart" viewBox="0 0 390 145" role="img" aria-label="Selected school's historical attendance trend" hidden></svg><div id="quickTrendTooltip" class="quick-trend-tooltip" role="status" hidden></div>
-    </div>
-    <div class="school-sources">
-      <div class="school-source" id="baselineSourceRow" hidden><span id="baselineCoverage"></span> <a id="baselineReportSource" target="_blank" rel="noopener noreferrer" hidden>View source</a></div>
-      <div class="school-source"><span id="selectedCoverage"></span> <a id="annualReportSource" target="_blank" rel="noopener noreferrer" hidden>View source</a></div>
-    </div>
-    <p id="disruptionNotice" class="disruption-notice" role="note" hidden></p>
-    <p id="annualSpecialNote" class="source-exception" hidden></p>
-    <span id="selectedStadium" class="visually-hidden"></span>
-  </section>
     </div>
     <aside class="map-sidebar" aria-label="Key attendance statistics">
       <section class="movers-section" id="moversSection" aria-labelledby="moversTitle" aria-busy="true">
@@ -122,18 +104,46 @@
           </select></label>
         </div>
         <p id="moversSubtitle" hidden></p>
-        <section class="stats-grid" aria-label="Attendance overview">
-    <div class="stat"><span id="baselineAverageLabel">2019 AVG / GAME</span><strong id="baselineAverage">—</strong></div>
-    <div class="stat"><span id="targetAverageLabel">2025 AVG / GAME</span><strong id="targetAverage">—</strong></div>
-    <div class="stat stat--overall"><span id="overallChangeLabel">OVERALL CHANGE / GAME</span><div class="stat-overall-value"><strong id="overallChange">—</strong><small id="overallChangePercent"></small></div></div>
-    <div class="stat"><span id="medianStatLabel">MEDIAN SCHOOL CHANGE</span><strong id="medianChange">—</strong></div>
-    <div class="stat"><span id="comparableLabel">SCHOOLS COMPARED</span><strong id="comparableCount">—</strong></div>
-    <div class="stat stat--directions">
-      <div class="direction-kpi"><span id="gainStatLabel">UP</span><strong id="gainCount">—</strong><small id="highSchoolName" hidden></small></div>
-      <div class="direction-kpi"><span id="lossStatLabel">DOWN</span><strong id="lossCount">—</strong><small id="lowSchoolName" hidden></small></div>
+        <section class="stats-grid comparative-stats" aria-label="Attendance overview">
+          <table class="key-comparison-table" id="keyComparisonTable" aria-label="All FBS and selected population attendance comparison">
+            <colgroup><col class="key-label-col"><col class="key-overall-col"><col class="key-school-col" hidden></colgroup>
+            <thead><tr><th scope="col"><span class="visually-hidden">Metric</span></th><th scope="col" id="keyOverallHeading">All FBS</th><th scope="col" class="key-school-cell" hidden><span id="selectedName"></span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row" id="baselineAverageLabel">2019 AVG / GAME</th><td><strong id="baselineAverage">—</strong></td><td class="key-school-cell" hidden><strong id="selectedBefore">—</strong></td></tr>
+              <tr><th scope="row" id="targetAverageLabel">2025 AVG / GAME</th><td><strong id="targetAverage">—</strong></td><td class="key-school-cell" hidden><strong id="selectedNow">—</strong></td></tr>
+              <tr><th scope="row" id="overallChangeLabel">CHANGE / GAME</th><td><strong id="overallChange">—</strong></td><td class="key-school-cell" hidden><strong id="selectedAbsolute">—</strong></td></tr>
+              <tr id="keyPercentRow"><th scope="row" id="selectedDifferenceLabel">% CHANGE</th><td><strong id="overallChangePercent">—</strong></td><td class="key-school-cell" hidden><strong id="selectedDifference">—</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="key-distribution-label">School statistics · <span id="keyDistributionScope">All FBS</span></div>
+          <div class="key-secondary-stats">
+            <div class="stat"><span id="medianStatLabel">MEDIAN % CHANGE</span><strong id="medianChange">—</strong></div>
+            <div class="stat"><span id="comparableLabel">SCHOOLS COMPARED</span><strong id="comparableCount">—</strong></div>
+            <div class="stat stat--directions"><div class="direction-kpi"><span id="gainStatLabel">UP</span><strong id="gainCount">—</strong><small id="highSchoolName" hidden></small></div><div class="direction-kpi"><span id="lossStatLabel">DOWN</span><strong id="lossCount">—</strong><small id="lowSchoolName" hidden></small></div></div>
+          </div>
+          <div class="key-comparison-footnote">
+            <span id="keyPopulationNote">Game-weighted averages</span>
+            <section class="school-card key-school-meta" id="selectedSchoolCard" aria-label="Selected school sources and context" hidden>
+              <div class="key-source-line">
+                <button type="button" class="conference-link" id="selectedConference" title="Highlight this conference on the map"></button>
+                <span class="key-source-label">Sources:</span>
+                <div class="school-sources">
+                  <div class="school-source" id="baselineSourceRow" hidden><span id="baselineCoverage" class="visually-hidden"></span> <a id="baselineReportSource" aria-describedby="baselineCoverage" target="_blank" rel="noopener noreferrer" hidden>2019</a></div>
+                  <div class="school-source"><span id="selectedCoverage" class="visually-hidden"></span> <a id="annualReportSource" aria-describedby="selectedCoverage" target="_blank" rel="noopener noreferrer" hidden>2025</a></div>
+                </div>
+              </div>
+    <div class="quick-trend" aria-labelledby="quickTrendTitle" hidden>
+      <div class="quick-trend-heading"><span id="quickTrendTitle">Attendance over time</span><a href="#trendTitle" id="quickTrendExpand" hidden>Detailed comparison</a></div>
+      <p id="quickTrendEmpty" hidden>Historical attendance unavailable for this school.</p>
+      <svg id="quickTrendChart" viewBox="0 0 390 145" role="img" aria-label="Selected school's historical attendance trend" hidden></svg><div id="quickTrendTooltip" class="quick-trend-tooltip" role="status" hidden></div>
     </div>
-    <span class="visually-hidden" id="medianLabel"></span>
-  </section>
+    <p id="disruptionNotice" class="disruption-notice" role="note" hidden></p>
+    <p id="annualSpecialNote" class="source-exception" hidden></p>
+    <span id="selectedStadium" class="visually-hidden"></span>
+            </section>
+          </div>
+          <span class="visually-hidden" id="medianLabel"></span>
+        </section>
         <table class="mover-summary-table" aria-label="Attendance ranking highlights">
           <colgroup><col class="mover-category-col"><col class="mover-name-col"><col class="mover-number-col"></colgroup>
           <thead><tr><th scope="col">Category</th><th scope="col" id="moverEntityHeading">School</th><th scope="col">Value</th></tr></thead>
