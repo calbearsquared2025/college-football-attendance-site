@@ -125,8 +125,6 @@ main{max-width:1320px;margin:0 auto;padding:0 30px 60px}
 .suggested-comparisons-label{color:var(--soft);margin-right:2px}
 .suggested-school-chip{border:1px solid var(--rule);border-radius:12px;padding:2px 7px;background:var(--surface);color:var(--soft);font-size:10px;line-height:1.4}
 .suggested-school-chip:hover,.suggested-school-chip[aria-pressed="true"]{color:var(--rise);border-color:var(--rise)}
-.additional-benchmark-row{display:flex;flex-basis:100%;width:100%;align-items:end;flex-wrap:wrap;gap:12px;padding-top:3px}
-.additional-benchmark-row .field{flex:0 1 300px}
 .season-availability-note{font-size:11px;line-height:1.5;color:var(--soft);margin:7px 0 0}
 .subtle-check{font-size:11px;color:var(--soft);display:flex;align-items:center;gap:6px;min-height:34px}
 .subtle-check input{accent-color:var(--rise)}
@@ -260,8 +258,6 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
  .school-compare-control{min-width:0;max-width:none;width:100%}
  .selected-comparison-schools{grid-column:1/-1}
  .suggested-comparisons{grid-column:1/-1}
- .additional-benchmark-row{grid-column:1/-1}
- .additional-benchmark-row .field{min-width:0;max-width:100%;flex:1 1 160px}
  .trend-controls .subtle-check{min-height:25px}
  .chart-key{gap:10px}
  .section-heading h2{font-size:19px}
@@ -569,8 +565,6 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
  .trends-section .trend-controls{gap:10px 14px}
  .trends-section .school-compare-control{flex:0 1 310px;max-width:310px}
  .trends-section .trend-controls>.field{flex:0 1 330px;max-width:330px}
- .trends-section .additional-benchmark-row{flex:0 1 auto;width:auto;padding-top:22px;gap:9px;align-self:start}
- .trends-section .additional-benchmark-row .field{flex:0 1 240px;max-width:240px}
 }
 @media(max-width:620px){
  .trends-section .trend-meta-row{gap:7px 10px}
@@ -679,7 +673,6 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .rank-entity-name{min-width:0;overflow-wrap:anywhere}
 .map-sidebar .mover-summary-table .mover-value{display:block;font-size:14px;line-height:1.15;text-align:right;white-space:nowrap}
 .map-sidebar .mover-summary-table .mover-value small{font-size:9px;white-space:nowrap}
-.rankings-open-link{margin:6px 0 0 auto;display:block;min-height:30px}
 .map-card .sidebar-school-card .school-summary-heading{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
 .map-card .sidebar-school-card .school-stat{border-block:1px solid var(--rule);padding:6px 0}
 .map-card .sidebar-school-card .school-sources{gap:3px;flex-direction:column}
@@ -783,12 +776,15 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .key-comparison-table.has-school .key-school-cell{animation:key-school-enter .16s ease-out}
 @keyframes key-school-enter{from{opacity:.5;transform:translateX(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.key-comparison-table.has-school .key-school-cell{animation:none}}
-.key-secondary-stats{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:1px;background:var(--rule);border-bottom:1px solid var(--rule)}
-.map-sidebar .key-secondary-stats .stat{padding:8px 5px;min-height:58px;background:var(--paper)}
-.map-sidebar .key-secondary-stats .stat strong{font-size:18px}
-.map-sidebar .key-secondary-stats .stat--directions{gap:3px}
-.map-sidebar .key-secondary-stats .direction-kpi strong{font-size:16px!important}
-.map-sidebar .key-secondary-stats .direction-kpi+.direction-kpi{padding-left:4px}
+.key-secondary-stats{display:grid;grid-template-columns:1.2fr 1.15fr .9fr .9fr;gap:0 5px;background:transparent;border-bottom:1px solid var(--rule);align-items:start}
+.map-sidebar .comparative-stats .key-secondary-stats .stat{padding:3px 4px 6px;min-height:0;background:transparent;border:0;gap:3px;justify-content:flex-start}
+.map-sidebar .key-secondary-stats .stat strong{font-size:18px;line-height:1.1}
+.map-sidebar .key-secondary-stats .stat span{min-height:2.5em;display:flex;align-items:flex-end}
+.key-secondary-stats[data-mode="change"] #gainCount,.key-secondary-stats[data-median-sign="up"] #medianChange{color:var(--rise)}
+.key-secondary-stats[data-mode="change"] #lossCount,.key-secondary-stats[data-median-sign="down"] #medianChange{color:var(--fall)}
+.key-secondary-stats[data-mode="attendance"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.map-sidebar .key-secondary-stats[data-mode="attendance"] .stat strong{font-size:clamp(14px,1.3vw,18px)}
+.map-sidebar .key-secondary-stats .stat small{overflow-wrap:anywhere}
 .key-comparison-footnote{min-height:25px;padding-top:5px;font-size:10px;color:var(--soft)}
 #selectedSchoolCard.key-school-meta{display:block;padding:0;margin:0;max-width:none;border:0}
 #selectedSchoolCard.key-school-meta[hidden]{display:none}
@@ -806,9 +802,61 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
  .key-comparison-table thead th{font-size:10px}
  #selectedName{font-size:10px;gap:3px}
  #selectedName .identity-logo{width:17px;height:17px}
- .map-sidebar .key-secondary-stats .stat{min-height:58px}
 }
 
 .key-distribution-label{font-size:10px;line-height:16px;color:var(--soft);padding:4px 3px 2px}
-.map-sidebar .key-secondary-stats .stat{min-height:64px;box-sizing:border-box}
 .key-comparison-footnote{min-height:25px;box-sizing:border-box}
+
+/* Keep the optional benchmark action beside its primary control; hidden options take no space. */
+.trends-section .trend-controls>.primary-benchmark-control{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;flex:0 1 460px;max-width:460px;min-width:0}
+.primary-benchmark-control>label{grid-column:1/-1;font-size:10px;letter-spacing:.10em;font-weight:700;color:var(--soft)}
+.primary-benchmark-control>select{grid-column:1;grid-row:2}
+.trends-section .primary-benchmark-control .benchmark-add{grid-column:2;grid-row:2;height:39px;padding:0 9px;white-space:nowrap;font-size:11px}
+.primary-benchmark-control .benchmark-add:disabled{opacity:.5;cursor:not-allowed}
+.trends-section .trend-controls>#additionalBenchmarkField{min-width:0;flex:0 1 240px;max-width:240px}
+.key-comparison-footnote{min-height:0;padding-top:4px}
+.mover-summary-table{margin-top:7px}
+.full-rankings{margin-top:12px;padding-top:9px}
+@media(max-width:620px){
+  .trends-section .trend-controls>.primary-benchmark-control{max-width:none;gap:4px}
+  .primary-benchmark-control>label{grid-column:1;grid-row:1;align-self:center;font-size:9px;letter-spacing:.045em}
+  .primary-benchmark-control>select{grid-column:1/-1;grid-row:2}
+  .trends-section .primary-benchmark-control .benchmark-add{grid-column:2;grid-row:1;height:auto;min-height:0;border:0;background:transparent;color:var(--rise);padding:0 1px;font-size:10px;line-height:1.4}
+  .benchmark-add-word{display:none}
+  .trends-section .trend-controls>#additionalBenchmarkField{grid-column:1/-1;max-width:none}
+  .map-sidebar .key-secondary-stats .stat strong{font-size:16px}
+}
+
+/* Editorial preview: a continuous page, with rules instead of enclosing cards. */
+:root:not([data-theme="dark"]){--paper:#faf9f5;--surface:#faf9f5;--surface-hover:#eeeee8;--map-muted:#7c8b86}
+:root{--space-1:8px;--space-2:16px;--space-3:24px}
+.analysis-panel{background:transparent;border:0;border-radius:0;box-shadow:none;padding:var(--space-2) 0 var(--space-3);margin:0;border-top:1px solid var(--rule)}
+.explorer-panel{padding-top:var(--space-2)}
+.explorer-panel .controls-bar{background:transparent;padding:0 0 var(--space-2);margin:0 0 var(--space-2)}
+.page-intro{gap:var(--space-1);padding:var(--space-3) 0 var(--space-2)}
+.section-heading{gap:var(--space-2);margin-bottom:var(--space-1)}
+.map-layout{gap:var(--space-3)}
+.map-marker.muted .marker-arrow,.map-marker.muted .marker-tip,.map-marker.muted .marker-ring{opacity:.32}
+.field>span,.primary-benchmark-control>label{letter-spacing:.035em;font-weight:600}
+.key-comparison-table tbody th,.map-sidebar .stats-grid .stat span{letter-spacing:.015em;font-weight:500}
+.key-comparison-table tbody tr:not(:last-child)>*{border-bottom:0}
+.key-comparison-table tbody tr#keyPercentRow[hidden]+tr>*{border-bottom:1px solid var(--rule)}
+.mover-summary-table tbody tr{border-bottom:0;height:44px}
+.mover-summary-table tbody tr:last-child{border-bottom:1px solid var(--rule)}
+.mover-summary-table thead th,.conference-comparison-table thead th{font-weight:600;letter-spacing:.015em}
+.school-analysis-panel .trends-section{margin-bottom:var(--space-2)}
+.school-analysis-panel .game-details-section{padding-top:var(--space-2)}
+.conference-analysis-panel .conference-comparison-section{margin-top:var(--space-2);padding-top:var(--space-2)}
+.full-rankings{margin-top:var(--space-2);padding-top:var(--space-1)}
+.trends-section .primary-benchmark-control .benchmark-add,
+#clearRankingsSearch,.attendance-minimum #resetMinimumAttendance{border:0;background:transparent;color:var(--rise);text-decoration:underline;text-underline-offset:3px}
+.trends-section .primary-benchmark-control .benchmark-add:hover,
+#clearRankingsSearch:hover,.attendance-minimum #resetMinimumAttendance:hover{background:var(--surface-hover)}
+#clearRankingsSearch:disabled,.attendance-minimum #resetMinimumAttendance:disabled{opacity:.5;cursor:default}
+@media(max-width:620px){
+ .analysis-panel{padding:var(--space-2) 0;margin:0;border-radius:0}
+ .page-intro{padding:var(--space-2) 0}
+ .explorer-panel .controls-bar{padding-bottom:var(--space-1);margin-bottom:var(--space-1)}
+ .map-layout{gap:var(--space-2)}
+ .mover-summary-table tbody tr{height:44px}
+}

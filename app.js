@@ -288,8 +288,9 @@ function syncBenchmarkDraftControls() {
   $("lineageHelp").textContent=isSelected?(conferenceLineageNames($("comparisonConference").value)||[]).join(" → "):"";
   $("customGroupControls").hidden=type!=="custom" && !state.benchmarks.some(b=>b.type==="custom");
   $("addBenchmark").disabled=state.benchmarks.length>=3;
-  $("addBenchmark").textContent=state.benchmarks.length>=3?"3 benchmarks max":"+ Add another benchmark";
+  $("addBenchmark").title=state.benchmarks.length>=3?"Maximum of three benchmarks":"Add another benchmark";
   if(state.benchmarks.length>=3)$("additionalBenchmarkField").hidden=true;
+  $("addBenchmark").setAttribute("aria-expanded",String(!$("additionalBenchmarkField").hidden));
 }
 function changePrimaryBenchmark() {
   const candidate=benchmarkFromControls();
@@ -306,6 +307,7 @@ function addAnotherBenchmark(value) {
   if(!state.benchmarks.some(b=>b.key===candidate.key))
     state.benchmarks.push(candidate);
   $("additionalBenchmarkField").hidden=true;
+  $("addBenchmark").setAttribute("aria-expanded","false");
   $("additionalBenchmarkSelect").value="";
   hiddenWeeklySeries.clear();
   refreshSelectedSeriesCharts();
@@ -522,6 +524,7 @@ function setupControls() {
   $("conferenceLineage").addEventListener("change",changePrimaryBenchmark);
   $("addBenchmark").addEventListener("click",()=>{
     $("additionalBenchmarkField").hidden=!$("additionalBenchmarkField").hidden;
+    $("addBenchmark").setAttribute("aria-expanded",String(!$("additionalBenchmarkField").hidden));
     if(!$("additionalBenchmarkField").hidden)$("additionalBenchmarkSelect").focus();
   });
   $("additionalBenchmarkSelect").addEventListener("change",()=>addAnotherBenchmark($("additionalBenchmarkSelect").value));
@@ -532,14 +535,7 @@ function setupControls() {
   });
   renderGroupChips();
   syncBenchmarkDraftControls();
-  $("openRankings").addEventListener("click",()=>{
-    $("fullRankings").open=true;renderFullRankings();
-    $("fullRankings").scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-    $("rankingsSearch").focus({preventScroll:true});
-  });
-  $("fullRankings").addEventListener("toggle",()=>{
-    $("openRankings").setAttribute("aria-expanded",String($("fullRankings").open));renderFullRankings();
-  });
+  $("fullRankings").addEventListener("toggle",renderFullRankings);
   $("rankingsSearch").addEventListener("input",renderFullRankings);
   $("clearRankingsSearch").addEventListener("click",()=>{$("rankingsSearch").value="";renderFullRankings();$("rankingsSearch").focus();});
   for(const button of document.querySelectorAll("[data-ranking-sort]"))button.addEventListener("click",()=>{
@@ -1568,6 +1564,10 @@ function renderStats(allPoints) {
     state.target===2026 ?
       "Schools with a valid 2025 full-season average and complete attendance for reported 2026 YTD home games." :
       `Schools with complete, eligible home-attendance averages in both ${state.baseline} and ${state.target}; missing, partial, and exception-flagged seasons are excluded.`;
+  const distribution=$("medianChange").closest(".key-secondary-stats");
+  distribution.dataset.mode=levelMode?"attendance":"change";
+  const median=changes.length?d3.median(changes):null;
+  distribution.dataset.medianSign=levelMode||!Number.isFinite(median)||median===0?"neutral":median>0?"up":"down";
   $("highSchoolName").hidden=!levelMode || !ordered.length;
   $("lowSchoolName").hidden=!levelMode || !ordered.length;
   if(levelMode) {

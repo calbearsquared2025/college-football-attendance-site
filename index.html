@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=dc12cba8c8bf">
+  <link rel="stylesheet" href="./styles.css?v=54988efb9911">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=1b95b6133df5"></script>
+  <script type="module" src="./app.js?v=d966a6955c79"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
@@ -119,7 +119,8 @@
           <div class="key-secondary-stats">
             <div class="stat"><span id="medianStatLabel">MEDIAN % CHANGE</span><strong id="medianChange">—</strong></div>
             <div class="stat"><span id="comparableLabel">SCHOOLS COMPARED</span><strong id="comparableCount">—</strong></div>
-            <div class="stat stat--directions"><div class="direction-kpi"><span id="gainStatLabel">UP</span><strong id="gainCount">—</strong><small id="highSchoolName" hidden></small></div><div class="direction-kpi"><span id="lossStatLabel">DOWN</span><strong id="lossCount">—</strong><small id="lowSchoolName" hidden></small></div></div>
+            <div class="stat"><span id="gainStatLabel">UP</span><strong id="gainCount">—</strong><small id="highSchoolName" hidden></small></div>
+            <div class="stat"><span id="lossStatLabel">DOWN</span><strong id="lossCount">—</strong><small id="lowSchoolName" hidden></small></div>
           </div>
           <div class="key-comparison-footnote">
             <span id="keyPopulationNote">Game-weighted averages</span>
@@ -154,7 +155,6 @@
             <tr id="lowestAverage"><th scope="row" class="mover-label">Lowest attendance (2025)</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
           </tbody>
         </table>
-        <button type="button" class="rankings-open-link text-button" id="openRankings" aria-controls="fullRankings" aria-expanded="false">View full rankings ↓</button>
       </section>
     </aside>
   </section>
@@ -182,22 +182,19 @@
       <div class="school-compare-control">
         <label class="field"><span>ADD SCHOOL</span><select id="schoolBFilter" aria-label="Add a comparison school"><option value="">Choose a school…</option></select></label>
       </div>
-      <label class="field"><span>PRIMARY BENCHMARK</span><select id="conferenceMode" aria-label="Primary benchmark; changes the chart immediately">
+      <div class="field primary-benchmark-control"><label for="conferenceMode">PRIMARY BENCHMARK</label><select id="conferenceMode" aria-label="Primary benchmark; changes the chart immediately">
         <option value="historical">School's actual conference, year by year</option>
         <option value="fixed">2026 conference schools, tracked backward</option>
         <option value="selected">Chosen conference's actual members, year by year</option>
         <option value="custom">My custom group, tracked backward</option>
-      </select></label>
+      </select><button type="button" id="addBenchmark" class="text-button benchmark-add" aria-label="Add another benchmark" aria-controls="additionalBenchmarkField" aria-expanded="false">+ Add<span class="benchmark-add-word"> benchmark</span></button></div>
+      <label class="field" id="additionalBenchmarkField" hidden><span>ADDITIONAL BENCHMARK</span>
+        <select id="additionalBenchmarkSelect" aria-label="Choose additional benchmark"><option value="">Choose…</option></select>
+      </label>
       <label class="field" id="selectedConferenceField" hidden><span>CONFERENCE</span><select id="comparisonConference" aria-label="Historical conference to compare"></select></label>
       <label class="subtle-check" id="lineageControl" hidden><input type="checkbox" id="conferenceLineage"><span>Follow known predecessor names</span></label>
       <div class="selected-comparison-schools" id="selectedComparisonSchools" aria-label="Selected comparison schools" aria-live="polite" hidden></div>
       <div class="suggested-comparisons" id="suggestedComparisons" aria-label="Suggested school comparisons" hidden></div>
-      <div class="additional-benchmark-row">
-        <button type="button" id="addBenchmark" class="text-button">+ Add another benchmark</button>
-        <label class="field" id="additionalBenchmarkField" hidden><span>ADDITIONAL BENCHMARK</span>
-          <select id="additionalBenchmarkSelect" aria-label="Choose additional benchmark"><option value="">Choose…</option></select>
-        </label>
-      </div>
     </div>
     <div id="customGroupControls" class="custom-group-controls" hidden>
       <label class="field"><span>ADD TO GROUP</span><select id="groupSchoolFilter" aria-label="School to add to custom group"></select></label>
