@@ -164,7 +164,7 @@ export const CONFERENCE_COLORS = Object.freeze({
 const CONFERENCE_ALIASES = Object.freeze({
   "Pac-8": "Pac-10",
 });
-const PAPER = "#FAF9F6";
+const PAPER = "#FAFAFA";
 const DARK_PAPER = "#131E26";
 const HEX = /^#[0-9a-f]{6}$/i;
 function currentPaper() {

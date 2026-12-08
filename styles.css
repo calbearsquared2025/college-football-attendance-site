@@ -33,7 +33,7 @@ main{max-width:1320px;margin:0 auto;padding:0 30px 60px}
 .map-card{min-width:0}
 .map-topline{display:flex;align-items:baseline;justify-content:space-between;padding:3px 0 9px}
 .map-topline h2{font:600 23px/1.2 "Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.018em}
-.map-topline span{color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
+.map-topline span{color:var(--soft);font-size:12px;font-variant-numeric:lining-nums tabular-nums}
 .map-stage{position:relative;width:100%;max-width:1060px;margin:0 auto;aspect-ratio:960/585;overflow:hidden;touch-action:pan-y}
 #atlasMap{width:100%;height:100%;display:block;outline:none;touch-action:none}
 .state-shape{fill:var(--map-land);stroke:var(--map-border);stroke-width:.85;vector-effect:non-scaling-stroke}
@@ -67,7 +67,7 @@ main{max-width:1320px;margin:0 auto;padding:0 30px 60px}
 .map-zoom button{width:32px;height:32px;border:1px solid #d2d6d2;background:#fff;color:#45545a;font-size:16px;border-radius:2px}
 .map-zoom button:hover{background:#f1f2ef}
 .map-zoom #zoomReset{width:52px;font-size:12px;font-weight:600}
-.map-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid var(--rule);padding:9px 0 0}
+.map-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:9px 0 0}
 .map-legend{display:flex;align-items:center;gap:13px;flex-wrap:wrap;font-size:12px;color:var(--soft)}
 .legend-item{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .legend-symbol{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rise)}
@@ -83,7 +83,7 @@ main{max-width:1320px;margin:0 auto;padding:0 30px 60px}
 .map-length-key[hidden],.legend-item[hidden]{display:none}
 .map-length-lead{font-weight:600;color:#4e5b60}
 .map-length-samples{display:flex;align-items:center;gap:17px;flex-wrap:wrap}
-.map-length-item{display:flex;align-items:center;gap:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.map-length-item{display:flex;align-items:center;gap:2px;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .map-length-item svg{display:block;width:40px;height:30px;flex:none}
 .map-footnote{font-size:11px;color:var(--soft)}
 .legend-explainer{margin:4px 0 10px;font-size:11px;color:#778184}
@@ -92,7 +92,7 @@ main{max-width:1320px;margin:0 auto;padding:0 30px 60px}
 .stat:nth-of-type(odd){border-right:1px solid var(--rule)}
 .stat:nth-of-type(-n+2){border-bottom:1px solid var(--rule)}
 .stat span{font-size:10px;letter-spacing:.06em;color:var(--soft);font-weight:700;white-space:nowrap}
-.stat strong{font:600 27px/1.13 "Source Serif 4",Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat strong{font:600 27px/1.13 "Source Serif 4",Georgia,serif;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .stat small{font-size:11px;color:var(--soft);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .school-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:8px;padding:2px 0 6px;margin-bottom:9px}
 .school-summary-heading{grid-column:1 / -1;min-width:0}
@@ -103,7 +103,7 @@ main{max-width:1320px;margin:0 auto;padding:0 30px 60px}
 .school-stat{display:flex;flex-direction:column;gap:2px;min-width:95px}
 .school-stat--change{grid-column:1/-1}
 .school-stat span{font-size:10px;color:var(--soft)}
-.school-stat strong{font-size:19px;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.school-stat strong{font-size:19px;letter-spacing:-.025em;font-variant-numeric:lining-nums tabular-nums}
 .school-sources{display:flex;flex-direction:column;gap:3px;grid-column:1/-1}
 .school-source{display:flex;gap:.35em;align-items:center;color:var(--soft);font-size:11px;max-width:none}
 .school-source a{white-space:nowrap}
@@ -159,7 +159,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .game-table-wrap{overflow-x:auto}
 .game-table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}
 .game-table th{font-size:10px;font-weight:700;letter-spacing:.07em;color:#6a777b;border-bottom:1px solid var(--rule);padding:7px 9px}
-.game-table td{border-bottom:1px solid #e8eae6;padding:5px 8px;font-variant-numeric:tabular-nums}
+.game-table td{border-bottom:1px solid #e8eae6;padding:5px 8px;font-variant-numeric:lining-nums tabular-nums}
 .game-date-cell{white-space:nowrap}
 .game-table tr:hover td{background:#f0f2ed}
 .game-attendance-cell{display:flex;align-items:center;gap:13px}
@@ -198,7 +198,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .mover-item:disabled{opacity:.5;cursor:default}
 .mover-label{grid-area:label;font-size:10px;letter-spacing:.035em;color:var(--soft);text-transform:uppercase;font-weight:700}
 .mover-school{grid-area:school;font-size:14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.mover-value{grid-area:value;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.mover-value{grid-area:value;font-size:14px;font-weight:700;font-variant-numeric:lining-nums tabular-nums;text-align:right}
 .mover-value small{display:block;color:var(--soft);font-size:10px;font-weight:400}
 #additionalBenchmarkField{min-width:170px}
 .methodology{border-top:1px solid var(--rule);font-size:12px;color:#667478;padding:17px 0;max-width:850px}
@@ -296,13 +296,13 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .trend-tooltip .tooltip-series{display:flex;justify-content:space-between;gap:14px;margin-top:3px}
 .trend-tooltip .tooltip-series span{display:flex;align-items:center;gap:5px;max-width:170px}
 .trend-tooltip .tooltip-series i{display:inline-block;width:9px;height:3px;flex:none}
-.trend-tooltip .tooltip-series b{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.trend-tooltip .tooltip-series b{font-variant-numeric:lining-nums tabular-nums;font-weight:600;white-space:nowrap}
 .trend-tooltip small{display:block;margin-top:5px;color:#6f7879}
 .trend-stats-wrap{overflow-x:auto;overscroll-behavior-x:contain;margin:13px 0 2px}
 .trend-stats-table{border-collapse:collapse;width:100%;min-width:830px;font-size:11px}
 .trend-stats-table th{color:#6f7a7b;text-align:right;letter-spacing:.04em;font-size:10px;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--rule);padding:7px 8px}
 .trend-stats-table th:first-child,.trend-stats-table td:first-child{text-align:left}
-.trend-stats-table td{padding:8px;border-bottom:1px solid #e9ece8;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trend-stats-table td{padding:8px;border-bottom:1px solid #e9ece8;text-align:right;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 .trend-stats-table td:first-child{font-weight:600}
 .trend-stats-table tr.school-series{background:color-mix(in srgb,var(--series-color) 5%,white)}
 .trend-stats-table tr.school-series td:first-child{box-shadow:inset 3px 0 var(--series-color)}
@@ -321,7 +321,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .disruption-notice{grid-column:1/-1;margin:0;font-size:10.5px;line-height:1.4;color:#755d3e}
 .disruption-notice strong{font-weight:700}
 .disruption-notice a{white-space:nowrap}
-.map-tooltip .disruption-tooltip-note,.trend-tooltip .disruption-tooltip-note{border-top:1px solid #e6ddd0;padding-top:5px;margin-top:7px;color:#815e30}
+.map-tooltip .disruption-tooltip-note,.trend-tooltip .disruption-tooltip-note{margin-top:4px;color:#815e30}
 .mover-context-marker{font-weight:600;color:#936c3a;font-size:10px}
 .quick-disruption,.disruption-ring{vector-effect:non-scaling-stroke}
 
@@ -414,7 +414,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 [data-theme="dark"] .trend-tooltip small{color:var(--soft)}
 [data-theme="dark"] .disruption-notice,[data-theme="dark"] .mover-context-marker{color:#dfbb80}
 [data-theme="dark"] .map-tooltip .disruption-tooltip-note,[data-theme="dark"] .trend-tooltip .disruption-tooltip-note{
- border-color:#675743;color:#dfbb80
+ color:#dfbb80
 }
 [data-theme="dark"] .chart-key .key-line{border-color:#fff3}
 
@@ -427,7 +427,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .conference-comparison-membership{min-width:205px}
 .conference-comparison-scroll{overflow-x:auto;overscroll-behavior-x:contain}
 .conference-comparison-table{border-collapse:collapse;width:100%;min-width:545px;font-size:12px}
-.conference-comparison-table th,.conference-comparison-table td{padding:9px 12px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums;white-space:nowrap}
+.conference-comparison-table th,.conference-comparison-table td{padding:9px 12px;border-bottom:1px solid var(--rule);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 .conference-comparison-table thead th{color:var(--soft);font-size:10px;letter-spacing:.055em;font-weight:700;text-align:right}
 .conference-comparison-table thead th:first-child{text-align:left}
 .conference-comparison-table tbody th{text-align:left;font-weight:600;color:var(--ink)}
@@ -489,7 +489,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .map-sidebar .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border-block:1px solid var(--rule);margin:10px 0 12px;align-items:stretch}
 .map-sidebar .stats-grid .stat{border:0;background:var(--paper);padding:9px 7px;gap:4px;min-width:0}
 .map-sidebar .stats-grid .stat span{font-size:9px;white-space:normal;line-height:1.25}
-.map-sidebar .stats-grid .stat strong{font:600 22px/1.15 "Source Serif 4",Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.map-sidebar .stats-grid .stat strong{font:600 22px/1.15 "Source Serif 4",Georgia,serif;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .map-sidebar .stats-grid .stat small{font-size:10px;line-height:1.2;white-space:normal;overflow:visible;max-width:none}
 .map-sidebar .stats-grid .stat--overall strong{color:var(--rise)}
 .map-sidebar .stats-grid .stat--directions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}
@@ -626,14 +626,14 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 
 /* Three editorial analysis modules; no extra chart cards or shadows. */
 .analysis-panel{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:18px 20px;min-width:0;margin:0 0 20px}
-.explorer-panel .controls-bar{border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:0 0 14px;margin:0 0 15px}
+.explorer-panel .controls-bar{border:0;border-radius:0;padding:0 0 14px;margin:0 0 15px}
 .school-analysis-panel .trends-section{margin:0 0 18px}
 .school-analysis-panel .game-details-section{margin:0;padding-top:17px}
 .conference-analysis-panel .conference-trend-section{margin:0;border:0;padding:0}
 .conference-analysis-panel .conference-comparison-section{margin:16px 0 0;padding-top:14px}
 .conference-analysis-panel .conference-comparison-summary{margin:0}
 .conference-analysis-panel .conference-comparison-section[open] .conference-comparison-summary{margin-bottom:12px}
-.game-table-details{border-top:1px solid var(--rule);margin-top:12px;padding-top:8px}
+.game-table-details{margin-top:12px;padding-top:0}
 .game-table-details>summary{cursor:pointer;color:var(--soft);font-weight:600;padding:5px 0;min-height:30px}
 .game-table-details[open]>summary{margin-bottom:5px}
 .identity-logo{display:inline-block;flex:none;object-fit:contain;vertical-align:middle;max-width:100%}
@@ -684,7 +684,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .rankings-search-field input{min-width:0;width:100%;height:36px;padding:6px 8px;color:var(--ink);background:var(--surface);border:1px solid var(--field-border);border-radius:4px;font:inherit}
 .rankings-scope{font-size:11px;color:var(--soft);align-self:center}
 .rankings-scroll{overflow:auto;max-height:520px;min-width:0;overscroll-behavior:contain;border-block:1px solid var(--rule)}
-.rankings-table{border-collapse:separate;border-spacing:0;min-width:630px;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.rankings-table{border-collapse:separate;border-spacing:0;min-width:630px;width:100%;font-size:12px;font-variant-numeric:lining-nums tabular-nums}
 .rankings-table thead th{position:sticky;top:0;z-index:1;background:var(--surface);border-bottom:1px solid var(--rule);white-space:nowrap;text-align:right}
 .rankings-table th,.rankings-table td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:right}
 .rankings-table th[scope="row"],.rankings-table th[data-ranking-column="name"]{text-align:left}
@@ -761,7 +761,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 
 /* One stable Key Stats table; the selected school is an optional column, not a new card. */
 .map-sidebar .comparative-stats{display:block;background:transparent;border:0;margin:8px 0 10px}
-.key-comparison-table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.key-comparison-table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:lining-nums tabular-nums}
 .key-comparison-table col.key-label-col{width:48%}
 .key-comparison-table col.key-overall-col{width:52%}
 .key-comparison-table.has-school col.key-label-col{width:38%}
@@ -776,7 +776,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .key-comparison-table.has-school .key-school-cell{animation:key-school-enter .16s ease-out}
 @keyframes key-school-enter{from{opacity:.5;transform:translateX(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.key-comparison-table.has-school .key-school-cell{animation:none}}
-.key-secondary-stats{display:grid;grid-template-columns:1.2fr 1.15fr .9fr .9fr;gap:0 5px;background:transparent;border-bottom:1px solid var(--rule);align-items:start}
+.key-secondary-stats{display:grid;grid-template-columns:1.2fr 1.15fr .9fr .9fr;gap:0 5px;background:transparent;align-items:start}
 .map-sidebar .comparative-stats .key-secondary-stats .stat{padding:3px 4px 6px;min-height:0;background:transparent;border:0;gap:3px;justify-content:flex-start}
 .map-sidebar .key-secondary-stats .stat strong{font-size:18px;line-height:1.1}
 .map-sidebar .key-secondary-stats .stat span{min-height:2.5em;display:flex;align-items:flex-end}
@@ -828,7 +828,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 }
 
 /* Editorial preview: a continuous page, with rules instead of enclosing cards. */
-:root:not([data-theme="dark"]){--paper:#faf9f5;--surface:#faf9f5;--surface-hover:#eeeee8;--map-muted:#7c8b86}
+:root:not([data-theme="dark"]){--paper:#fafafa;--surface:#fafafa;--surface-hover:#eeeeee;--map-muted:#7c8b86}
 :root{--space-1:8px;--space-2:16px;--space-3:24px}
 .analysis-panel{background:transparent;border:0;border-radius:0;box-shadow:none;padding:var(--space-2) 0 var(--space-3);margin:0;border-top:1px solid var(--rule)}
 .explorer-panel{padding-top:var(--space-2)}
@@ -907,3 +907,31 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 /* One legend position for each series chart. No redundant right-side names. */
 #trendSeriesKey{flex-basis:100%}
 .weekly-series-key{margin:5px 0 8px}
+
+/* Final editorial UI refinements; existing layout and typography retained. */
+.key-comparison-table td strong,.stat strong,.school-stat strong,.mover-value{font-variant-numeric:lining-nums tabular-nums}
+.chart-grid .domain{display:none}
+.chart-axis path,.chart-axis line,.quick-trend-axis path,.quick-trend-axis line{stroke:var(--field-border);stroke-width:.7}
+.chart-grid .tick line{stroke:var(--chart-grid);stroke-width:.7}
+[data-theme="dark"] .chart-axis path,[data-theme="dark"] .chart-axis line,[data-theme="dark"] .quick-trend-axis path,[data-theme="dark"] .quick-trend-axis line{stroke:var(--field-border)}
+.map-marker.unavailable .marker-ring{stroke:var(--neutral);stroke-width:1.65}
+.map-marker.unavailable.muted .marker-ring{opacity:.65}
+.map-marker.unavailable.active .marker-ring,.map-marker.unavailable.hovered .marker-ring{opacity:1;stroke:var(--ink);stroke-width:2}
+.legend-symbol.unavailable{border:1.5px solid var(--neutral)}
+.conference-key-swatch{width:30px;height:8px;flex:none;overflow:visible}
+.attendance-filter-toggle{border:1px solid var(--field-border);border-radius:4px;padding:5px 8px;text-decoration:none}
+.attendance-filter-toggle::after,.rankings-summary::before,.game-table-details>summary::before{content:"";display:inline-block;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);vertical-align:3px;margin-left:7px}
+.attendance-filter-toggle[aria-expanded="true"]::after,.full-rankings[open]>.rankings-summary::before,.game-table-details[open]>summary::before{transform:rotate(225deg);vertical-align:0}
+.rankings-summary,.game-table-details>summary{list-style:none}
+.rankings-summary::-webkit-details-marker,.game-table-details>summary::-webkit-details-marker{display:none}
+.rankings-summary::before,.game-table-details>summary::before{margin-left:0;margin-right:8px;transform:rotate(-45deg)}
+.full-rankings[open]>.rankings-summary::before,.game-table-details[open]>summary::before{transform:rotate(45deg)}
+.field>span,.primary-benchmark-control>label{letter-spacing:.01em}
+
+/* Editorial takeaways: inline, no new cards or section headings. */
+.page-intro #nationalTakeaway{font:400 clamp(13px,1.25vw,16px)/1.4 "Source Serif 4",Georgia,serif;color:var(--ink);max-width:100%;min-height:1.4em}
+.editorial-takeaway{font-size:13px;line-height:1.45;color:var(--ink);margin:6px 0 8px;max-width:100ch;overflow-wrap:anywhere}
+/* Reserve the wrapped headline's initial footprint at smaller widths. */
+@media(max-width:1050px){.page-intro #nationalTakeaway{min-height:2.8em}}
+@media(max-width:620px){.editorial-takeaway{font-size:12px;margin:5px 0 7px}.page-intro #nationalTakeaway{font-size:13px;min-height:4.2em}}
+.conference-axis-unit{font:10px "DM Sans",Arial,sans-serif;fill:var(--soft)}

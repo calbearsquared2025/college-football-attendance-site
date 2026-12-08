@@ -9,6 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=739de04039fc";
 
 const d3 = window.d3;
 const topojson = window.topojson;
@@ -385,7 +386,7 @@ function syncMapFocusControls() {
   const level=state.metric==="attendance";
   $("baselineYearField").hidden=level;
   $("comparisonDivider").hidden=level;
-  $("targetYearLabel").textContent=level?"SEASON":"TO";
+  $("targetYearLabel").textContent=level?"Season":"To";
   const note=$("mapFocusNote");
   if(note)note.textContent=state.mapFocus==="bcs"
     ? `BCS AQ: ACC, Big Ten, Big 12, ${p5Anchor<=2010?"Pac-10":"Pac-12"}, SEC and ${p5Anchor===2013?"American Athletic":"Big East"} membership in ${p5Anchor}; same schools tracked across selected years.`
@@ -1018,6 +1019,7 @@ function renderMap() {
     .classed("hovered",false)
     .classed("active",d => d.school_id === state.schoolId)
     .classed("muted",d => !inFocus(d))
+    .classed("unavailable",d => d.value === null)
     .attr("aria-label",d => `${d.school_name}: ${d.value == null ? "unavailable" :
       state.metric === "attendance" ? attendanceFormat(d.value) + " reported average" :
         formattedChange(d.value,state.metric) + (mapNeutral(d) ? " (shown as essentially unchanged)" : "")}`+
@@ -1031,10 +1033,10 @@ function renderMap() {
     Number(a.school_id === state.schoolId) - Number(b.school_id === state.schoolId));
   selection.select(".marker-ring")
     .attr("r",d => state.metric === "attendance" && d.value !== null ? markerRadius(d.value,"attendance") :
-      d.value === null ? 3.1 : 0)
+      d.value === null ? 3.8 : 0)
     .attr("fill",d => d.value === null ? themeColor("--paper") : !inFocus(d) ? themeColor("--map-muted") : themeColor("--gold"))
     .attr("stroke",d => d.value === null ? themeColor("--neutral") : !inFocus(d) ? themeColor("--map-muted") : themeColor("--paper"))
-    .attr("stroke-dasharray",d => d.value === null ? "1.5 1.5" : null);
+    .attr("stroke-dasharray",null);
   selection.select(".marker-arrow")
     .attr("d",d => state.metric === "attendance" ? null : mapGeometry(d)?.path ?? null)
     .attr("stroke",d => !inFocus(d) ? themeColor("--map-muted") : mapNeutral(d) ? themeColor("--neutral") : d.value > 0 ? themeColor("--rise") : themeColor("--fall"))
@@ -1467,6 +1469,30 @@ function addConferenceTrend(name){
   }
   $("conferenceTrendAdd").value="";
 }
+// Stable, color-independent styles for the most frequently compared conferences.
+const conferenceDashes={"ACC":null,"Big Ten":"8 4","Big 12":"12 3 2 3","SEC":"2 4","Pac-10":"6 3 2 3","Pac-12":"10 4","Big East":"3 3 9 3","Conference USA":"5 4","American Athletic":"10 3 3 3","Sun Belt":"4 3","Mid-American":"7 3 2 3","Mountain West":"9 5","FBS Independents":"1 4","Western Athletic":"6 5"};
+// Editorial paragraphs consume the same qualified inputs as the visualizations.
+let nationalEditorialChange=null, conferenceEditorialSeries=[];
+function setTakeaway(id,result){
+  const node=$(id),text=result?.text||"";
+  if(node.textContent!==text)node.textContent=text;
+  node.hidden=!text;
+}
+function editorialLevel(){return state.metric==="attendance"||state.target<=state.baseline;}
+function editorialSeries(series){
+  return series.map(item=>({name:item.name,data:item.data.map(point=>({
+    year:point.year,average:point.average,
+    valid:item.schoolId!=null
+      ? editorialQualified(schoolIndex.get(item.schoolId+":"+point.year))
+      : Number.isFinite(point.average)&&point.reported>0&&point.missing===0&&
+        (point.year===2026?point.eligible>0&&point.verified===point.eligible:!point.exception&&point.verified===point.eligible)
+  }))}));
+}
+function renderConferenceTakeaway(){
+  const result=conferenceTakeaway({series:conferenceEditorialSeries,from:state.baseline,to:state.target,level:editorialLevel()});
+  // The existing membership note directly beneath this chart identifies the basis.
+  setTakeaway("conferenceTakeaway",result);
+}
 function renderConferenceTrend(){
   conferenceTooltipPinned=false;conferenceTooltipPosition=null;
   const tooltip=$("conferenceTrendTooltip");tooltip.hidden=true;
@@ -1482,14 +1508,18 @@ function renderConferenceTrend(){
   const series=selectedConferenceTrends.map(name=>{
     const data=conferenceTrendSeries(conferenceRows,historicalConferenceRows,name,mode);
     const current=conference2026Ytd(cohort.filter(r=>r.conference_2026===name),schoolIndex);
-    return {name,color:conferenceColor(name),data:data.map(d=>d.year===2026?{...d,...current}:d)};
+    return {name,color:conferenceColor(name),dash:conferenceDashes[name]??null,data:data.map(d=>d.year===2026?{...d,...current}:d)};
   });
+  conferenceEditorialSeries=editorialSeries(series);
+  renderConferenceTakeaway();
   const legend=$("conferenceTrendLegend");legend.replaceChildren();
   for(const item of series){
     const button=document.createElement("button");button.type="button";
     button.className="conference-trend-chip";
     button.disabled=series.length===1;button.setAttribute("aria-label","Remove "+item.name);
-    const swatch=document.createElement("i");swatch.className="key-line";swatch.style.background=item.color;
+    const swatch=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    swatch.setAttribute("class","conference-key-swatch");swatch.setAttribute("viewBox","0 0 36 8");swatch.setAttribute("aria-hidden","true");
+    d3.select(swatch).append("line").attr("x1",1).attr("x2",35).attr("y1",4).attr("y2",4).attr("stroke",item.color).attr("stroke-width",2.5).attr("stroke-dasharray",item.dash);
     button.append(swatch,document.createTextNode(item.name+" ×"));
     const latest=item.data.filter(d=>d.average!==null&&Number.isFinite(d.average)).at(-1)?.year??2026;
     prependMark(button,"conference",item.name,mode==="fixed"?2026:latest,18);
@@ -1501,6 +1531,7 @@ function renderConferenceTrend(){
   const compact=narrowMapQuery.matches,w=compact?Math.max(300,svg.node().parentElement.clientWidth):1050,
     h=(compact?230:300)+Math.max(0,series.length-6)*18,margin=compact?{left:37,right:18,top:18,bottom:28}:{left:65,right:38,top:25,bottom:35};
   svg.attr("viewBox","0 0 "+w+" "+h);
+  svg.append("text").attr("class","conference-axis-unit").attr("x",margin.left).attr("y",11).text("Average spectators / home game");
   const x=d3.scaleLinear().domain([FIRST_YEAR,LAST_YEAR]).range([margin.left,w-margin.right]);
   const max=d3.max(series.flatMap(s=>s.data.map(d=>d.average).filter(Number.isFinite)))||100000;
   const y=d3.scaleLinear().domain([0,max*1.08]).nice().range([h-margin.bottom,margin.top]);
@@ -1514,7 +1545,7 @@ function renderConferenceTrend(){
   const line=d3.line().defined(d=>Number.isFinite(d.average)).x(d=>x(d.year)).y(d=>y(d.average));
   for(const item of series){
     svg.append("path").datum(item.data).attr("class","chart-line conference-trend-series")
-      .attr("data-conference",item.name).attr("stroke",item.color).attr("stroke-width",2.5).attr("d",line);
+      .attr("data-conference",item.name).attr("stroke",item.color).attr("stroke-width",2.5).attr("stroke-dasharray",item.dash).attr("d",line);
     svg.append("g").selectAll("circle").data(item.data.filter(d=>Number.isFinite(d.average)))
       .join("circle").attr("cx",d=>x(d.year)).attr("cy",d=>y(d.average))
       .attr("r",d=>d.year===LAST_YEAR?3.5:2.2).attr("fill",item.color);
@@ -1534,6 +1565,7 @@ function renderConferenceTrend(){
     const head=document.createElement("strong");head.textContent=year+" attendance";tooltip.append(head);
     const metric=document.createElement("small");metric.className="tooltip-metric";
     metric.textContent="Average spectators per home game";tooltip.append(metric);
+    const coverageNotes=[];
     for(const {item,d} of points){
       const row=document.createElement("div");row.className="tooltip-series";
       const label=document.createElement("span"),chip=document.createElement("i");chip.style.background=item.color;
@@ -1545,9 +1577,10 @@ function renderConferenceTrend(){
         const coverage=document.createElement("small");
         coverage.textContent=item.name+": "+(d.reported===d.completed?d.reported:d.reported+" of "+d.completed)+
           " home games across "+(d.verified===d.eligible?d.verified:d.verified+" of "+d.eligible)+" schools.";
-        tooltip.append(coverage);
+        coverageNotes.push(coverage);
       }
     }
+    tooltip.append(...coverageNotes);
     const note=document.createElement("small");note.textContent=year===LAST_YEAR?
       "Provisional data through "+(ytdDataThroughLabel()||"date unavailable"):
       (mode==="historical"?"Actual members in "+year:"Fixed 2026 school cohorts");
@@ -1698,6 +1731,12 @@ function renderStats(allPoints) {
     button.setAttribute("aria-pressed",String(active));
   }
   renderAveragesSummary(levelMode,allPoints);
+  const takeaway=nationalTakeaway({from:state.baseline,to:state.target,level:levelMode,
+    rows:allPoints.filter(p=>levelMode||p.comparison).map(p=>({before:p.baseline,after:p.target}))});
+  nationalEditorialChange=takeaway?.metrics.delta??null;
+  const intro=$("nationalTakeaway"),introText=takeaway?.text||"Is your school drawing bigger or smaller crowds?";
+  if(intro.textContent!==introText)intro.textContent=introText;
+  renderConferenceTakeaway();
   renderMovers();
 }
 
@@ -1857,7 +1896,7 @@ function renderTrendChart() {
   trendTooltipPosition=null;
   const section=document.querySelector(".trends-section");
   const selected=cohort.find(s=>Number(s.school_id)===state.schoolId);
-  if(!selected){section.hidden=true;return;}
+  if(!selected){section.hidden=true;setTakeaway("historicalTakeaway",null);return;}
   section.hidden=false;
   const schoolVisuals=comparisonSchoolVisuals();
   renderSelectedComparisonSchools();
@@ -1897,6 +1936,8 @@ function renderTrendChart() {
       type:entry.type,followLineage:entry.followLineage,conferenceMark:entry.type==="fixed"?selected.conference_2026:entry.conference,
     })),
   ];
+  setTakeaway("historicalTakeaway",historicalTakeaway({series:editorialSeries(series),
+    from:state.baseline,to:state.target,level:editorialLevel(),nationalChange:nationalEditorialChange}));
   function annualMark(item,d){
     if(!item.benchmark)return ["school",item.schoolId,2026];
     if(item.type==="custom")return null;
@@ -2052,6 +2093,7 @@ function renderTrendChart() {
       if(item.type==="custom")return "Custom group average";
       return (d?.conference||item.short)+" average";
     }
+    const contextNotes=[];
     for(const item of series){
       const d=item.data.find(row=>row.year===hoverYear);
       const row=document.createElement("div");row.className="tooltip-series";
@@ -2068,10 +2110,11 @@ function renderTrendChart() {
         if(events.length){
           const flag=document.createElement("small");flag.className="disruption-tooltip-note";
           flag.textContent=item.name+": "+contextSummary(events);
-          tooltip.append(flag);
+          contextNotes.push(flag);
         }
       }
     }
+    tooltip.append(...contextNotes);
     const note=document.createElement("small");
     if(hoverYear===2026) {
       for(const item of series.filter(item=>item.benchmark)){
@@ -2138,6 +2181,7 @@ function renderTrendChart() {
 /** Cumulative 2026 average after each completed CFBD week, from official pilot reports. */
 function renderPilotWeeklyChart(schoolId,year) {
   const wrap=$("weeklyTrendWrap"),svg=d3.select("#weeklyAverageChart");
+  setTakeaway("seasonTakeaway",null);
   weeklyTooltipPinned=false;
   weeklyTooltipPosition=null;
   svg.selectAll("*").remove();
@@ -2173,6 +2217,11 @@ function renderPilotWeeklyChart(schoolId,year) {
       .map(p=>({week:p.week,date:null,opponent:"W"+p.week,attendance:null}));
   wrap.hidden=!points.length||!games.length;
   if(wrap.hidden)return;
+  const annual=schoolIndex.get(schoolId+":"+year);
+  if(year===2026&&editorialQualified(annual)&&school){
+    setTakeaway("seasonTakeaway",seasonTakeaway({name:school.school_name,year,
+      games:actualGames,expected:annual.completed_home_games}));
+  }
   const series=[
     ...comparisonSchoolVisuals().map(({school:entry,id,palette:colors,dash},i)=>({
       key:i===0?"school":"school:"+id,name:entry.school_name,schoolId:id,
@@ -2377,7 +2426,7 @@ function renderPilotWeeklyChart(schoolId,year) {
     ": individual attendance dots and cumulative reported attendance lines. "+
     "Click or use arrow keys to inspect a game.");
   $("weeklyChartCaption").textContent=
-    "2026 Home Attendance · individual games and running averages (provisional)";
+    "Individual games and running averages";
 }
 
 /** Public 2026 chart values originate in separately verified official reports. */
@@ -2463,6 +2512,7 @@ function localHomeGameDate(startDate, schoolId) {
 async function renderCfbdGameDetails() {
   const requestId=++gameRequestId;
   const section=document.querySelector(".game-details-section");
+  setTakeaway("seasonTakeaway",null);
   if (state.schoolId===null) {section.hidden=true;return;}
   section.hidden=false;
   const year=state.target, schoolId=state.schoolId;
@@ -2518,7 +2568,6 @@ async function renderCfbdGameDetails() {
   sourceNote.textContent=official.length ?
     "2026 provisional official game reports. CFBD regular-season home-game schedule; NCAA final annual may differ." :
     "CFBD game reports, separate from annual school totals.";
-  sourceNote.textContent+=" Sellout badges require an explicit university confirmation; unmarked games may also have sold out."
   renderPilotWeeklyChart(schoolId,year);
   const missing=rows.length-known.length;
   $("gameDetailStatus").textContent=rows.length ?
@@ -2539,19 +2588,6 @@ async function renderCfbdGameDetails() {
     value.className="game-attendance-number"+(game.attendance===null?" game-bar-unavailable":"");
     value.textContent=game.attendance===null?"Not reported":attendanceFormat(game.attendance);
     cell.append(value);
-    const sellout=verifiedSelloutForGame(verifiedSellouts,game,schoolId,year);
-    if(sellout) {
-      const badge=document.createElement("a");
-      badge.className="game-sellout-badge";
-      badge.href=sellout.sourceUrl;
-      badge.target="_blank";
-      badge.rel="noopener noreferrer";
-      badge.textContent="Sellout";
-      badge.title="Officially verified sellout. View university source.";
-      badge.setAttribute("aria-label","Verified sellout: "+name+" vs "+game.opponent+
-        " on "+localHomeGameDate(game.startDate,schoolId)+"; open university source");
-      cell.append(badge);
-    }
     if (game.attendance!==null) {
       const track=document.createElement("span");track.className="game-bar-track";
       const bar=document.createElement("span");bar.className="game-bar-fill";
