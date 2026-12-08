@@ -86,10 +86,10 @@ export function compareSchool(before, after, metric = "pct") {
     before: oldValue, after: newValue };
 }
 
-// This intentionally compares two *different* periods: a completed 2025 annual
-// average and a provisional 2026 YTD average. It is not matched-week YoY.
+// Compare any qualified completed historical season with the provisional
+// 2026 regular-season home-game average. The 2026 value is not yet NCAA annual data.
 export function compareProvisionalYtd(before, after, metric = "pct") {
-  if (Number(before?.season) !== 2025 || !isFullyComparable(before) ||
+  if (!Number.isInteger(Number(before?.season)) || Number(before.season) >= 2026 || !isFullyComparable(before) ||
       Number(after?.season) !== 2026 || after.reported_home_games <= 0 ||
       after.missing_home_games !== 0 ||
       after.completed_home_games !== after.reported_home_games ||
@@ -200,7 +200,7 @@ export function selectedPrograms(cohort, schoolIndex, locations, filters) {
   for (const school of cohort) {
     if (filters.conference !== "All" && school.conference_2026 !== filters.conference) continue;
     const schoolId = Number(school.school_id);
-    const baseline = schoolIndex.get(`${schoolId}:${filters.target === 2026 ? 2025 : filters.baseline}`);
+    const baseline = schoolIndex.get(`${schoolId}:${filters.baseline}`);
     const target = schoolIndex.get(`${schoolId}:${filters.target}`);
     const geo = locations.get(schoolId);
     const comparison = filters.metric === "attendance" ? null :
@@ -220,7 +220,7 @@ export function coverageLabel(row) {
   if (!row || row.completed_home_games === 0) return "No FBS home-game data";
   if (row.reported_home_games === 0) return "Attendance unavailable";
   const total = `${row.reported_home_games} of ${row.completed_home_games} games reported`;
-  if (row.partial_season) return `${total} · season in progress`;
+  if (row.partial_season) return `${total} · ${Number(row.season)===2026?"provisional":"season in progress"}`;
   if (row.covid_exception) return `${total} · COVID-era season`;
   return total;
 }
@@ -677,10 +677,10 @@ export function sourceLabel(source) {
   if (source === "kenn_secondary" || source === "early_annual_with_kenn") return "Kenn · secondary";
   if (source === "university_early_verified") return "University record";
   if (source === "ncaa_early_primary" || source === "ncaa_early_primary_subset" || source?.startsWith("ncaa_official")) return "NCAA";
-  if (source === "official_conference_2026_pilot") return "Conference · YTD";
-  if (source === "official_reports_2026_ytd") return "Official reports · YTD";
-  if (source === "official_school_2026") return "University · YTD";
-  if (source === "cfbd_2026_ytd") return "CFBD · YTD";
+  if (source === "official_conference_2026_pilot") return "Conference · provisional";
+  if (source === "official_reports_2026_ytd") return "Official reports · provisional";
+  if (source === "official_school_2026") return "University · provisional";
+  if (source === "cfbd_2026_ytd") return "CFBD · provisional";
   if (source?.startsWith("cfbd_derived")) return "CFBD-derived";
   return "Unavailable";
 }

@@ -404,7 +404,7 @@ function syncMapFocusControls() {
 const ATTENDANCE_RANGE_MAX=120000;
 function attendanceRangeActive(){return state.minimumAttendance>0||state.maximumAttendance<ATTENDANCE_RANGE_MAX;}
 function syncMinimumAttendanceControls() {
-  const season=state.target===2026?"2026 YTD":String(state.target);
+  const season=state.target===2026?"2026":String(state.target);
   $("minimumAttendanceLabel").textContent=season+" attendance range";
   for(const [key,value] of [["minimum",state.minimumAttendance],["maximum",state.maximumAttendance]]){
     $(key+"AttendanceRange").value=String(value);
@@ -442,8 +442,7 @@ function restoreShareState() {
   const target=Number(p.get("to")),baseline=Number(p.get("from"));
   if(years.has(target))state.target=target;
   if(years.has(baseline)&&baseline<state.target)state.baseline=baseline;
-  if(state.target===2026)state.baseline=2025;
-  else if(state.baseline>=state.target)state.baseline=availableYears.filter(y=>y<state.target).at(-1)??state.target;
+  if(state.baseline>=state.target)state.baseline=availableYears.filter(y=>y<state.target).at(-1)??state.target;
   if(["pct","absolute","attendance"].includes(p.get("metric")))state.metric=p.get("metric");
   if(state.target<=state.baseline)state.metric="attendance";
   const focus=p.get("focus");
@@ -494,7 +493,7 @@ function syncShareUrl(){
 function setupControls() {
   availableYears = [...verifiedAnnualYears].filter(y => y !== 2020).sort((a,b) => a-b);
   for (const year of availableYears) {
-    const label = year === 2026 ? "2026 YTD" : String(year);
+    const label = year === 2026 ? "2026" : String(year);
     if (year !== 2026) $("baselineYear").append(option(year,label));
     $("targetYear").append(option(year,label));
   }
@@ -547,16 +546,11 @@ function setupControls() {
       state.target = availableYears.find(y => y > state.baseline) ?? 2026;
       if (state.target <= state.baseline) state.baseline = availableYears.filter(y => y < state.target).at(-1) ?? FIRST_YEAR;
     }
-    if (state.target === 2026) state.baseline = 2025;
     synchronizeYears(); render();
   });
   $("targetYear").addEventListener("change", () => {
     state.target = Number($("targetYear").value);
-    if (state.target === 2026) {
-      // The provisional comparison is always 2025 full season vs 2026 YTD.
-      state.baseline = 2025;
-      state.metric = "pct";
-    } else if (state.target <= state.baseline) {
+    if (state.target <= state.baseline) {
       state.baseline = availableYears.filter(y => y < state.target).at(-1) ?? FIRST_YEAR;
     }
     synchronizeYears(); render();
@@ -730,8 +724,8 @@ function renderSelectedComparisonSchools() {
 function synchronizeYears() {
   $("baselineYear").value = state.baseline;
   $("targetYear").value = state.target;
-  $("baselineYear").disabled = state.target === 2026;
-  $("baselineYear").title=state.target===2026?"Provisional 2026 comparisons use the full 2025 season.":"Choose an earlier season";
+  $("baselineYear").disabled = false;
+  $("baselineYear").title="Choose an earlier season";
 }
 
 function initializeMap(geo) {
@@ -883,8 +877,8 @@ function showTooltip(event, point) {
   tip.replaceChildren();
   const name=document.createElement("b");name.textContent=point.school_name;
   const years=document.createElement("small");
-  years.textContent=level ? `${state.target}${state.target===2026?" YTD (provisional)":""}` :
-    state.target===2026 ? "2025 full season → 2026 YTD (provisional)" :
+  years.textContent=level ? `${state.target}${state.target===2026?" (provisional)":""}` :
+    state.target===2026 ? `${state.baseline} → 2026 (provisional)` :
       `${state.baseline} → ${state.target}`;
   const value=document.createElement("span");value.textContent=metric;
   const averages=document.createElement("small");
@@ -894,8 +888,6 @@ function showTooltip(event, point) {
   const averageLabel=v=>smallDelta&&Number.isFinite(v)?
     v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):attendanceFormat(v);
   averages.textContent=level ? "" :
-    state.target===2026 ?
-      `2025: ${averageLabel(point.baseline?.average_reported_attendance)} per game\n2026 YTD: ${averageLabel(row?.average_reported_attendance)} per game` :
       `${state.baseline}: ${averageLabel(point.baseline?.average_reported_attendance)} per game\n${state.target}: ${averageLabel(row?.average_reported_attendance)} per game`;
   averages.hidden=level;
   tip.append(name,years,value,averages);
@@ -1074,8 +1066,8 @@ function renderMap() {
       : `${focusPoints.length} of ${plotting.length} mapped schools highlighted`;
   $("mapTitle").textContent = state.metric === "attendance" ? "Average reported attendance" : "Change in home attendance";
   $("mapRange").textContent = state.metric === "attendance" ?
-    state.target === 2026 ? "2026 YTD (official reports)" : `${state.target} season` :
-    state.target===2026 ? "2025 full season → 2026 YTD (provisional)" :
+    state.target === 2026 ? "2026 (official reports)" : `${state.target} season` :
+    state.target===2026 ? `${state.baseline} → 2026 (provisional)` :
       `${state.baseline} → ${state.target}`;
   const riseLegend = $("riseLegendItem");
   riseLegend.lastElementChild.textContent = state.metric === "attendance" ? "Reported level" : "Increase";
@@ -1102,7 +1094,7 @@ function renderSchoolCard() {
   const palette=teamPalette(state.schoolId);
   panel.style.setProperty("--school-primary",palette.primary);
   panel.style.setProperty("--school-secondary",palette.secondary);
-  const before = schoolIndex.get(`${state.schoolId}:${state.target===2026?2025:state.baseline}`);
+  const before = schoolIndex.get(`${state.schoolId}:${state.baseline}`);
   const after = schoolIndex.get(`${state.schoolId}:${state.target}`);
   const change = state.target===2026 ?
     compareProvisionalYtd(before,after,"pct") : compareSchool(before,after,"pct");
@@ -1127,14 +1119,14 @@ function renderSchoolCard() {
     const games=ncaa
       ? `${row.reported_home_games} credited home games`
       : `${row.reported_home_games} of ${row.completed_home_games} games reported`;
-    return `${year}${year===2026?" YTD":""}: ${label}, ${games}` +
+    return `${year}: ${label}, ${games}` +
       (row.missing_home_games ? ` (${row.missing_home_games} missing)` : "") +
       (row.data_through ? `, updated ${row.data_through.slice(0,10)}` : "");
   };
   $("selectedCoverage").textContent = after ? coverageText(after,state.target)
     : candidate ? `${state.target}: CFBD ${candidate.verification_status.replaceAll("_"," ")}; not qualified for annual trends`
     : `${state.target}: No qualified annual attendance`;
-  const baselineYear=state.target===2026?2025:state.baseline;
+  const baselineYear=state.baseline;
   $("baselineSourceRow").hidden=level;
   $("baselineCoverage").textContent=coverageText(before,baselineYear);
   const baselineLink=$("baselineReportSource");
@@ -1190,7 +1182,7 @@ function selectRankEntity(row,conferences){
   }else selectSchool(row.school.school_id);
 }
 function rankingContext(row,conferences){
-  return conferences?[]:disruptionsForComparison(disruptionRows,row.school.school_id,state.target===2026?2025:state.baseline,state.target);
+  return conferences?[]:disruptionsForComparison(disruptionRows,row.school.school_id,state.baseline,state.target);
 }
 function appendRankingName(element,row,conferences,size=18){
   const mark=markLogo(conferences?"conference":"school",conferences?row.conference:row.school.school_id,conferences&&state.keyStatsMembership==="fixed"?2026:state.target,size);
@@ -1206,7 +1198,7 @@ function appendRankingName(element,row,conferences,size=18){
 function renderFullRankings(){
   const conferences=state.moverType==="conference",level=state.metric==="attendance";
   const details=$("fullRankings"),query=$("rankingsSearch").value.trim().toLocaleLowerCase();
-  const from=state.target===2026?2025:state.baseline,to=state.target===2026?"2026 YTD":String(state.target);
+  const from=state.baseline,to=state.target===2026?"2026":String(state.target);
   $("rankingsTitle").textContent=(conferences?"Conference":"School")+" Attendance Rankings";
   $("rankingsCount").textContent=rankingRows.length+" "+(conferences?"conferences":"schools");
   $("rankingsSearch").placeholder="Search "+(conferences?"conferences":"schools")+"…";
@@ -1271,7 +1263,7 @@ function renderFullRankings(){
     }
   }
   lastRankingScrollKey=scrollKey;
-  $("rankingsNote").textContent=(selected&&!selectedRow?"Selected school is outside the search results. ":"")+(query?visible.length+" of ":"")+rankingRows.length+" "+(conferences?"conferences":"schools")+" with reported ending-season attendance. "+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"")+(state.target===2026?"2026 YTD is provisional; comparison is to the full 2025 season.":"");
+  $("rankingsNote").textContent=(selected&&!selectedRow?"Selected school is outside the search results. ":"")+(query?visible.length+" of ":"")+rankingRows.length+" "+(conferences?"conferences":"schools")+" with reported ending-season attendance. "+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"")+(state.target===2026?"2026 figures are provisional pending NCAA annual reconciliation.":"");
 }
 function renderMovers() {
   const section=$("moversSection");
@@ -1281,13 +1273,13 @@ function renderMovers() {
   document.querySelector(".mover-type-switch").hidden=!canRankConferences;
   if(!canRankConferences)state.moverType="school";
   const conferences=state.moverType==="conference";
-  const attendanceYear=state.target===2026?"2026 YTD":String(state.target);
+  const attendanceYear=state.target===2026?"2026":String(state.target);
   for(const [id,kind] of [["highestAverage","Highest"],["lowestAverage","Lowest"]]){
     $(id).querySelector(".mover-label").textContent=`${kind} attendance (${attendanceYear})`;
   }
   $("moversTitle").textContent="Key Stats: "+(level
-    ? `${state.target}${state.target===2026?" YTD":""}`
-    : `${state.target===2026?2025:state.baseline} vs. ${state.target===2026?"2026 YTD":state.target}`);
+    ? `${state.target}`
+    : `${state.baseline} vs. ${state.target===2026?"2026":state.target}`);
   section.hidden=false;
   section.setAttribute("aria-busy","false");
   $("keyStatsMembershipField").hidden=!conferences;
@@ -1309,7 +1301,7 @@ function renderMovers() {
     const yearValue=year=>year===2026
       ? conference2026Ytd(members,schoolIndex).average
       : series.find(d=>d.year===year)?.average;
-    const first=yearValue(state.target===2026?2025:state.baseline),last=yearValue(state.target);
+    const first=yearValue(state.baseline),last=yearValue(state.target);
     if(!Number.isFinite(last)||last<=0)return null;
     const difference=Number.isFinite(first)&&first>0?last-first:null;
     const pct=difference===null?null:100*difference/first;
@@ -1373,7 +1365,7 @@ function renderMovers() {
     : state.mapFocus==="conference"?`${state.conference} (2026 members)`
     : state.mapFocus==="custom"?"Custom group":"";
   const minimumScope=attendanceRangeActive()
-    ? (state.maximumAttendance===ATTENDANCE_RANGE_MAX?attendanceFormat(state.minimumAttendance)+"+":state.minimumAttendance===0?"Up to "+attendanceFormat(state.maximumAttendance):attendanceFormat(state.minimumAttendance)+"–"+attendanceFormat(state.maximumAttendance))+" per game in "+(state.target===2026?"2026 YTD":state.target)
+    ? (state.maximumAttendance===ATTENDANCE_RANGE_MAX?attendanceFormat(state.minimumAttendance)+"+":state.minimumAttendance===0?"Up to "+attendanceFormat(state.maximumAttendance):attendanceFormat(state.minimumAttendance)+"–"+attendanceFormat(state.maximumAttendance))+" per game in "+(state.target===2026?"2026":state.target)
     : "";
   const description=[scope,minimumScope].filter(Boolean).join(" · ");
   $("moversSubtitle").textContent=description;
@@ -1388,7 +1380,7 @@ function renderConferenceComparison() {
   const historical=basis==="historical";
   const level=state.metric==="attendance";
   const fromYear=state.baseline,toYear=state.target;
-  const label=year=>year===2026?"2026 YTD":String(year);
+  const label=year=>year===2026?"2026":String(year);
   $("conferenceTableFromHeading").textContent=label(fromYear)+" / game";
   $("conferenceTableToHeading").textContent=label(toYear)+" / game";
   $("conferenceTableFromHeading").hidden=level;
@@ -1464,7 +1456,7 @@ function renderConferenceComparison() {
       ? "Actual conference members each year (realignment included)."
       : "Fixed 2026 conference membership across seasons.")+
     " — means unavailable."+
-    (toYear===2026?" *2026 YTD is provisional.":"");
+    (toYear===2026?" *2026 is provisional.":"");
 }
 
 
@@ -1608,7 +1600,7 @@ function selectionScope(){
 }
 function renderAveragesSummary(levelMode,allPoints) {
   const national=pooledAttendance(allPoints,levelMode);
-  const beforeYear=state.target===2026?2025:state.baseline,afterLabel=String(state.target)+(state.target===2026?" YTD":"");
+  const beforeYear=state.baseline,afterLabel=String(state.target);
   const schoolSelected=state.schoolId!==null&&cohort.some(s=>Number(s.school_id)===state.schoolId);
   const scope=selectionScope(),filtered=attendanceRangeActive();
   const groupSelected=!schoolSelected&&(scope!=="All FBS"||filtered);
@@ -1633,7 +1625,7 @@ function renderAveragesSummary(levelMode,allPoints) {
     from.title=detail+" "+(levelMode?p.toGames:p.fromGames)+" reported home games.";
     to.title=detail+" "+p.toGames+" reported home games.";
     delta.title=levelMode?"Total reported spectators.":"Change in pooled spectators per home game.";
-    pct.title=state.target===2026?"Provisional 2026 YTD vs full-year 2025.":"Percentage change in pooled spectators per home game.";
+    pct.title=state.target===2026?"2026 figures are provisional; compared with the selected earlier season.":"Percentage change in pooled spectators per home game.";
   }
   populate(["baselineAverage","targetAverage","overallChange","overallChangePercent"],national);
   if(groupSelected){
@@ -1666,7 +1658,7 @@ function renderStats(allPoints) {
   $("comparableLabel").title=levelMode ?
     "Schools with reported home attendance in the selected season." :
     state.target===2026 ?
-      "Schools with a valid 2025 full-season average and complete attendance for reported 2026 YTD home games." :
+      "Schools with a valid selected historical season average and complete reporting for qualifying 2026 home games." :
       `Schools with complete, eligible home-attendance averages in both ${state.baseline} and ${state.target}; missing, partial, and exception-flagged seasons are excluded.`;
   const distribution=$("medianChange").closest(".key-secondary-stats");
   distribution.dataset.mode=levelMode?"attendance":"change";
@@ -1682,13 +1674,13 @@ function renderStats(allPoints) {
     $("lossCount").textContent=attendanceFormat(ordered[0]?.target.average_reported_attendance);
     $("highSchoolName").textContent=ordered.at(-1)?.school_name ?? "";
     $("lowSchoolName").textContent=ordered[0]?.school_name ?? "";
-    $("medianLabel").textContent=`Reported average spectators per home game (${state.target===2026?"2026 YTD, provisional":state.target})`;
+    $("medianLabel").textContent=`Reported average spectators per home game (${state.target===2026?"2026, provisional":state.target})`;
   } else {
     $("comparableCount").textContent=comparable.length;
     $("gainCount").textContent=changes.filter(v=>v>0).length;
     $("lossCount").textContent=changes.filter(v=>v<0).length;
     $("medianChange").textContent=formattedChange(changes.length?d3.median(changes):null,state.metric);
-    $("medianLabel").textContent=`Comparable programs (${state.baseline}–${state.target}${state.target===2026?" YTD, provisional":""})`;
+    $("medianLabel").textContent=`Comparable programs (${state.baseline}–${state.target}${state.target===2026?", provisional":""})`;
   }
   const unchanged=levelMode?0:changes.filter(v=>v===0).length;
   $("unchangedSchools").hidden=!unchanged;
@@ -1696,7 +1688,7 @@ function renderStats(allPoints) {
   $("schoolHistoryJump").hidden=state.schoolId===null;
   $("comparisonNotice").hidden=state.target!==2026;
   $("comparisonNotice").textContent=state.target===2026
-    ? `2026 YTD (provisional)${levelMode?"":" vs. full-year 2025"}.`
+    ? "2026 figures provisional pending NCAA annual report."
     : "";
   for (const button of document.querySelectorAll(".metric-button")) {
     const isChange = button.dataset.metric !== "attendance";
@@ -1764,7 +1756,7 @@ function renderQuickTrend() {
     .attr("stroke",palette.primary).attr("stroke-width",1.3);
   const showTrendTip=(event,d)=>{
     const context=disruptionsInSeason(disruptionRows,state.schoolId,d.year);
-    tip.textContent=`${d.year}${d.year===2026?" YTD (provisional)":""}: ${attendanceFormat(d.average)} / game`+
+    tip.textContent=`${d.year}${d.year===2026?" (provisional)":""}: ${attendanceFormat(d.average)} / game`+
       (context.length?"; "+contextSummary(context):"");
     tip.hidden=false;
     svg.selectAll(".quick-dot").attr("r",p=>p.year===d.year?4.4:p.year===2026?3.7:2.2);
@@ -1786,7 +1778,7 @@ function renderQuickTrend() {
     .attr("class","quick-disruption").attr("cx",d=>x(d.year)).attr("cy",d=>y(d.average))
     .attr("r",5.7).attr("fill","none").attr("stroke","#a46b37")
     .attr("stroke-width",1).attr("pointer-events","none");
-  svg.attr("aria-label",`${item.school_name} reported annual home attendance, 2001 to 2026 provisional YTD; missing years omitted`);
+  svg.attr("aria-label",`${item.school_name} reported annual home attendance, 2001 to 2026 provisional; missing years omitted`);
 }
 
 function benchmarkTrendSeries(benchmark, school) {
@@ -1937,8 +1929,8 @@ function renderTrendChart() {
   svg.attr("aria-label","Annual home attendance for "+series.map(s=>s.name).join(", ")+
     ", 2001–2026. Use left and right arrows to inspect years.");
   const compact=narrowMapQuery.matches,w=compact?Math.max(300,svg.node().parentElement.clientWidth):1050,
-    h=compact?255:330+Math.max(0,series.length-3)*28,
-    margin=compact?{top:35,right:18,bottom:28,left:37}:{top:35,right:150,bottom:33,left:66};
+    h=compact?255:330,
+    margin=compact?{top:35,right:18,bottom:28,left:37}:{top:35,right:30,bottom:33,left:66};
   svg.attr("viewBox","0 0 "+w+" "+h);
   const x=d3.scaleLinear().domain([FIRST_YEAR,LAST_YEAR]).range([margin.left,w-margin.right]);
   const observed=series.flatMap(s=>s.data).filter(d=>d.average!==null);
@@ -2026,35 +2018,6 @@ function renderTrendChart() {
         .attr("cx",d=>x(d.year)).attr("cy",d=>y(d.average))
         .attr("r",6).attr("fill","none").attr("stroke","#a46b37")
         .attr("stroke-width",1.4).attr("pointer-events","none");
-    }
-  }
-  // Mobile already has a legend; reserve the full width for the data.
-  if(!compact){
-    // Place last-year direct labels in collision-free lanes, preserving chart height.
-    const ends=series.map(item=>{
-      const last=item.data.filter(d=>d.average!==null).at(-1);
-      return last?{item,last,raw:y(last.average),display:y(last.average)}:null;
-    }).filter(Boolean).sort((a,b)=>a.raw-b.raw);
-    const minY=margin.top+12,maxY=h-margin.bottom-7,spacing=18;
-    ends.forEach((e,i)=>e.display=Math.max(e.raw,i?ends[i-1].display+spacing:minY));
-    if(ends.length&&ends.at(-1).display>maxY){
-      ends.at(-1).display=maxY;
-      for(let i=ends.length-2;i>=0;i--)ends[i].display=Math.min(ends[i].display,ends[i+1].display-spacing);
-    }
-    for(const e of ends){
-      const xEnd=x(e.last.year),xLabel=x(2026)+12;
-      plot.append("path").attr("class","chart-end-leader")
-        .attr("d","M"+(xEnd+3)+","+e.raw+" L"+(xLabel-4)+","+e.display)
-        .attr("stroke",e.item.color);
-      const mark=annualMark(e.item,e.last),url=mark?markLogoUrl(...mark):null;
-      const label=plot.append("g").attr("class","chart-end-label").attr("pointer-events","none");
-      if(url){
-        const tile=label.append("rect").attr("class","chart-end-logo-tile").attr("x",xLabel).attr("y",e.display-7).attr("width",14).attr("height",14).attr("rx",2);
-        label.append("image").attr("class","chart-end-logo").attr("href",url).attr("x",xLabel).attr("y",e.display-7).attr("width",14).attr("height",14).attr("preserveAspectRatio","xMidYMid meet").attr("aria-hidden","true").on("error",function(){this.remove();tile.remove();});
-      }
-      label.append("text").attr("x",xLabel+(url?18:0)).attr("y",e.display+3)
-        .attr("fill",e.item.color).attr("font-size",10.5).text(e.item.short);
-      if(e.item.type==="historical")label.append("title").text("Average for the school's actual conference in each season; endpoint logo represents "+(mark?.[1]||"the last available conference")+".");
     }
   }
   plot.append("text").attr("x",margin.left).attr("y",27).attr("fill",themeColor("--soft"))

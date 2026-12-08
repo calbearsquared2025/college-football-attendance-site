@@ -903,3 +903,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
  .map-zoom button{min-height:44px;min-width:44px}
  .attendance-filter-toggle{min-height:36px}
 }
+
+/* One legend position for each series chart. No redundant right-side names. */
+#trendSeriesKey{flex-basis:100%}
+.weekly-series-key{margin:5px 0 8px}

@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1cee646503c3">
+  <link rel="stylesheet" href="./styles.css?v=15b317e3b0c6">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=2bcec6a0b832"></script>
+  <script type="module" src="./app.js?v=abd2db493d69"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
@@ -48,7 +48,7 @@
     </div>
     <button type="button" class="text-button attendance-filter-toggle" id="attendanceFilterToggle" aria-expanded="false" aria-controls="attendanceFilterPanel">Filter attendance</button>
     <div id="attendanceFilterPanel" class="attendance-minimum" role="group" aria-labelledby="minimumAttendanceLabel" hidden>
-      <span id="minimumAttendanceLabel">2026 YTD attendance range</span>
+      <span id="minimumAttendanceLabel">2026 attendance range</span>
       <label class="attendance-bound"><span>Min</span><input id="minimumAttendanceNumber" type="number" min="0" max="120000" step="1" value="0" inputmode="numeric" aria-label="Minimum attendance" aria-describedby="minimumAttendanceHelp"></label>
       <div class="attendance-range-track" id="attendanceRangeTrack">
         <div class="attendance-range-fill" aria-hidden="true"></div>
@@ -61,11 +61,11 @@
     </div>
   </section>
   <p id="mapFocusNote" class="context-note" role="status" hidden></p>
-  <p id="comparisonNotice" class="context-note" role="status">2026 YTD (provisional) vs. full-year 2025.</p>
+  <p id="comparisonNotice" class="context-note" role="status">2026 figures provisional pending NCAA annual report.</p>
 
   <section class="map-layout" aria-label="Geographic attendance explorer">
     <div class="map-card">
-      <div class="map-topline"><h2 id="mapTitle">Change in home attendance</h2><div class="map-topline-tools"><span id="mapRange">2025 full season → 2026 YTD (provisional)</span><button id="clearMapSelection" type="button" class="clear-map-selection" hidden>Clear selection</button></div></div>
+      <div class="map-topline"><h2 id="mapTitle">Change in home attendance</h2><div class="map-topline-tools"><span id="mapRange">2025 → 2026 (provisional)</span><button id="clearMapSelection" type="button" class="clear-map-selection" hidden>Clear selection</button></div></div>
       <div class="map-stage">
         <svg id="atlasMap" viewBox="0 0 960 585" role="group" aria-label="Map of FBS attendance changes at 2026 home stadium locations"></svg>
         <div id="mapTooltip" class="map-tooltip" role="tooltip" hidden></div>
@@ -94,7 +94,7 @@
     <aside class="map-sidebar" aria-label="Key attendance statistics">
       <section class="movers-section" id="moversSection" aria-labelledby="moversTitle" aria-busy="true">
         <div class="movers-heading">
-          <h2 id="moversTitle">Key Stats: 2025 vs. 2026 YTD</h2>
+          <h2 id="moversTitle">Key Stats: 2025 vs. 2026</h2>
           <div class="mover-type-switch" role="group" aria-label="Rank schools or conferences">
             <button type="button" class="mover-type-button active" data-mover-type="school" aria-pressed="true">Schools</button>
             <button type="button" class="mover-type-button" data-mover-type="conference" aria-pressed="false">Conferences</button>
@@ -111,7 +111,7 @@
             <thead><tr><th scope="col"><span class="visually-hidden">Metric</span></th><th scope="col" id="keyOverallHeading">All FBS</th><th scope="col" class="key-school-cell" hidden><span id="selectedName"></span></th></tr></thead>
             <tbody>
               <tr><th scope="row" id="baselineAverageLabel">2025 AVG / GAME</th><td><strong id="baselineAverage">—</strong></td><td class="key-school-cell" hidden><strong id="selectedBefore">—</strong></td></tr>
-              <tr><th scope="row" id="targetAverageLabel">2026 YTD AVG / GAME</th><td><strong id="targetAverage">—</strong></td><td class="key-school-cell" hidden><strong id="selectedNow">—</strong></td></tr>
+              <tr><th scope="row" id="targetAverageLabel">2026 AVG / GAME</th><td><strong id="targetAverage">—</strong></td><td class="key-school-cell" hidden><strong id="selectedNow">—</strong></td></tr>
               <tr><th scope="row" id="overallChangeLabel">CHANGE / GAME</th><td><strong id="overallChange">—</strong></td><td class="key-school-cell" hidden><strong id="selectedAbsolute">—</strong></td></tr>
               <tr id="keyPercentRow"><th scope="row" id="selectedDifferenceLabel">% CHANGE</th><td><strong id="overallChangePercent">—</strong></td><td class="key-school-cell" hidden><strong id="selectedDifference">—</strong></td></tr>
             </tbody>
@@ -131,7 +131,7 @@
                 <a id="schoolHistoryJump" href="#trendTitle" hidden>School history ↓</a><span class="key-source-label">Sources:</span>
                 <div class="school-sources">
                   <div class="school-source" id="baselineSourceRow" hidden><span id="baselineCoverage" class="visually-hidden"></span> <a id="baselineReportSource" aria-describedby="baselineCoverage" target="_blank" rel="noopener noreferrer" hidden>2025</a></div>
-                  <div class="school-source"><span id="selectedCoverage" class="visually-hidden"></span> <a id="annualReportSource" aria-describedby="selectedCoverage" target="_blank" rel="noopener noreferrer" hidden>2026 YTD</a></div>
+                  <div class="school-source"><span id="selectedCoverage" class="visually-hidden"></span> <a id="annualReportSource" aria-describedby="selectedCoverage" target="_blank" rel="noopener noreferrer" hidden>2026</a></div>
                 </div>
               </div>
     <div class="quick-trend" aria-labelledby="quickTrendTitle" hidden>
@@ -152,8 +152,8 @@
           <tbody>
             <tr id="largestRise"><th scope="row" class="mover-label">Biggest increase</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
             <tr id="largestFall"><th scope="row" class="mover-label">Biggest decrease</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
-            <tr id="highestAverage"><th scope="row" class="mover-label">Highest attendance (2026 YTD)</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
-            <tr id="lowestAverage"><th scope="row" class="mover-label">Lowest attendance (2026 YTD)</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
+            <tr id="highestAverage"><th scope="row" class="mover-label">Highest attendance (2026)</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
+            <tr id="lowestAverage"><th scope="row" class="mover-label">Lowest attendance (2026)</th><td><button type="button" class="mover-item" disabled><span class="mover-school">—</span></button></td><td><strong class="mover-value">—</strong></td></tr>
           </tbody>
         </table>
       </section>
@@ -168,7 +168,7 @@
       <div class="rankings-toolbar"><label class="field rankings-search-field"><span>SEARCH</span><input type="search" id="rankingsSearch" placeholder="Search schools…" autocomplete="off"></label><button type="button" id="clearRankingsSearch" class="text-button">Clear search</button><span id="rankingsScope" class="rankings-scope"></span></div>
       <div class="rankings-scroll" role="region" tabindex="0" aria-label="Attendance rankings; scroll horizontally to see all columns">
         <table class="rankings-table" aria-label="Sortable attendance rankings">
-          <thead><tr><th scope="col" class="rank-position">#</th><th scope="col" data-ranking-column="name"><button type="button" data-ranking-sort="name"><span>School</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="before"><button type="button" data-ranking-sort="before"><span>2025</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="average"><button type="button" data-ranking-sort="average"><span>2026 YTD</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="difference"><button type="button" data-ranking-sort="difference"><span>Change / game</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="pct"><button type="button" data-ranking-sort="pct"><span>% change</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th></tr></thead>
+          <thead><tr><th scope="col" class="rank-position">#</th><th scope="col" data-ranking-column="name"><button type="button" data-ranking-sort="name"><span>School</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="before"><button type="button" data-ranking-sort="before"><span>2025</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="average"><button type="button" data-ranking-sort="average"><span>2026</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="difference"><button type="button" data-ranking-sort="difference"><span>Change / game</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="pct"><button type="button" data-ranking-sort="pct"><span>% change</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th></tr></thead>
           <tbody id="rankingsRows"></tbody>
         </table>
       </div>
@@ -215,7 +215,7 @@
     <p id="trendCoverageNote" class="trend-coverage-note"></p>
     <div class="trend-stats-wrap">
       <table class="trend-stats-table" aria-label="Historical attendance comparison statistics">
-        <thead><tr><th scope="col">Series</th><th scope="col">2001</th><th scope="col">2025</th><th scope="col">2026 YTD (provisional)</th><th scope="col">2001–25 change</th><th scope="col">Low</th><th scope="col">High</th><th scope="col">Historical avg</th><th scope="col">Seasons</th></tr></thead>
+        <thead><tr><th scope="col">Series</th><th scope="col">2001</th><th scope="col">2025</th><th scope="col">2026 (provisional)</th><th scope="col">2001–25 change</th><th scope="col">Low</th><th scope="col">High</th><th scope="col">Historical avg</th><th scope="col">Seasons</th></tr></thead>
         <tbody id="trendStatsRows"></tbody>
       </table>
     </div>
@@ -228,8 +228,8 @@
     <p id="gameDetailStatus" class="trend-coverage-note" role="status">Loading games…</p>
     <div id="weeklyTrendWrap" class="weekly-trend-wrap" hidden>
       <p id="weeklyChartCaption" class="trend-coverage-note">2026 Home Attendance · individual games and running averages (provisional)</p>
-      <div class="game-chart-wrap"><svg id="weeklyAverageChart" viewBox="0 0 1050 178" role="group" tabindex="0" aria-label="2026 home attendance: click or use arrow keys to inspect game crowds and cumulative averages"></svg><div class="trend-tooltip weekly-tooltip" id="weeklyTooltip" role="status" aria-live="polite" hidden></div></div>
       <div id="weeklySeriesKey" class="chart-key weekly-series-key" role="group" aria-label="2026 chart series"></div>
+      <div class="game-chart-wrap"><svg id="weeklyAverageChart" viewBox="0 0 1050 178" role="group" tabindex="0" aria-label="2026 home attendance: click or use arrow keys to inspect game crowds and cumulative averages"></svg><div class="trend-tooltip weekly-tooltip" id="weeklyTooltip" role="status" aria-live="polite" hidden></div></div>
     </div>
     <details class="game-table-details" id="gameTableDetails" open><summary>Individual game attendance</summary><div class="game-table-wrap"><table class="game-table"><thead><tr>
       <th scope="col">Week / date</th><th scope="col">Opponent</th><th scope="col">Attendance</th>
@@ -251,8 +251,8 @@
       <label class="field"><span>COMPARE CONFERENCES</span><select id="conferenceTrendAdd" aria-label="Add conference to trend chart"></select></label>
       <button type="button" class="text-button" id="conferenceTrendReset" aria-label="Reset conferences">Reset</button>
     </div>
-    <div class="chart-key" id="conferenceTrendLegend" aria-label="Selected conferences"><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>ACC ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>Big Ten ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>Big 12 ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>SEC ×</span></div>
     <p class="trend-coverage-note">Average spectators per home game</p>
+    <div class="chart-key" id="conferenceTrendLegend" aria-label="Selected conferences"><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>ACC ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>Big Ten ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>Big 12 ×</span><span class="conference-trend-chip"><i class="key-line"></i><span class="logo-loading-slot"></span>SEC ×</span></div>
     <div class="chart-container">
       <svg id="conferenceTrendChart" viewBox="0 0 1050 300" role="img" tabindex="0" aria-label="Conference attendance from 2001 to 2026; click or use arrow keys to inspect seasons"></svg>
       <div class="trend-tooltip" id="conferenceTrendTooltip" role="status" aria-live="polite" hidden></div>
