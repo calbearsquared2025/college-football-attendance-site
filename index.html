@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=7c1a44b9b66b">
+  <link rel="stylesheet" href="./styles.css?v=1cee646503c3">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=ecbe14d040ab"></script>
+  <script type="module" src="./app.js?v=3673cc400896"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
@@ -35,7 +35,7 @@
       <option value="custom">Custom group</option>
     </select></label>
     <label class="field conference-field" id="mapConferenceField" hidden><span>2026 CONFERENCE</span><select id="conferenceFilter" aria-label="Highlight conference based on 2026 membership"><option value="All">Choose conference…</option></select></label>
-    <label class="field school-field" id="mapSchoolField" hidden><span>FOCUS SCHOOL</span><select id="schoolFilter" aria-label="Focus school"><option value="">Choose school…</option></select></label>
+    <label class="field school-field" id="mapSchoolField"><span>FIND SCHOOL</span><select id="schoolFilter" aria-label="Focus school"><option value="">Choose school…</option></select></label>
     <div class="map-custom-group" id="mapCustomGroupControls" hidden>
       <label class="field"><span>ADD SCHOOL</span><select id="mapGroupSchoolFilter" aria-label="Add school to map group"></select></label>
       <button id="mapAddGroupSchool" type="button" class="text-button">Add</button>
@@ -46,7 +46,8 @@
       <button type="button" class="metric-button" data-metric="absolute" aria-pressed="false">Change / game</button>
       <button type="button" class="metric-button" data-metric="attendance" aria-pressed="false">Attendance level</button>
     </div>
-    <div class="attendance-minimum" role="group" aria-labelledby="minimumAttendanceLabel">
+    <button type="button" class="text-button attendance-filter-toggle" id="attendanceFilterToggle" aria-expanded="false" aria-controls="attendanceFilterPanel">Filter attendance</button>
+    <div id="attendanceFilterPanel" class="attendance-minimum" role="group" aria-labelledby="minimumAttendanceLabel" hidden>
       <span id="minimumAttendanceLabel">2026 YTD attendance range</span>
       <label class="attendance-bound"><span>Min</span><input id="minimumAttendanceNumber" type="number" min="0" max="120000" step="1" value="0" inputmode="numeric" aria-label="Minimum attendance" aria-describedby="minimumAttendanceHelp"></label>
       <div class="attendance-range-track" id="attendanceRangeTrack">
@@ -115,7 +116,7 @@
               <tr id="keyPercentRow"><th scope="row" id="selectedDifferenceLabel">% CHANGE</th><td><strong id="overallChangePercent">—</strong></td><td class="key-school-cell" hidden><strong id="selectedDifference">—</strong></td></tr>
             </tbody>
           </table>
-          <div class="key-distribution-label">School statistics · <span id="keyDistributionScope">All FBS</span></div>
+          <div class="key-distribution-label">School statistics · <span id="keyDistributionScope">All FBS</span><span id="unchangedSchools" hidden></span></div>
           <div class="key-secondary-stats">
             <div class="stat"><span id="medianStatLabel">MEDIAN % CHANGE</span><strong id="medianChange">—</strong></div>
             <div class="stat"><span id="comparableLabel">SCHOOLS COMPARED</span><strong id="comparableCount">—</strong></div>
@@ -127,7 +128,7 @@
             <section class="school-card key-school-meta" id="selectedSchoolCard" aria-label="Selected school sources and context" hidden>
               <div class="key-source-line">
                 <button type="button" class="conference-link" id="selectedConference" title="Highlight this conference on the map"></button>
-                <span class="key-source-label">Sources:</span>
+                <a id="schoolHistoryJump" href="#trendTitle" hidden>School history ↓</a><span class="key-source-label">Sources:</span>
                 <div class="school-sources">
                   <div class="school-source" id="baselineSourceRow" hidden><span id="baselineCoverage" class="visually-hidden"></span> <a id="baselineReportSource" aria-describedby="baselineCoverage" target="_blank" rel="noopener noreferrer" hidden>2025</a></div>
                   <div class="school-source"><span id="selectedCoverage" class="visually-hidden"></span> <a id="annualReportSource" aria-describedby="selectedCoverage" target="_blank" rel="noopener noreferrer" hidden>2026 YTD</a></div>
