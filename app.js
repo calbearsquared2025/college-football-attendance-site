@@ -1937,8 +1937,8 @@ function renderTrendChart() {
   svg.attr("aria-label","Annual home attendance for "+series.map(s=>s.name).join(", ")+
     ", 2001–2026. Use left and right arrows to inspect years.");
   const compact=narrowMapQuery.matches,w=compact?Math.max(300,svg.node().parentElement.clientWidth):1050,
-    h=(compact?255:330)+Math.max(0,series.length-3)*28,
-    margin=compact?{top:35,right:99,bottom:28,left:37}:{top:35,right:150,bottom:33,left:66};
+    h=compact?255:330+Math.max(0,series.length-3)*28,
+    margin=compact?{top:35,right:18,bottom:28,left:37}:{top:35,right:150,bottom:33,left:66};
   svg.attr("viewBox","0 0 "+w+" "+h);
   const x=d3.scaleLinear().domain([FIRST_YEAR,LAST_YEAR]).range([margin.left,w-margin.right]);
   const observed=series.flatMap(s=>s.data).filter(d=>d.average!==null);
@@ -2028,31 +2028,34 @@ function renderTrendChart() {
         .attr("stroke-width",1.4).attr("pointer-events","none");
     }
   }
-  // Place last-year direct labels in collision-free lanes, preserving chart height.
-  const ends=series.map(item=>{
-    const last=item.data.filter(d=>d.average!==null).at(-1);
-    return last?{item,last,raw:y(last.average),display:y(last.average)}:null;
-  }).filter(Boolean).sort((a,b)=>a.raw-b.raw);
-  const minY=margin.top+12,maxY=h-margin.bottom-7,spacing=18;
-  ends.forEach((e,i)=>e.display=Math.max(e.raw,i?ends[i-1].display+spacing:minY));
-  if(ends.length&&ends.at(-1).display>maxY){
-    ends.at(-1).display=maxY;
-    for(let i=ends.length-2;i>=0;i--)ends[i].display=Math.min(ends[i].display,ends[i+1].display-spacing);
-  }
-  for(const e of ends){
-    const xEnd=x(e.last.year),xLabel=x(2026)+12;
-    plot.append("path").attr("class","chart-end-leader")
-      .attr("d","M"+(xEnd+3)+","+e.raw+" L"+(xLabel-4)+","+e.display)
-      .attr("stroke",e.item.color);
-    const mark=annualMark(e.item,e.last),url=mark?markLogoUrl(...mark):null;
-    const label=plot.append("g").attr("class","chart-end-label").attr("pointer-events","none");
-    if(url){
-      const tile=label.append("rect").attr("class","chart-end-logo-tile").attr("x",xLabel).attr("y",e.display-7).attr("width",14).attr("height",14).attr("rx",2);
-      label.append("image").attr("class","chart-end-logo").attr("href",url).attr("x",xLabel).attr("y",e.display-7).attr("width",14).attr("height",14).attr("preserveAspectRatio","xMidYMid meet").attr("aria-hidden","true").on("error",function(){this.remove();tile.remove();});
+  // Mobile already has a legend; reserve the full width for the data.
+  if(!compact){
+    // Place last-year direct labels in collision-free lanes, preserving chart height.
+    const ends=series.map(item=>{
+      const last=item.data.filter(d=>d.average!==null).at(-1);
+      return last?{item,last,raw:y(last.average),display:y(last.average)}:null;
+    }).filter(Boolean).sort((a,b)=>a.raw-b.raw);
+    const minY=margin.top+12,maxY=h-margin.bottom-7,spacing=18;
+    ends.forEach((e,i)=>e.display=Math.max(e.raw,i?ends[i-1].display+spacing:minY));
+    if(ends.length&&ends.at(-1).display>maxY){
+      ends.at(-1).display=maxY;
+      for(let i=ends.length-2;i>=0;i--)ends[i].display=Math.min(ends[i].display,ends[i+1].display-spacing);
     }
-    label.append("text").attr("x",xLabel+(url?18:0)).attr("y",e.display+3)
-      .attr("fill",e.item.color).attr("font-size",compact?9:10.5).text(compact&&e.item.short.length>15?e.item.short.slice(0,13)+"…":e.item.short);
-    if(e.item.type==="historical")label.append("title").text("Average for the school's actual conference in each season; endpoint logo represents "+(mark?.[1]||"the last available conference")+".");
+    for(const e of ends){
+      const xEnd=x(e.last.year),xLabel=x(2026)+12;
+      plot.append("path").attr("class","chart-end-leader")
+        .attr("d","M"+(xEnd+3)+","+e.raw+" L"+(xLabel-4)+","+e.display)
+        .attr("stroke",e.item.color);
+      const mark=annualMark(e.item,e.last),url=mark?markLogoUrl(...mark):null;
+      const label=plot.append("g").attr("class","chart-end-label").attr("pointer-events","none");
+      if(url){
+        const tile=label.append("rect").attr("class","chart-end-logo-tile").attr("x",xLabel).attr("y",e.display-7).attr("width",14).attr("height",14).attr("rx",2);
+        label.append("image").attr("class","chart-end-logo").attr("href",url).attr("x",xLabel).attr("y",e.display-7).attr("width",14).attr("height",14).attr("preserveAspectRatio","xMidYMid meet").attr("aria-hidden","true").on("error",function(){this.remove();tile.remove();});
+      }
+      label.append("text").attr("x",xLabel+(url?18:0)).attr("y",e.display+3)
+        .attr("fill",e.item.color).attr("font-size",10.5).text(e.item.short);
+      if(e.item.type==="historical")label.append("title").text("Average for the school's actual conference in each season; endpoint logo represents "+(mark?.[1]||"the last available conference")+".");
+    }
   }
   plot.append("text").attr("x",margin.left).attr("y",27).attr("fill",themeColor("--soft"))
     .attr("font-size",10).text("REPORTED SPECTATORS / HOME GAME");
