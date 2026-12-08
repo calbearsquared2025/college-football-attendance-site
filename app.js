@@ -14,7 +14,7 @@ const d3 = window.d3;
 const topojson = window.topojson;
 const PUBLIC_BUILD = window.__PUBLIC_ATTENDANCE_BUILD__ === true;
 
-const state = { baseline: 2019, target: 2025, metric: "pct", conference: "All", mapFocus: "all", schoolId: null, minimumAttendance: 0, maximumAttendance: 120000,
+const state = { baseline: 2025, target: 2026, metric: "pct", conference: "All", mapFocus: "all", schoolId: null, minimumAttendance: 0, maximumAttendance: 120000,
   comparisonSchoolIds: [], selectedConference: "ACC",
   groupIds: [], moverType:"school", keyStatsMembership:"fixed",
   benchmarks:[{key:"historical",type:"historical"}] };
@@ -295,7 +295,7 @@ function syncBenchmarkDraftControls() {
 function changePrimaryBenchmark() {
   const candidate=benchmarkFromControls();
   const extra=state.benchmarks.slice(1).filter(entry=>entry.key!==candidate.key);
-  state.benchmarks=[candidate,...extra];
+  state.benchmarks=candidate.type==="none"?[]:[candidate,...extra];
   hiddenWeeklySeries.clear();
   refreshSelectedSeriesCharts();
 }
@@ -306,32 +306,41 @@ function addAnotherBenchmark(value) {
     {key:value,type:value,conference:null,followLineage:false};
   if(!state.benchmarks.some(b=>b.key===candidate.key))
     state.benchmarks.push(candidate);
+  syncPrimaryBenchmarkPicker();
   $("additionalBenchmarkField").hidden=true;
   $("addBenchmark").setAttribute("aria-expanded","false");
   $("additionalBenchmarkSelect").value="";
   hiddenWeeklySeries.clear();
   refreshSelectedSeriesCharts();
 }
+function syncPrimaryBenchmarkPicker() {
+  const primary=state.benchmarks[0];
+  $("conferenceMode").value=primary?.type||"none";
+  if(primary?.type==="selected"){
+    $("comparisonConference").value=primary.conference;
+    $("conferenceLineage").checked=!!primary.followLineage;
+  }
+}
 function renderBenchmarkChips(school) {
   const container=$("benchmarkChips");container.replaceChildren();
+  container.hidden=!state.benchmarks.length;
   state.benchmarks.forEach((benchmark,i)=>{
-    const element=document.createElement(i===0?"span":"button");
-    if(i!==0) {
-      element.type="button";
-      element.setAttribute("aria-label","Remove "+benchmarkName(benchmark,school));
-    }
+    const element=document.createElement("button");
+    element.type="button";
+    element.setAttribute("aria-label","Remove "+benchmarkName(benchmark,school));
     element.className="benchmark-chip"+(i===0?" primary-benchmark":"");
     const swatch=document.createElement("i");
     swatch.style.background=benchmark.type==="historical" ?
       swatchGradient(membershipRows.filter(r=>Number(r.school_id)===state.schoolId)
         .map(r=>conferenceColor(r.historical_conference))) : benchmarkColor(benchmark,school);
     const label=document.createElement("span");
-    label.textContent=benchmarkName(benchmark,school)+(i===0?" (primary)":" ×");
+    label.textContent=benchmarkName(benchmark,school)+(i===0?" (primary) ×":" ×");
     element.append(swatch,label);
     const mark=benchmarkMark(benchmark,school,state.target);
     if(mark)prependMark(element,"conference",...mark,18);
-    if(i!==0)element.addEventListener("click",()=>{
+    element.addEventListener("click",()=>{
       state.benchmarks=state.benchmarks.filter(item=>item.key!==benchmark.key);
+      syncPrimaryBenchmarkPicker();
       hiddenWeeklySeries.clear();
       refreshSelectedSeriesCharts();
     });
@@ -426,8 +435,7 @@ function setupControls() {
     if (year !== 2026) $("baselineYear").append(option(year,label));
     $("targetYear").append(option(year,label));
   }
-  $("baselineYear").value = state.baseline;
-  $("targetYear").value = state.target;
+  synchronizeYears();
   const conferences = [...new Set(cohort.map(r => r.conference_2026))].sort();
   for (const name of conferences) $("conferenceFilter").append(option(name,name));
   state.conference=conferences.includes("ACC")?"ACC":conferences[0];
@@ -450,7 +458,7 @@ function setupControls() {
   }
   $("schoolFilter").value = "";
   $("schoolBFilter").value = "";
-  $("conferenceMode").value = state.benchmarks[0]?.type||"historical";
+  syncPrimaryBenchmarkPicker();
   for(const which of ["minimum","maximum"]){
     $(which+"AttendanceRange").addEventListener("input",event=>setAttendanceBound(which,event.target.value));
     $(which+"AttendanceNumber").addEventListener("change",event=>setAttendanceBound(which,event.target.value));
@@ -1104,6 +1112,7 @@ function renderSchoolCard() {
 }
 
 let rankingRows=[], rankingSort={key:"pct",desc:true}, rankingMetric=null, rankingEntity=null;
+let lastRankingScrollKey=null;
 function rankNumber(value){return Number.isFinite(value)?value:null;}
 function selectRankEntity(row,conferences){
   if(conferences){
@@ -1141,7 +1150,6 @@ function renderFullRankings(){
     th.querySelector(".ranking-sort-indicator").textContent=key===rankingSort.key?(rankingSort.desc?" ▼":" ▲"):"";
     if(key===rankingSort.key)th.setAttribute("aria-sort",rankingSort.desc?"descending":"ascending");else th.removeAttribute("aria-sort");
   }
-  if(!details.open)return;
   const sorted=[...rankingRows].sort((a,b)=>{
     const x=a[rankingSort.key],y=b[rankingSort.key];
     if(x==null)return y==null?a.name.localeCompare(b.name):1;
@@ -1149,8 +1157,16 @@ function renderFullRankings(){
     const cmp=typeof x==="string"?x.localeCompare(y):x-y;
     return cmp*(rankingSort.desc?-1:1)||a.name.localeCompare(b.name);
   });
+  const selectedIndex=conferences||state.schoolId===null?-1:sorted.findIndex(row=>Number(row.school.school_id)===Number(state.schoolId));
+  const selected=selectedIndex<0?null:sorted[selectedIndex];
+  const rankLabel=$("selectedRankingPosition");
+  rankLabel.textContent=selected?selected.name+" · #"+(selectedIndex+1):"";
+  rankLabel.hidden=!selected;
+  if(!details.open){lastRankingScrollKey=null;return;}
   const visible=sorted.map((row,i)=>({row,position:i+1})).filter(({row})=>row.name.toLocaleLowerCase().includes(query));
-  const body=$("rankingsRows");body.replaceChildren();
+  const body=$("rankingsRows"),scroll=body.closest(".rankings-scroll"),previousScroll=scroll.scrollTop;
+  body.replaceChildren();
+  let selectedRow=null;
   for(const {row,position} of visible){
     const tr=document.createElement("tr");
     const pos=document.createElement("td");pos.className="rank-position";pos.textContent=position;tr.append(pos);
@@ -1158,7 +1174,11 @@ function renderFullRankings(){
     const button=document.createElement("button");button.type="button";button.className="rank-entity-button";
     const context=appendRankingName(button,row,conferences);
     button.title=(conferences?"Highlight ":"Select ")+row.name+(context.length?": "+contextSummary(context):"");
-    if(!conferences&&state.schoolId===row.school.school_id)button.setAttribute("aria-current","true");
+    if(!conferences&&state.schoolId!==null&&Number(state.schoolId)===Number(row.school.school_id)){
+      button.setAttribute("aria-current","true");
+      tr.classList.add("selected-ranking-row");
+      selectedRow=tr;
+    }
     button.onclick=()=>selectRankEntity(row,conferences);name.append(button);tr.append(name);
     for(const key of ["before","average","difference","pct"]){
       const td=document.createElement("td");td.hidden=level&&key!=="average";
@@ -1169,7 +1189,18 @@ function renderFullRankings(){
     }
     body.append(tr);
   }
-  $("rankingsNote").textContent=(query?visible.length+" of ":"")+rankingRows.length+" "+(conferences?"conferences":"schools")+" with reported ending-season attendance. "+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"")+(state.target===2026?"2026 YTD is provisional; comparison is to the full 2025 season.":"");
+  const scrollKey=selectedRow?[state.schoolId,rankingSort.key,rankingSort.desc,state.baseline,state.target,selectedIndex,query].join("|"):null;
+  scroll.scrollTop=previousScroll;
+  if(selectedRow&&scrollKey!==lastRankingScrollKey){
+    const bounds=scroll.getBoundingClientRect(),rowBounds=selectedRow.getBoundingClientRect();
+    const headerHeight=body.closest("table").tHead.getBoundingClientRect().height;
+    const visibleTop=bounds.top+headerHeight;
+    if(rowBounds.top<visibleTop||rowBounds.bottom>bounds.bottom){
+      scroll.scrollTop+=rowBounds.top-visibleTop-Math.max(0,(scroll.clientHeight-headerHeight-rowBounds.height)/2);
+    }
+  }
+  lastRankingScrollKey=scrollKey;
+  $("rankingsNote").textContent=(selected&&!selectedRow?"Selected school is outside the search results. ":"")+(query?visible.length+" of ":"")+rankingRows.length+" "+(conferences?"conferences":"schools")+" with reported ending-season attendance. "+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"")+(state.target===2026?"2026 YTD is provisional; comparison is to the full 2025 season.":"");
 }
 function renderMovers() {
   const section=$("moversSection");
@@ -1587,9 +1618,8 @@ function renderStats(allPoints) {
     $("medianLabel").textContent=`Comparable programs (${state.baseline}–${state.target}${state.target===2026?" YTD, provisional":""})`;
   }
   $("comparisonNotice").hidden=state.target!==2026;
-  const dataThrough=ytdDataThroughLabel();
   $("comparisonNotice").textContent=state.target===2026
-    ? `2026 YTD (provisional)${levelMode?"":" vs. full-year 2025"}${dataThrough?`. Data through ${dataThrough}`:""}.`
+    ? `2026 YTD (provisional)${levelMode?"":" vs. full-year 2025"}.`
     : "";
   for (const button of document.querySelectorAll(".metric-button")) {
     const isChange = button.dataset.metric !== "attendance";
@@ -1777,7 +1807,8 @@ function renderTrendChart() {
     (primary.followLineage?"Includes documented predecessor conferences.":
       "Conference membership follows each season.") :
     "Custom school group held constant across seasons.";
-  $("trendMembershipNote").textContent=membershipDescription;
+  $("trendMembershipNote").textContent=primary?membershipDescription:"";
+  $("trendMembershipNote").hidden=!primary;
   $("customGroupControls").hidden=$("conferenceMode").value!=="custom" &&
     !state.benchmarks.some(item=>item.type==="custom");
   renderBenchmarkChips(selected);

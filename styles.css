@@ -860,3 +860,9 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
  .map-layout{gap:var(--space-2)}
  .mover-summary-table tbody tr{height:44px}
 }
+
+/* Keep the selected school apparent without jumping the page. */
+.selected-ranking-position{margin-inline-start:10px;font-size:12px;font-weight:600;color:var(--rise);white-space:normal}
+.rankings-table tbody tr.selected-ranking-row{background:var(--surface-hover)}
+.rankings-table tbody tr.selected-ranking-row td:first-child{box-shadow:inset 3px 0 var(--rise);color:var(--rise);font-weight:700}
+.benchmark-chip.primary-benchmark:hover{border-color:var(--rise)}
