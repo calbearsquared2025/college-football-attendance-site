@@ -930,8 +930,8 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 
 /* Editorial takeaways: inline, no new cards or section headings. */
 .page-intro #nationalTakeaway{font:400 clamp(13px,1.25vw,16px)/1.4 "Source Serif 4",Georgia,serif;color:var(--ink);max-width:100%;min-height:1.4em}
-.editorial-takeaway{font-size:13px;line-height:1.45;color:var(--ink);margin:6px 0 8px;max-width:100ch;overflow-wrap:anywhere}
+.editorial-takeaway{font-size:14px;font-weight:500;line-height:1.45;color:var(--ink);margin:0 0 12px;max-width:100%;overflow-wrap:anywhere}
 /* Reserve the wrapped headline's initial footprint at smaller widths. */
 @media(max-width:1050px){.page-intro #nationalTakeaway{min-height:2.8em}}
-@media(max-width:620px){.editorial-takeaway{font-size:12px;margin:5px 0 7px}.page-intro #nationalTakeaway{font-size:13px;min-height:4.2em}}
+@media(max-width:620px){.editorial-takeaway{font-size:13px;margin:0 0 9px}.page-intro #nationalTakeaway{font-size:13px;min-height:4.2em}}
 .conference-axis-unit{font:10px "DM Sans",Arial,sans-serif;fill:var(--soft)}

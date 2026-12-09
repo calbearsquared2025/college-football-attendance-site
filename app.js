@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=739de04039fc";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=bf270296644d";
 
 const d3 = window.d3;
 const topojson = window.topojson;
@@ -1480,13 +1480,28 @@ function setTakeaway(id,result){
 }
 function editorialLevel(){return state.metric==="attendance"||state.target<=state.baseline;}
 function editorialSeries(series){
-  return series.map(item=>({name:item.name,data:item.data.map(point=>({
+  return series.map(item=>{
+    let name=item.name,subject;
+    if(item.benchmark){
+      const before=item.data.find(p=>p.year===state.baseline),after=item.data.find(p=>p.year===state.target);
+      const school=cohort.find(s=>Number(s.school_id)===state.schoolId);
+      const targetConference=after?.conference||(item.type==="historical"&&state.target===2026?school?.conference_2026:null);
+      if(item.type==="historical"||item.type==="selected"){
+        const from=before?.conference,to=targetConference||item.conferenceMark;
+        if(to&&(editorialLevel()||from===to)){name=to==="FBS Independents"?"FBS Independents":"the "+to;subject=name+" average";}
+        else if(from&&to&&from!==to){name=`the ${from}-to-${to} conference benchmark`;subject=name;}
+        else {name=item.type==="historical"?"its historical conference benchmark":item.name;subject=name;}
+      }else if(item.type==="fixed"){name="the fixed "+item.conferenceMark+" cohort";subject=name+" average";}
+      else if(item.type==="custom"){name="the custom group";subject=name+" average";}
+    }
+    return {name,subject,data:item.data.map(point=>({
     year:point.year,average:point.average,
     valid:item.schoolId!=null
       ? editorialQualified(schoolIndex.get(item.schoolId+":"+point.year))
       : Number.isFinite(point.average)&&point.reported>0&&point.missing===0&&
         (point.year===2026?point.eligible>0&&point.verified===point.eligible:!point.exception&&point.verified===point.eligible)
-  }))}));
+    }))};
+  });
 }
 function renderConferenceTakeaway(){
   const result=conferenceTakeaway({series:conferenceEditorialSeries,from:state.baseline,to:state.target,level:editorialLevel()});
@@ -1963,7 +1978,8 @@ function renderTrendChart() {
     disruptionsStarting(disruptionRows,s.schoolId,d.year).length));
   const coverageNote=(withheld.size ?
     [...withheld].sort().map(year=>year===2020?"2020 unavailable":year+" benchmark unavailable").join("; ")+"." : "")+
-    (annotated?(withheld.size?" ":"")+"Amber rings mark documented attendance context.":"");
+    (annotated?(withheld.size?" ":"")+"Amber rings mark documented attendance context.":"")+
+    " 2026 figures are provisional.";
   $("trendCoverageNote").textContent=coverageNote;
   $("trendCoverageNote").hidden=!coverageNote;
   const svg=d3.select("#trendChart");svg.selectAll("*").remove();
