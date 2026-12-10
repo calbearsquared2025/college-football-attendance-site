@@ -11,7 +11,7 @@ import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptio
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
 import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=3a7c8c5a86f6";
 
-import {track} from "./analytics.mjs?v=4eff8b2f9608";
+import {track} from "./analytics.mjs?v=862c4421c7c3";
 
 function schoolForAnalytics(id) {
   return cohort.find(school => Number(school.school_id) === Number(id));
