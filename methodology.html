@@ -19,103 +19,72 @@
   <a class="methodology-back" href="./index.html">Explore attendance</a>
   <div class="methodology-eyebrow">DATA &amp; METHODOLOGY <span data-ytd-status>2026 data (provisional)</span></div>
   <h1>How we count the crowd</h1>
-  <p class="methodology-deck">This site compares reported FBS home attendance across schools, seasons and conferences. Sources and accounting rules vary by period. The methods below explain the comparisons and their limitations.</p>
+  <p class="methodology-deck">This site compares reported FBS home attendance by school, season and conference. Reporting practices and home-game credits can vary by source and season.</p>
 
   <nav class="methodology-jumps" aria-label="On this page">
     <a href="#sources">Sources</a>
-    <a href="#metrics">Definitions</a>
-    <a href="#views">Visualizations</a>
-    <a href="#disruptions">Context</a>
-    <a href="#adjustments">Known exceptions</a>
-    <a href="#updates">2026 &amp; references</a>
+    <a href="#metrics">Calculations</a>
+    <a href="#views">Comparing seasons</a>
+    <a href="#adjustments">Corrections</a>
   </nav>
 
   <section id="sources" class="methodology-section">
-    <span class="section-index">01 / SOURCES</span>
-    <h2>Attendance sources by season</h2>
-    <div class="table-scroll" role="region" aria-label="Historical attendance sources by period" tabindex="0">
-      <table class="methodology-table"><thead><tr><th>Seasons</th><th>Annual attendance source</th><th>Coverage</th></tr></thead><tbody>
-        <tr><th scope="row">2001–2002</th><td>University records and <a href="https://kenn.com/blog/sports-attendance/ncaa-football-attendance/">Kenn's historical compilation</a></td><td>232 school-seasons: five from original university records, 227 from the attributed secondary compilation.</td></tr>
-        <tr><th scope="row">2003–2004</th><td><a href="https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/Attendance/2003.pdf">2003 NCAA report</a>; <a href="https://ncaanewsarchive.s3.amazonaws.com/2005/Association-wide/football-attendance-holding-steady-despite-fewer-contests---1-31-05-ncaa-news.html">2004 NCAA archive</a> and Kenn</td><td>2003: 117 NCAA school figures. 2004: 50 NCAA school figures and 68 secondary figures; see the 2004 exception below.</td></tr>
-        <tr><th scope="row">2005–2019</th><td><a href="https://www.ncaa.org/championships/statistics-and-records/football/">NCAA annual school tables</a></td><td>Official credited-home figures, including reviewed source exceptions in 2006 and 2012.</td></tr>
-        <tr><th scope="row">2020</th><td>Excluded</td><td>Pandemic-era spectator restrictions prevent a comparable annual benchmark.</td></tr>
-        <tr><th scope="row">2021–2024</th><td><a href="https://collegefootballdata.com/">CollegeFootballData (CFBD)</a>, supplemented by university records</td><td>527 of 528 eligible school-seasons have qualified reconstructed averages. FIU 2021 remains unavailable.</td></tr>
-        <tr><th scope="row">2025</th><td><a href="https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/Attend.pdf">NCAA annual school table</a></td><td>All 136 published school figures, preserved as reported.</td></tr>
-        <tr><th scope="row">2026</th><td>Official conference and university reports; CFBD game schedule</td><td>Provisional regular-season home-game figures from the latest validated reporting period.</td></tr>
-      </tbody></table>
-    </div>
+    <h2>Attendance sources</h2>
+    <dl class="methodology-definitions">
+      <div><dt>2001–2002 · University records and <a href="https://kenn.com/blog/sports-attendance/ncaa-football-attendance/">Kenn's historical compilation</a></dt><dd>232 school-seasons: five from original university records, 227 from the attributed secondary compilation.</dd></div>
+      <div><dt>2003–2004 · <a href="https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/Attendance/2003.pdf">2003 NCAA report</a>; <a href="https://ncaanewsarchive.s3.amazonaws.com/2005/Association-wide/football-attendance-holding-steady-despite-fewer-contests---1-31-05-ncaa-news.html">2004 NCAA archive</a> and Kenn</dt><dd>2003: 117 NCAA school figures. 2004: 50 NCAA school figures and 68 secondary figures; see the 2004 exception below.</dd></div>
+      <div><dt>2005–2019 · <a href="https://www.ncaa.org/championships/statistics-and-records/football/">NCAA annual school tables</a></dt><dd>Official credited-home figures, including reviewed source exceptions in 2006 and 2012.</dd></div>
+      <div><dt>2020 · Excluded</dt><dd>Pandemic-era spectator restrictions prevent a comparable annual benchmark.</dd></div>
+      <div><dt>2021–2024 · <a href="https://collegefootballdata.com/">CollegeFootballData (CFBD)</a>, supplemented by university records</dt><dd>527 of 528 eligible school-seasons have qualified reconstructed averages. FIU 2021 remains unavailable.</dd></div>
+      <div><dt>2025 · <a href="https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/Attend.pdf">NCAA annual school table</a></dt><dd>All 136 published school figures, preserved as reported.</dd></div>
+      <div id="updates"><dt>2026 · Official conference and university reports; CFBD game schedule</dt><dd>CFBD identifies completed games and their home or neutral-site designation. Conference and university reports supply regular-season home attendance. The annual series will use the NCAA school report after publication and review.</dd></div>
+    </dl>
     <p>Original NCAA school figures take precedence when available. Earlier secondary records and reconstructed 2021–2024 figures retain their distinct source attribution. School-seasons without qualified data are omitted.</p>
   </section>
 
   <section id="metrics" class="methodology-section">
-    <span class="section-index">02 / DEFINITIONS</span>
-    <h2>What the numbers mean</h2>
+    <h2>How we calculate attendance</h2>
     <dl class="methodology-definitions">
-      <div><dt>Reported attendance</dt><dd>The attendance announced by a school or recorded by an attributed source. Reporting practices can vary across schools and seasons.</dd></div>
-      <div><dt>School average</dt><dd>Total reported attendance divided by credited home games. NCAA annual figures follow the NCAA's published home-game credits; reconstructed 2021–2024 figures include documented alternate-site and postseason home credits. Calculations retain full precision until display.</dd></div>
-      <div><dt>Conference and custom-group average</dt><dd>Total attendance across eligible schools divided by their combined credited home games. Each game contributes equally, regardless of school.</dd></div>
-      <div><dt>Attendance change</dt><dd>The difference between selected averages, expressed in spectators per game or as a percentage of the starting average. Comparisons require qualified data in both periods and a positive starting average.</dd></div>
-      <div><dt>Historical comparisons with 2026</dt><dd>Any qualified earlier season may be compared with the reported 2026 regular-season home-game average. The 2026 figures remain provisional until the NCAA annual attendance report is reconciled. Historical NCAA home-game credits may include qualifying postseason games.</dd></div>
-      <div><dt>Missing values and zero</dt><dd>Unavailable years are omitted from calculations. An actual zero is included when supported by evidence that no spectators attended.</dd></div>
-      <div><dt>Rounding</dt><dd>Percentage changes display one decimal place. A nonzero change rounding to zero retains its sign (+0.0% or −0.0%); an exact zero is labeled unchanged.</dd></div>
-      <div><dt>Key Stats</dt><dd>Historical highs, lows and averages use qualified seasons weighted by home games. Biggest and smallest increases and decreases use eligible schools or complete conference cohorts at the selected endpoints, ranked by the chosen map metric.</dd></div>
+      <div><dt>School average</dt><dd>Total reported attendance ÷ credited home games.</dd></div>
+      <div><dt>Conference or custom-group average</dt><dd>Combined reported attendance ÷ combined credited home games. Each game carries equal weight.</dd></div>
+      <div><dt>Change per game</dt><dd>Ending average − starting average.</dd></div>
+      <div><dt>Percentage change</dt><dd>(Ending average − starting average) ÷ starting average × 100. The starting average must be positive.</dd></div>
     </dl>
+    <p>Comparisons require qualifying figures for both seasons. Missing figures stay blank. A verified game played without spectators counts as zero.</p>
   </section>
 
   <section id="views" class="methodology-section">
-    <span class="section-index">03 / READING THE SITE</span>
-    <h2>How the visualizations work</h2>
-    <div class="table-scroll" role="region" aria-label="How to read attendance visualizations" tabindex="0">
-      <table class="methodology-table"><thead><tr><th>View</th><th>Method</th><th>Interpretation</th></tr></thead><tbody>
-        <tr><th scope="row">Map circles</th><td>One season's reported average attendance per home game.</td><td>Circle radius rises on a continuous nonlinear scale. The same scale applies across filters; markers appear at each school's 2026 stadium location.</td></tr>
-        <tr><th scope="row">Map arrows</th><td>Upward or downward direction shows change; length shows magnitude.</td><td>Continuous nonlinear scaling preserves differences among unusually large changes. The scale remains consistent across schools and filters.</td></tr>
-        <tr><th scope="row">School history</th><td>Annual credited-home averages, with 2026 shown as provisional.</td><td>The timeline spans available seasons regardless of map year selections. Missing years remain gaps; chart lines are unsmoothed.</td></tr>
-        <tr><th scope="row">Conferences</th><td>Game-weighted attendance for either each year's actual members or a fixed group of today's members tracked backward.</td><td>Historical conference affiliations and corresponding conference-era colors follow the selected definition. The standalone conference chart uses the same game-weighted averages and leaves unavailable seasons as gaps. Optional lineages connect Pac-10/Pac-12 and Big East/American membership histories.</td></tr>
-        <tr><th scope="row">Historical BCS AQ</th><td>From 2001 (earliest available season) through 2013, ACC, Big Ten, Big 12, SEC, Pac-10/Pac-12 and Big East (American Athletic in 2013) membership in the starting season. <a href="https://www.espn.com/i/ncf/bcs/2013-2014_BCS_Guide.pdf">BCS qualification rules</a>.</td><td>Tracks the same conference members across selected years; single-season views use that season. Notre Dame remains an independent despite its separate BCS qualification provisions. Missing attendance is not imputed.</td></tr>
-        <tr><th scope="row">Historical P5 / P4</th><td>P5 follows ACC, Big Ten, Big 12, Pac-10/Pac-12 and SEC members in the chosen starting season (2014–2023). P4 follows ACC, Big Ten, Big 12 and SEC members in the chosen ending season (2024 onward).</td><td>The selected cohort remains fixed for that comparison. The modern Pac-12 is a separate conference.</td></tr>
-        <tr><th scope="row">Benchmarks and custom groups</th><td>School, conference and user-selected comparison series calculated from qualifying attendance records.</td><td>Multiple benchmarks can be displayed; incomplete conference or group seasons are withheld.</td></tr>
-        <tr><th scope="row">2026 game and weekly views</th><td>Official home-game attendance is shown by date and opponent. Cumulative school and game-weighted conference averages track each reporting week.</td><td>Game bars link to original attendance reports; weekly chart points show cumulative averages. All 2026 figures are provisional.</td></tr>
-      </tbody></table>
-    </div>
-  </section>
-
-  <section id="disruptions" class="methodology-section">
-    <span class="section-index">04 / CONTEXT</span>
-    <h2>Unusual seasons</h2>
-    <p>Source-linked context flags identify attendance restrictions, temporary home venues and stadium renovations. The affected school trends and comparisons retain the original reported figures; the flags provide context for interpretation.</p>
+    <h2>What can affect a comparison</h2>
+    <p><strong>Home-game credits.</strong> NCAA annual figures and the reconstructed 2021–2024 totals can include qualifying postseason or alternate-site home games. Provisional 2026 figures cover regular-season home games. Weekly averages use the reported games through each week, and individual game bars link to the original reports.</p>
+    <p><strong>Conference membership.</strong> Historical membership uses each season’s actual members. Fixed membership tracks the 2026 members backward. Incomplete conference or custom-group seasons are left out. Optional lineages connect the Pac-10 and Pac-12, and the Big East and American.</p>
+    <p id="disruptions"><strong>Unusual seasons.</strong> Source-linked notes flag spectator restrictions, temporary venues and renovations. The charts retain the reported figures.</p>
+    <p><strong>Map scale.</strong> Marker sizes use a nonlinear scale that stays consistent across filters. The map uses each school’s 2026 stadium location.</p>
+    <details>
+      <summary>Historical BCS, Power Five and Power Four groups</summary>
+      <ul>
+        <li><strong>Historical BCS AQ.</strong> From 2001 (earliest available season) through 2013, ACC, Big Ten, Big 12, SEC, Pac-10/Pac-12 and Big East (American Athletic in 2013) membership in the starting season. <a href="https://www.espn.com/i/ncf/bcs/2013-2014_BCS_Guide.pdf">BCS qualification rules</a>. Tracks the same conference members across selected years; single-season views use that season. Notre Dame remains an independent despite its separate BCS qualification provisions. Missing attendance is not imputed.</li>
+        <li><strong>Historical P5 / P4.</strong> P5 follows ACC, Big Ten, Big 12, Pac-10/Pac-12 and SEC members in the chosen starting season (2014–2023). P4 follows ACC, Big Ten, Big 12 and SEC members in the chosen ending season (2024 onward). The selected cohort remains fixed for that comparison. The modern Pac-12 is a separate conference.</li>
+      </ul>
+    </details>
   </section>
 
   <section id="adjustments" class="methodology-section">
-    <span class="section-index">05 / MATERIAL EXCEPTIONS</span>
-    <h2>Corrections and known differences</h2>
-    <div class="exception-list">
-      <article><div class="exception-year">2001</div><div><h3>California's original attendance</h3><p>Cal's university record reports 200,655 attendees across six home games, replacing a conflicting secondary transcription.</p></div></article>
-      <article><div class="exception-year">2004</div><div><h3>Incomplete national reconciliation</h3><p>Our reconstructed school records account for 669 home games and 30,256,163 attendees, compared with the NCAA's 672 games and 30,337,237 attendees. The three-game, 81,074-attendee difference remains unresolved.</p></div></article>
-      <article><div class="exception-year">2006</div><div><h3>Louisiana–Monroe's published average</h3><p>The NCAA lists five home games and 111,564 attendees but prints an average of 18,594. The chart uses 22,313 per game, calculated from the reported total and game count.</p></div></article>
-      <article><div class="exception-year">2015</div><div><h3>Relocated South Carolina game</h3><p>The NCAA national attendance total includes 42,058 attendees from a South Carolina home-designated game played at LSU. The school-season averages follow the NCAA's published school figures.</p></div></article>
-      <article><div class="exception-year">2021–24</div><div><h3>Reconstructed attendance</h3><p>University records supplement missing CFBD game attendance and resolve conflicting figures. FIU's 2021 season is excluded because its home attendance could not be verified. Hawaiʻi's three spectator-free games in 2021 are recorded as zero.</p></div></article>
-      <article><div class="exception-year">2025</div><div><h3>NCAA national-summary difference</h3><p>The 136 school entries total 881 games and 36,800,758 attendees; the same report's national summary lists 882 games and 36,867,987 attendees. The difference of one game and 67,229 attendees remains unexplained. The charts use the published school entries.</p></div></article>
-    </div>
-  </section>
-
-  <section id="updates" class="methodology-section">
-    <span class="section-index">06 / CURRENT SEASON &amp; SOURCES</span>
-    <h2>2026 updates and original references</h2>
-    <p>CFBD identifies completed regular-season home games and their home/neutral designations. Official conference and university reports provide attendance. Each reported crowd is tied to a specific game and source, and the cumulative weekly series updates as games are completed.</p>
-    <p>The 2026 annual historical series will use the NCAA's final school attendance report after its publication and review, incorporating the NCAA's credited-home accounting.</p>
-    <h3>Primary and archival references</h3>
-    <ul class="methodology-references">
-      <li><a href="https://www.ncaa.org/championships/statistics-and-records/football/">NCAA Football Statistics &amp; Records</a> — annual school attendance reports.</li>
-      <li><a href="https://collegefootballdata.com/">CollegeFootballData (CFBD)</a> — game schedules and historical attendance records.</li>
-      <li><a href="https://kenn.com/blog/sports-attendance/ncaa-football-attendance/">Kenn's football attendance compilation</a> — attributed archival school data.</li>
-      <li><a href="https://ncaanewsarchive.s3.amazonaws.com/2005/Association-wide/football-attendance-holding-steady-despite-fewer-contests---1-31-05-ncaa-news.html">NCAA 2004 attendance archive</a> — published school and national context.</li>
-      <li><a href="https://hawaiiathletics.com/news/2021/11/1/football-warriors-host-aztecs-in-first-full-capacity-crowd-at-ching-complex.aspx">University of Hawaiʻi, 2021 spectator restrictions</a> — documented zero-attendance games.</li>
-    </ul>
+    <h2>Corrections and source notes</h2>
+    <details>
+      <summary>View corrections and known discrepancies</summary>
+      <div class="exception-list">
+        <article><div class="exception-year">2001</div><div><h3>California's original attendance</h3><p>Cal's university record reports 200,655 attendees across six home games, replacing a conflicting secondary transcription.</p></div></article>
+        <article><div class="exception-year">2004</div><div><h3>Incomplete national reconciliation</h3><p>Our reconstructed school records account for 669 home games and 30,256,163 attendees, compared with the NCAA's 672 games and 30,337,237 attendees. The three-game, 81,074-attendee difference remains unresolved.</p></div></article>
+        <article><div class="exception-year">2006</div><div><h3>Louisiana–Monroe's published average</h3><p>The NCAA lists five home games and 111,564 attendees but prints an average of 18,594. The chart uses 22,313 per game, calculated from the reported total and game count.</p></div></article>
+        <article><div class="exception-year">2015</div><div><h3>Relocated South Carolina game</h3><p>The NCAA national attendance total includes 42,058 attendees from a South Carolina home-designated game played at LSU. The school-season averages follow the NCAA's published school figures.</p></div></article>
+        <article><div class="exception-year">2021–24</div><div><h3>Reconstructed attendance</h3><p>University records supplement missing CFBD game attendance and resolve conflicting figures. FIU's 2021 season is excluded because its home attendance could not be verified. <a href="https://hawaiiathletics.com/news/2021/11/1/football-warriors-host-aztecs-in-first-full-capacity-crowd-at-ching-complex.aspx">Hawaiʻi's three spectator-free games in 2021</a> are recorded as zero.</p></div></article>
+        <article><div class="exception-year">2025</div><div><h3>NCAA national-summary difference</h3><p>The 136 school entries total 881 games and 36,800,758 attendees; the same report's national summary lists 882 games and 36,867,987 attendees. The difference of one game and 67,229 attendees remains unexplained. The charts use the published school entries.</p></div></article>
+      </div>
+    </details>
   </section>
 
   <section id="marks" class="methodology-section"><h2>School and conference marks</h2><p>Historical logos: <a href="https://www.sportslogos.net/">Chris Creamer’s SportsLogos.Net</a> and <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>. All marks belong to their respective owners. No affiliation or endorsement is implied.</p></section>
-  <div class="methodology-bottom"><a href="./index.html">Return to the explorer</a><span>College football attendance — independent research</span></div>
-  <section id="analytics-privacy">
+  <section id="analytics-privacy" class="methodology-section">
     <h2>Analytics privacy</h2>
     <p>This site uses Google Analytics cookies by default to measure visits and how readers use the explorer. Google receives page and interaction data, such as which schools or seasons you explore. The site uses this information to understand usage and improve the explorer. Advertising features are disabled. The site also honors Global Privacy Control.</p>
     <p><a href="https://policies.google.com/technologies/partner-sites">How Google uses data from sites that use its services</a></p>
