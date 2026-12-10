@@ -11,6 +11,30 @@ import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptio
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
 import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=3a7c8c5a86f6";
 
+import {track} from "./analytics.mjs?v=4eff8b2f9608";
+
+function schoolForAnalytics(id) {
+  return cohort.find(school => Number(school.school_id) === Number(id));
+}
+
+function trackSchool(id, method) {
+  const school = schoolForAnalytics(id);
+  if (school) track("school_selected", {
+    school: school.school_name, conference: school.conference_2026, selection_method: method,
+  });
+}
+
+function trackConference(conference, method) {
+  if (conference) track("conference_selected", {conference, selection_method: method});
+}
+
+function trackBenchmark(benchmark) {
+  const school = schoolForAnalytics(state.schoolId);
+  if (school) track("benchmark_added", {
+    benchmark_type: benchmark.type, benchmark_name: benchmarkName(benchmark, school),
+  });
+}
+
 const d3 = window.d3;
 const topojson = window.topojson;
 const PUBLIC_BUILD = window.__PUBLIC_ATTENDANCE_BUILD__ === true;
@@ -296,7 +320,9 @@ function syncBenchmarkDraftControls() {
 function changePrimaryBenchmark() {
   const candidate=benchmarkFromControls();
   const extra=state.benchmarks.slice(1).filter(entry=>entry.key!==candidate.key);
+  const added = candidate.type !== "none" && !state.benchmarks.some(item => item.key === candidate.key);
   state.benchmarks=candidate.type==="none"?[]:[candidate,...extra];
+  if (added) trackBenchmark(candidate);
   hiddenWeeklySeries.clear();
   refreshSelectedSeriesCharts();
 }
@@ -305,8 +331,10 @@ function addAnotherBenchmark(value) {
   const candidate=value.startsWith("selected:")?
     {key:value,type:"selected",conference:value.slice(9,-8),followLineage:false}:
     {key:value,type:value,conference:null,followLineage:false};
-  if(!state.benchmarks.some(b=>b.key===candidate.key))
+  if(!state.benchmarks.some(b=>b.key===candidate.key)){
     state.benchmarks.push(candidate);
+    trackBenchmark(candidate);
+  }
   syncPrimaryBenchmarkPicker();
   $("additionalBenchmarkField").hidden=true;
   $("addBenchmark").setAttribute("aria-expanded","false");
@@ -522,11 +550,22 @@ function setupControls() {
   $("schoolFilter").value = "";
   $("schoolBFilter").value = "";
   syncPrimaryBenchmarkPicker();
+  let trackedMinimum;
+  function trackMinimum() {
+    if (state.minimumAttendance === trackedMinimum) return;
+    trackedMinimum = state.minimumAttendance;
+    track("attendance_filter_changed", {minimum_attendance: trackedMinimum});
+  }
+  function changeAttendanceBound(which, value) {
+    setAttendanceBound(which, value);
+    if (which === "minimum") trackMinimum();
+  }
   for(const which of ["minimum","maximum"]){
     $(which+"AttendanceRange").addEventListener("input",event=>setAttendanceBound(which,event.target.value));
-    $(which+"AttendanceNumber").addEventListener("change",event=>setAttendanceBound(which,event.target.value));
+    $(which+"AttendanceRange").addEventListener("change",event=>changeAttendanceBound(which,event.target.value));
+    $(which+"AttendanceNumber").addEventListener("change",event=>changeAttendanceBound(which,event.target.value));
     $(which+"AttendanceNumber").addEventListener("keydown",event=>{
-      if(event.key==="Enter"){event.preventDefault();setAttendanceBound(which,event.target.value);}
+      if(event.key==="Enter"){event.preventDefault();changeAttendanceBound(which,event.target.value);}
     });
   }
   $("attendanceRangeTrack").addEventListener("pointerdown",event=>{
@@ -534,36 +573,42 @@ function setupControls() {
     const r=event.currentTarget.getBoundingClientRect();
     const value=Math.round(ATTENDANCE_RANGE_MAX*Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)));
     const which=Math.abs(value-state.minimumAttendance)<Math.abs(value-state.maximumAttendance)?"minimum":"maximum";
-    setAttendanceBound(which,value);$(which+"AttendanceRange").focus();
+    changeAttendanceBound(which,value);$(which+"AttendanceRange").focus();
   });
   $("attendanceFilterToggle").addEventListener("click",()=>{
     $("attendanceFilterPanel").hidden=!$("attendanceFilterPanel").hidden;
     $("attendanceFilterToggle").setAttribute("aria-expanded",String(!$("attendanceFilterPanel").hidden));
   });
-  $("resetMinimumAttendance").addEventListener("click",()=>{setAttendanceBounds(0,ATTENDANCE_RANGE_MAX);$("attendanceFilterPanel").hidden=true;$("attendanceFilterToggle").setAttribute("aria-expanded","false");$("attendanceFilterToggle").focus();});
+  $("resetMinimumAttendance").addEventListener("click",()=>{setAttendanceBounds(0,ATTENDANCE_RANGE_MAX);trackMinimum();$("attendanceFilterPanel").hidden=true;$("attendanceFilterToggle").setAttribute("aria-expanded","false");$("attendanceFilterToggle").focus();});
+  function trackYears() {
+    track("year_comparison_changed", {baseline_year: String(state.baseline), target_year: String(state.target)});
+  }
   $("baselineYear").addEventListener("change", () => {
     state.baseline = Number($("baselineYear").value);
     if (state.baseline >= state.target) {
       state.target = availableYears.find(y => y > state.baseline) ?? 2026;
       if (state.target <= state.baseline) state.baseline = availableYears.filter(y => y < state.target).at(-1) ?? FIRST_YEAR;
     }
-    synchronizeYears(); render();
+    synchronizeYears(); render(); trackYears();
   });
   $("targetYear").addEventListener("change", () => {
     state.target = Number($("targetYear").value);
     if (state.target <= state.baseline) {
       state.baseline = availableYears.filter(y => y < state.target).at(-1) ?? FIRST_YEAR;
     }
-    synchronizeYears(); render();
+    synchronizeYears(); render(); trackYears();
   });
   $("mapFocusMode").addEventListener("change",()=>{
-    state.mapFocus=$("mapFocusMode").value;
+    const focus = $("mapFocusMode").value;
+    if (focus === "conference" && state.mapFocus !== focus) trackConference(state.conference, "focus_mode");
+    state.mapFocus=focus;
     state.schoolId=null;state.comparisonSchoolIds=[];$("schoolBFilter").value="";
     render();
   });
   $("conferenceFilter").addEventListener("change",()=>{
     state.conference=$("conferenceFilter").value;
     state.mapFocus="conference";state.comparisonSchoolIds=[];render();
+    trackConference(state.conference, "dropdown");
   });
   $("schoolFilter").addEventListener("change",()=>{
     state.schoolId=$("schoolFilter").value?Number($("schoolFilter").value):null;
@@ -572,6 +617,7 @@ function setupControls() {
       state.comparisonSchoolIds.filter(id=>id!==state.schoolId);
     render();
     showSelectedMapTooltip();
+    if (state.schoolId !== null) trackSchool(state.schoolId, "dropdown");
   });
   $("clearMapSelection").addEventListener("click",clearMapSelection);
   $("mapAddGroupSchool").addEventListener("click",()=>{
@@ -585,6 +631,7 @@ function setupControls() {
     if(!school)return;
     state.conference=school.conference_2026;state.mapFocus="conference";
     state.schoolId=null;state.comparisonSchoolIds=[];render();
+    trackConference(state.conference, "school_detail");
   });
   $("schoolBFilter").addEventListener("change", () => {
     selectComparisonSchool($("schoolBFilter").value ? Number($("schoolBFilter").value) : null);
@@ -604,17 +651,26 @@ function setupControls() {
     renderGroupChips(); render();
   });
   restoreShareState();
+  trackedMinimum = state.minimumAttendance;
   syncBenchmarkDraftControls();
   $("fullRankings").addEventListener("toggle",renderFullRankings);
+  $("fullRankings").querySelector("summary").addEventListener("click", () => {
+    if (!$("fullRankings").open) track("rankings_opened", {ranking_type: state.moverType});
+  });
   $("rankingsSearch").addEventListener("input",renderFullRankings);
   $("clearRankingsSearch").addEventListener("click",()=>{$("rankingsSearch").value="";renderFullRankings();$("rankingsSearch").focus();});
   for(const button of document.querySelectorAll("[data-ranking-sort]"))button.addEventListener("click",()=>{
     const key=button.dataset.rankingSort;
     rankingSort={key,desc:rankingSort.key===key?!rankingSort.desc:key!=="name"};renderFullRankings();
   });
-  $("keyStatsMembership").addEventListener("change",()=>{state.keyStatsMembership=$("keyStatsMembership").value;renderMovers();});
+  $("keyStatsMembership").addEventListener("change",()=>{
+    state.keyStatsMembership=$("keyStatsMembership").value;
+    renderMovers();
+    track("conference_membership_changed", {membership_mode: state.keyStatsMembership});
+  });
   $("conferenceTrendMembership").addEventListener("change",()=>{
     renderConferenceComparison();renderConferenceTrend();
+    track("conference_membership_changed", {membership_mode: $("conferenceTrendMembership").value});
   });
   $("conferenceTrendAdd").addEventListener("change",event=>{
     if(event.target.value)addConferenceTrend(event.target.value);
@@ -632,7 +688,9 @@ function setupControls() {
   for (const button of document.querySelectorAll(".metric-button")) {
     button.addEventListener("click", () => {
       if (state.target <= state.baseline && button.dataset.metric !== "attendance") return;
+      if (state.metric === button.dataset.metric) return;
       state.metric = button.dataset.metric; render();
+      track("metric_changed", {attendance_metric: state.metric});
     });
   }
   $("zoomIn").addEventListener("click",()=>d3.select("#atlasMap").transition().duration(160).call(zoom.scaleBy,1.35));
@@ -643,10 +701,15 @@ function setupControls() {
 function selectComparisonSchool(next) {
   $("schoolBFilter").value="";
   if(next===null)return;
-  if(state.schoolId===null){selectSchool(next);return;}
+  if(state.schoolId===null){selectSchool(next, "comparison_dropdown");return;}
   if(next===state.schoolId || state.comparisonSchoolIds.includes(next) ||
     state.comparisonSchoolIds.length>=MAX_COMPARISON_SCHOOLS)return;
   state.comparisonSchoolIds.push(next);
+  const primary = schoolForAnalytics(state.schoolId);
+  const comparison = schoolForAnalytics(next);
+  if (primary && comparison) track("comparison_school_added", {
+    primary_school: primary.school_name, comparison_school: comparison.school_name,
+  });
   refreshSelectedSeriesCharts();
 }
 
@@ -833,7 +896,7 @@ function showSchoolChooser(event,candidates) {
       state.metric==="attendance"?attendanceFormat(point.value):
       formattedChange(point.value,state.metric);
     button.append(name,value);
-    button.addEventListener("click",()=>{closeSchoolChooser();selectSchool(point.school_id);});
+    button.addEventListener("click",()=>{closeSchoolChooser();selectSchool(point.school_id, "map_chooser");});
     chooser.append(button);
   }
   chooser.hidden=false;
@@ -855,7 +918,7 @@ function activateMapMarker(event,fallback) {
     return;
   }
   closeSchoolChooser();
-  selectSchool(nearest.point.school_id);
+  selectSchool(nearest.point.school_id, "map");
 }
 
 function focusMapMarker(point) {
@@ -948,7 +1011,8 @@ function clearMapSelection() {
   render();
 }
 
-function selectSchool(schoolId) {
+function selectSchool(schoolId, method) {
+  if (state.mapFocus !== "school" || state.schoolId !== schoolId) trackSchool(schoolId, method);
   closeSchoolChooser();
   state.mapFocus="school";
   state.schoolId = schoolId;
@@ -1027,7 +1091,7 @@ function renderMap() {
     .on("mouseenter",showTooltip).on("mousemove",showTooltip).on("mouseleave",hideTooltip)
     .on("focus",showTooltip).on("blur",hideTooltip)
     .on("click",activateMapMarker)
-    .on("keydown",(event,d) => {if(event.key==="Enter"||event.key===" "){event.preventDefault();selectSchool(d.school_id);}});
+    .on("keydown",(event,d) => {if(event.key==="Enter"||event.key===" "){event.preventDefault();selectSchool(d.school_id, "map_keyboard");}});
   // Draw quiet context markers first so the highlighted conference remains legible.
   selection.sort((a,b) => Number(inFocus(a)) - Number(inFocus(b)) ||
     Number(a.school_id === state.schoolId) - Number(b.school_id === state.schoolId));
@@ -1180,8 +1244,9 @@ let lastRankingScrollKey=null;
 function rankNumber(value){return Number.isFinite(value)?value:null;}
 function selectRankEntity(row,conferences){
   if(conferences){
+    if (state.mapFocus !== "conference" || state.conference !== row.conference) trackConference(row.conference, "rankings");
     state.conference=row.conference;state.mapFocus="conference";state.schoolId=null;state.comparisonSchoolIds=[];render();
-  }else selectSchool(row.school.school_id);
+  }else selectSchool(row.school.school_id, "rankings");
 }
 function rankingContext(row,conferences){
   return conferences?[]:disruptionsForComparison(disruptionRows,row.school.school_id,state.baseline,state.target);
@@ -1466,6 +1531,7 @@ function renderConferenceComparison() {
 function addConferenceTrend(name){
   if(!selectedConferenceTrends.includes(name)){
     selectedConferenceTrends.push(name);renderConferenceTrend();
+    trackConference(name, "conference_trend");
   }
   $("conferenceTrendAdd").value="";
 }
