@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <meta name="description" content="Explore weekly FBS home attendance, individual game rankings and visiting team drawing power.">
+  <title>Game Attendance | The United States of College Football</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=d4ac36bd94d5">
+  <link rel="stylesheet" href="./game-attendance.css?v=5e06d2eb5280">
+  <script src="./theme.js"></script>
+  <script type="module" src="./analytics.mjs?v=263dacc908df"></script>
+  <script type="module" src="./game-attendance.mjs?v=68ec33fdc680"></script>
+</head>
+<body>
+<a class="skip-link" href="#game-content">Skip to game attendance</a>
+<main id="game-content" class="game-main">
+  <nav class="game-nav" aria-label="Site navigation"><a href="./index.html">Attendance Explorer</a><span aria-current="page">Game Attendance</span><a href="./methodology.html">Methodology</a></nav>
+  <header class="page-intro"><h1>Game Attendance</h1><p>Explore how crowds vary by week, matchup and school.</p></header>
+  <p id="game-status" class="context-note" role="status">Loading attendance data…</p>
+  <div id="game-dashboard" hidden>
+    <section class="controls-bar game-controls" aria-label="Game attendance filters">
+      <label class="field"><span>Season</span><select id="game-season" aria-label="Season"><option>2026</option></select></label>
+      <label class="field"><span>Week</span><select id="game-week"></select></label>
+      <label class="field"><span>Host conference</span><select id="game-conference"></select></label>
+    </section>
+    <div class="game-kpis" aria-live="polite">
+      <div><span>Reported games</span><strong id="game-count">—</strong></div>
+      <div><span>Average attendance</span><strong id="game-average">—</strong></div>
+      <div><span>Total attendance</span><strong id="game-total">—</strong></div>
+    </div>
+    <section class="game-section" aria-labelledby="weekly-title">
+      <div class="game-heading"><div><h2 id="weekly-title">Attendance by week</h2><p id="weekly-context" class="game-muted">All FBS home games</p></div>
+        <div class="metric-switch game-switch" role="group" aria-label="Weekly chart metric"><button type="button" class="metric-button active" data-chart="absolute" aria-pressed="true">Average attendance</button><button type="button" class="metric-button" data-chart="relative" aria-pressed="false">vs. usual crowd</button></div>
+      </div>
+      <div id="weekly-chart" class="game-chart" aria-label="Choose a week to filter game rankings"></div>
+      <p id="weekly-note" class="game-muted"></p>
+    </section>
+    <div class="game-columns">
+      <section class="game-section" aria-labelledby="ranking-title">
+        <div class="game-heading"><h2 id="ranking-title">Game rankings</h2><label class="field"><span>Rank by</span><select id="game-rank"><option value="absolute">Attendance</option><option value="above">Above usual crowd</option><option value="below">Below usual crowd</option></select></label></div>
+        <p id="ranking-context" class="game-muted"></p>
+        <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col">Matchup</th><th scope="col">Attendance</th><th scope="col">vs. usual</th></tr></thead><tbody id="game-rows"></tbody></table></div>
+        <div class="game-pagination"><button type="button" id="game-prev" class="text-button">Previous</button><span id="game-page" aria-live="polite"></span><button type="button" id="game-next" class="text-button">Next</button></div>
+        <p class="game-muted">Select an attendance figure to view its original report.</p>
+      </section>
+      <section class="game-section" aria-labelledby="visitor-title">
+        <div class="game-heading"><h2 id="visitor-title">Visiting team drawing power</h2></div>
+        <p id="visitor-context" class="game-muted">Full season · at least four eligible visits.</p>
+        <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col">Visiting team</th><th scope="col">Games</th><th scope="col">Extra / game</th></tr></thead><tbody id="visitor-rows"></tbody></table></div>
+        <p class="game-muted">Average attendance above or below the host's other home games. Matchups, venue and scheduling also affect crowds.</p>
+      </section>
+    </div>
+    <p class="game-muted game-footnote">Reported attendance may differ from physical turnout. “Usual crowd” means the host's average at its other reported home games that season (at least four). See <a href="./methodology.html">data and methodology</a>.</p>
+  </div>
+  <footer class="game-footer"><a href="./index.html">Attendance Explorer</a><a href="./methodology.html">Data &amp; Methodology</a><label>Appearance <select id="themeMode"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label></footer>
+</main>
+</body>
+</html>

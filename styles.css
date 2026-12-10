@@ -935,3 +935,5 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 @media(max-width:1050px){.page-intro #nationalTakeaway{min-height:2.8em}}
 @media(max-width:620px){.editorial-takeaway{font-size:13px;margin:0 0 9px}.page-intro #nationalTakeaway{font-size:13px;min-height:4.2em}}
 .conference-axis-unit{font:10px "DM Sans",Arial,sans-serif;fill:var(--soft)}
+
+.page-intro .game-entry{font-size:13px;font-weight:600;text-decoration:none}.page-intro .game-entry:hover{text-decoration:underline}

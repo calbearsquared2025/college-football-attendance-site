@@ -1,0 +1,49 @@
+.game-main{max-width:1180px}
+.game-nav{display:flex;gap:18px;flex-wrap:wrap;padding-top:20px;font-size:12px}
+.game-nav a,.game-footer a{text-decoration:none}
+.game-nav a:hover,.game-footer a:hover{text-decoration:underline}
+.game-nav [aria-current]{font-weight:700;color:var(--ink)}
+.game-main .page-intro{padding:18px 0 13px}
+.game-controls{margin-bottom:12px}
+.game-controls .field{flex:1;max-width:220px}
+.game-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--rule);margin:0 0 20px}
+.game-kpis>div{padding:12px 14px;min-width:0}
+.game-kpis>div+div{border-left:1px solid var(--rule)}
+.game-kpis span{display:block;font-size:11px;color:var(--soft)}
+.game-kpis strong{display:block;font-size:clamp(19px,3vw,30px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}
+.game-section{border:1px solid var(--rule);border-radius:7px;background:var(--surface);padding:16px;min-width:0}
+.game-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.game-heading h2{margin:0;font:600 23px/1.2 "Source Serif 4",Georgia,serif;letter-spacing:-.018em}
+.game-muted{font-size:12px;color:var(--soft);margin:5px 0}
+.game-switch{margin-left:0}
+.game-chart{display:grid;grid-template-columns:repeat(var(--weeks,13),minmax(0,1fr));gap:4px;margin-top:10px}
+.game-week{border:0;border-radius:4px;background:transparent;color:var(--soft);min-width:0;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-variant-numeric:tabular-nums}
+.game-week:hover,.game-week[aria-pressed=true]{background:var(--surface-hover);color:var(--ink)}
+.game-week[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--rise)}
+.game-week-track{height:122px;width:100%;position:relative;border-bottom:1px solid var(--rule)}
+.game-week-track.relative:after{content:"";position:absolute;top:50%;left:0;right:0;border-top:1px solid var(--rule)}
+.game-week-bar{position:absolute;width:64%;left:18%;border-radius:3px 3px 0 0;background:var(--neutral);min-height:1px}
+.game-week-bar.positive{background:var(--rise)}
+.game-week-bar.negative{background:var(--fall);border-radius:0 0 3px 3px}
+.game-week-value{font-size:10px;white-space:nowrap}
+.game-columns{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.game-table-wrap{overflow-x:auto}
+.game-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+.game-table th,.game-table td{padding:7px 5px;text-align:right;border-bottom:1px solid var(--rule)}
+.game-table th{font-size:10px;color:var(--soft);font-weight:700;white-space:nowrap}
+.game-table th:first-child,.game-table td:first-child{text-align:left}
+.game-table td:first-child{min-width:0}
+.game-matchup{display:block;font-weight:600;line-height:1.3}
+.game-date{display:block;color:var(--soft);font-size:11px}
+.game-positive{color:var(--rise)}
+.game-negative{color:var(--fall)}
+.game-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;margin-top:9px;color:var(--soft)}
+.game-pagination button:disabled{opacity:.35;cursor:default}
+.game-footnote{margin-top:15px}
+.game-footer{display:flex;flex-wrap:wrap;align-items:center;gap:14px;border-top:1px solid var(--rule);padding-top:14px;margin-top:24px;color:var(--soft);font-size:12px}
+.game-footer label{margin-left:auto}
+.game-footer select{background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:4px}
+.page-intro .game-entry{font-size:13px;font-weight:600;text-decoration:none}
+.page-intro .game-entry:hover{text-decoration:underline}
+@media(max-width:800px){.game-columns{grid-template-columns:1fr}.game-section{padding:12px}.game-week-track{height:104px}}
+@media(max-width:480px){.game-main{padding-inline:12px}.game-controls{gap:8px;padding:10px}.game-controls .field{min-width:74px}.game-controls .field:last-child{flex-basis:100%;max-width:none}.game-kpis>div{padding:9px 6px}.game-kpis span{font-size:10px}.game-kpis strong{font-size:19px}.game-chart{gap:1px}.game-week-value{font-size:9px;letter-spacing:-.04em}.game-week{font-size:10px}.game-table{font-size:12px}.game-table th,.game-table td{padding-inline:3px}.game-heading h2{font-size:21px}.game-footer label{margin-left:0}}

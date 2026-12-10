@@ -15,7 +15,7 @@ function productionPage(location) {
   if (location.origin !== productionOrigin || !location.pathname.startsWith(productionPath)) return null;
   const file = location.pathname.slice(productionPath.length);
   if (file === "" || file === "index.html") return productionOrigin + productionPath;
-  if (file === "methodology.html") return productionOrigin + productionPath + file;
+  if (file === "methodology.html" || file === "game-attendance.html") return productionOrigin + productionPath + file;
   return null;
 }
 
