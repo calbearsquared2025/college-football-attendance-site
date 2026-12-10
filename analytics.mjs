@@ -60,36 +60,6 @@ export function track(event, parameters) {
 const page = productionPage(window.location);
 if (page && /^G-[A-Z0-9]+$/.test(measurementId) && !navigator.webdriver && navigator.globalPrivacyControl !== true) {
   try {
-    const preference = document.getElementById("analyticsPreference");
-    const status = document.getElementById("analyticsPreferenceStatus");
-    const allowed = () => localStorage.getItem(preferenceKey) !== "denied";
-    if (allowed()) start(page);
-    if (preference) {
-      function renderPreference() {
-        preference.textContent = allowed() ? "Turn off analytics" : "Allow analytics";
-        status.textContent = allowed() ? "Analytics is on." : "Analytics is off.";
-      }
-      renderPreference();
-      preference.addEventListener("click", () => {
-        try {
-          if (allowed()) {
-            localStorage.setItem(preferenceKey, "denied");
-            window["ga-disable-" + measurementId] = true;
-            enabled = false;
-            for (const name of ["_ga", "_ga_" + measurementId.slice(2)]) {
-              document.cookie = name + "=; Max-Age=0; Path=" + productionPath + "; Secure";
-            }
-            window.location.reload();
-          } else {
-            localStorage.setItem(preferenceKey, "allowed");
-            start(page);
-            renderPreference();
-          }
-        } catch {
-          status.textContent = "Analytics preferences are unavailable in this browser.";
-        }
-      });
-      preference.hidden = false;
-    }
+    if (localStorage.getItem(preferenceKey) !== "denied") start(page);
   } catch {}
 }
