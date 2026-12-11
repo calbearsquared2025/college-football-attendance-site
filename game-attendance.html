@@ -10,22 +10,35 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=a028e16d8fe3">
-  <link rel="stylesheet" href="./game-attendance.css?v=74e5ca4529f6">
+  <link rel="stylesheet" href="./game-attendance.css?v=922f0a7f1ad4">
   <script src="./theme.js"></script>
   <script type="module" src="./analytics.mjs?v=263dacc908df"></script>
-  <script type="module" src="./game-attendance.mjs?v=68ec33fdc680"></script>
+  <script type="module" src="./game-attendance.mjs?v=032f42a608ff"></script>
 </head>
 <body>
 <a class="skip-link" href="#game-content">Skip to game attendance</a>
 <main id="game-content" class="game-main">
   <nav class="site-nav" aria-label="Site navigation"><a href="./index.html">Attendance Trends</a><span aria-current="page">Game Attendance</span><a href="./methodology.html">Methodology</a></nav>
-  <header class="page-intro"><h1>Game Attendance</h1><p>Explore how crowds vary by week, matchup and school.</p></header>
+  <header class="page-intro"><h1>Game Attendance</h1><p>Explore 2026 home crowds by week, matchup and school.</p></header>
   <p id="game-status" class="context-note" role="status">Loading attendance data…</p>
   <div id="game-dashboard" hidden>
     <section class="controls-bar game-controls" aria-label="Game attendance filters">
-      <label class="field"><span>Season</span><select id="game-season" aria-label="Season"><option>2026</option></select></label>
       <label class="field"><span>Week</span><select id="game-week"></select></label>
       <label class="field"><span>Host conference</span><select id="game-conference"></select></label>
+      <div class="game-filter-actions"><button type="button" id="game-reset" class="text-button" disabled>Clear filters</button><button type="button" id="game-share" class="text-button">Copy link</button></div>
+      <details id="game-more" class="game-more"><summary>More filters <span id="game-more-count"></span></summary>
+        <div class="game-extra-fields">
+          <label class="field"><span>Home team</span><select id="game-host"></select></label>
+          <label class="field"><span>Visiting team</span><select id="game-visitor"></select></label>
+          <label class="field"><span>Day of week</span><select id="game-day"></select></label>
+          <label class="field"><span>Month</span><select id="game-month"></select></label>
+          <label class="field"><span>Home-game number</span><select id="game-homeNo"></select></label>
+          <div class="game-range"><label class="field"><span>Min crowd</span><input id="game-min" type="number" min="0" max="999999" inputmode="numeric" placeholder="Any"></label><label class="field"><span>Max crowd</span><input id="game-max" type="number" min="0" max="999999" inputmode="numeric" placeholder="Any"></label></div>
+        </div>
+        <p id="game-range-error" class="game-muted" role="alert" hidden>Minimum attendance must not exceed maximum attendance.</p>
+      </details>
+      <div id="game-chips" class="game-chips" aria-label="Active filters" hidden></div>
+      <span id="game-share-status" class="visually-hidden" role="status"></span>
     </section>
     <div class="game-kpis" aria-live="polite">
       <div><span>Reported games</span><strong id="game-count">—</strong></div>
@@ -34,24 +47,25 @@
     </div>
     <section class="game-section" aria-labelledby="weekly-title">
       <div class="game-heading"><div><h2 id="weekly-title">Attendance by week</h2><p id="weekly-context" class="game-muted">All FBS home games</p></div>
-        <div class="metric-switch game-switch" role="group" aria-label="Weekly chart metric"><button type="button" class="metric-button active" data-chart="absolute" aria-pressed="true">Average attendance</button><button type="button" class="metric-button" data-chart="relative" aria-pressed="false">vs. usual crowd</button></div>
+        <label class="field game-group-field"><span>Group by</span><select id="game-group"><option value="week">Week</option><option value="day">Day of week</option><option value="conference">Host conference</option><option value="month">Month</option><option value="homeNo">Home-game number</option><option value="distribution">Crowd size</option></select></label>
+        <div class="metric-switch game-switch" id="game-chart-metric" role="group" aria-label="Chart metric"><button type="button" class="metric-button active" data-chart="absolute" aria-pressed="true">Average attendance</button><button type="button" class="metric-button" data-chart="relative" aria-pressed="false">vs. usual crowd</button></div>
       </div>
-      <div id="weekly-chart" class="game-chart" aria-label="Choose a week to filter game rankings"></div>
+      <div id="weekly-chart" class="game-chart" aria-label="Select a group to filter games"></div>
       <p id="weekly-note" class="game-muted"></p>
     </section>
     <div class="game-columns">
       <section class="game-section" aria-labelledby="ranking-title">
-        <div class="game-heading"><h2 id="ranking-title">Game rankings</h2><label class="field"><span>Rank by</span><select id="game-rank"><option value="absolute">Attendance</option><option value="above">Above usual crowd</option><option value="below">Below usual crowd</option></select></label></div>
+        <div class="game-heading"><h2 id="ranking-title">Game rankings</h2><label class="field"><span>Rank by</span><select id="game-rank"><option value="absolute">Highest attendance</option><option value="lowest">Lowest attendance</option><option value="above">Above usual (%)</option><option value="below">Below usual (%)</option><option value="extra">Above usual (fans)</option><option value="fewer">Below usual (fans)</option><option value="name">Home team A–Z</option><option value="nameDesc">Home team Z–A</option></select></label></div>
         <p id="ranking-context" class="game-muted"></p>
-        <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col">Matchup</th><th scope="col">Attendance</th><th scope="col">vs. usual</th></tr></thead><tbody id="game-rows"></tbody></table></div>
+        <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col" data-game-th="name"><button type="button" data-game-sort="name">Matchup</button></th><th scope="col" data-game-th="attendance"><button type="button" data-game-sort="attendance">Attendance</button></th><th scope="col" data-game-th="relative"><button type="button" data-game-sort="relative">vs. usual</button></th></tr></thead><tbody id="game-rows"></tbody></table></div>
         <div class="game-pagination"><button type="button" id="game-prev" class="text-button">Previous</button><span id="game-page" aria-live="polite"></span><button type="button" id="game-next" class="text-button">Next</button></div>
-        <p class="game-muted">Select an attendance figure to view its original report.</p>
+        <p class="game-muted">Select a team to filter games or an attendance figure to view its original report.</p>
       </section>
       <section class="game-section" aria-labelledby="visitor-title">
         <div class="game-heading"><h2 id="visitor-title">Visiting team drawing power</h2></div>
         <p id="visitor-context" class="game-muted">Full season · at least four eligible visits.</p>
-        <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col">Visiting team</th><th scope="col">Games</th><th scope="col">Extra / game</th></tr></thead><tbody id="visitor-rows"></tbody></table></div>
-        <p class="game-muted">Average attendance above or below the host's other home games. Matchups, venue and scheduling also affect crowds.</p>
+        <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col" data-visitor-th="name"><button type="button" data-visitor-sort="name">Visiting team</button></th><th scope="col" data-visitor-th="count"><button type="button" data-visitor-sort="count">Games</button></th><th scope="col" data-visitor-th="delta"><button type="button" data-visitor-sort="delta">Extra / game</button></th><th scope="col" data-visitor-th="relative"><button type="button" data-visitor-sort="relative">vs. usual</button></th></tr></thead><tbody id="visitor-rows"></tbody></table></div>
+        <div class="game-pagination"><button type="button" id="visitor-prev" class="text-button">Previous</button><span id="visitor-page" aria-live="polite"></span><button type="button" id="visitor-next" class="text-button">Next</button></div><p class="game-muted">Select a visitor to inspect its games. Figures are relative to the hosts’ other home games, not estimates of visiting fans.</p>
       </section>
     </div>
     <p class="game-muted game-footnote">Reported attendance may differ from physical turnout. “Usual crowd” means the host's average at its other reported home games that season (at least four). See <a href="./methodology.html">data and methodology</a>.</p>

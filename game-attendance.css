@@ -52,3 +52,39 @@
 .game-main .game-heading>.field select{font-size:16px}
 .game-main .game-kpis strong{font-size:clamp(16px,2.7vw,30px);overflow-wrap:anywhere}
 @media(max-width:620px){.game-main .game-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.game-main .game-controls>.field:last-child{grid-column:1/-1}.game-main .game-controls>.field{max-width:none;min-width:0}.game-main .game-controls .field select{height:44px}.game-main .game-kpis strong{font-size:clamp(15px,4vw,19px)}.game-main .game-week-value{display:none}.game-main .game-week[aria-pressed=true] .game-week-value{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;background:var(--surface);padding:0 2px;border-radius:2px}.game-main .game-week{position:relative;padding-top:15px}.game-main .game-week-track{height:104px}.game-main .game-heading>.field{flex:1 1 140px}.game-main .game-switch{width:100%;min-width:0}.game-main .game-switch button{flex:1;white-space:normal;min-width:0}}
+
+/* Compact explorer filters and cross-filtering. */
+.game-main .game-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) auto}
+.game-main .game-controls>.field{grid-column:auto}
+.game-filter-actions{display:flex;align-items:end;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.game-more{grid-column:1/-1;min-width:0;border-top:1px solid var(--rule);padding-top:7px}
+.game-more>summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--soft);padding:4px 0}
+.game-extra-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0 3px}
+.game-main .game-extra-fields .field{min-width:0;max-width:none;width:100%}
+.game-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.game-range input{font:inherit;font-size:16px;width:100%;min-width:0;height:39px;background:var(--surface);color:var(--ink);border:1px solid var(--field-border);border-radius:5px;padding:6px}
+.game-chips{grid-column:1/-1;display:flex;gap:5px;flex-wrap:wrap}
+.game-chip{background:var(--surface-hover);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:4px 7px;font-size:11px;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.game-team-link{font:inherit;color:var(--rise);border:0;padding:0;background:none;text-align:left;white-space:normal;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:2px}
+.game-team-link:hover,.game-team-link[aria-pressed=true]{text-decoration-color:currentColor}
+.game-table th button{font:inherit;color:inherit;border:0;background:none;padding:0;text-align:inherit;cursor:pointer;white-space:nowrap}
+.game-table th[aria-sort=ascending] button:after{content:" ↑"}
+.game-table th[aria-sort=descending] button:after{content:" ↓"}
+.game-table td:not(:first-child){white-space:nowrap}
+.game-chart-wide{overflow-x:auto;grid-template-columns:repeat(var(--weeks,13),minmax(49px,1fr))}
+.game-week-label{max-width:100%;white-space:normal;text-align:center;line-height:1.2}
+.game-group-field{flex:0 1 165px}
+.game-main .game-heading>.game-group-field{min-width:140px}
+.game-filter-actions .text-button:disabled{opacity:.45;cursor:default}
+@media(max-width:800px){.game-extra-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){
+.game-main .game-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.game-main .game-controls>.field{grid-column:auto}
+.game-filter-actions{grid-column:1/-1;justify-content:flex-end}
+.game-extra-fields .field select,.game-range input{height:44px}
+.game-extra-fields{gap:8px}
+.game-range{grid-column:1/-1}
+.game-main .game-heading>.game-group-field{flex:0 1 150px}
+.game-chart-wide .game-week-value{display:none}
+.game-table th button{white-space:normal}
+}
