@@ -88,3 +88,39 @@
 .game-chart-wide .game-week-value{display:none}
 .game-table th button{white-space:normal}
 }
+
+/* Team-first controls and a common vertical scale for the interactive bars. */
+.game-main .page-intro{padding:10px 0 4px}
+.game-main #game-status{margin:4px 0 10px;font-size:12px}
+.game-main .game-controls{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}
+.game-filter-actions{grid-column:1/-1;justify-content:flex-end}
+.game-plot{--plot-height:142px;--plot-top:18px;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:start;gap:2px;margin-top:8px}
+.game-axis{position:relative;height:var(--plot-height);margin-top:var(--plot-top);font-size:10px;color:var(--soft);font-variant-numeric:tabular-nums}
+.game-axis-tick{position:absolute;right:3px;transform:translateY(-50%);white-space:nowrap}
+.game-main .game-chart{margin-top:0;gap:0}
+.game-main .game-week{display:grid;grid-template-rows:var(--plot-top) var(--plot-height) minmax(16px,auto);justify-items:center;align-items:center;gap:0;padding:0;position:relative}
+.game-main .game-week-value{grid-row:1;line-height:1}
+.game-main .game-week-track{grid-row:2;height:var(--plot-height);border:0}
+.game-main .game-week-track.relative:after{display:none}
+.game-main .game-week-label{grid-row:3;align-self:start;padding-top:5px}
+.game-gridline{position:absolute;left:0;right:0;border-top:1px solid var(--rule);pointer-events:none}
+.game-gridline.zero{border-color:var(--field-border)}
+.game-reference-line{position:absolute;left:0;right:0;border-top:1.5px dashed var(--soft);z-index:2;pointer-events:none}
+.game-reference-key:before{content:"";display:inline-block;width:18px;border-top:1.5px dashed var(--soft);vertical-align:middle;margin-right:6px}
+.game-reference-key{margin-top:7px}
+.game-columns.game-columns-single{grid-template-columns:minmax(0,1fr)}
+.game-main [hidden]{display:none!important}
+.game-single-visitor{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 0}
+.game-single-visitor strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.game-single-visitor span{display:block}
+.game-main #game-rank{min-width:0}
+@media(max-width:620px){
+.game-main .game-controls{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}
+.game-main .game-controls>.field select{font-size:16px}
+.game-main .game-plot{--plot-height:118px;grid-template-columns:34px minmax(0,1fr)}
+.game-main .game-week[aria-pressed=true] .game-week-value{position:static;transform:none;padding:0;background:none;display:block}
+.game-main .game-week-value{display:none}
+.game-main .game-heading[aria-labelledby],.game-main .game-heading{gap:8px}
+.game-main #ranking-title{flex:1 1 100%}
+.game-main #ranking-title+.field{flex:1 1 100%}
+}
