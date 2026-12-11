@@ -1,8 +1,6 @@
 .game-main{max-width:1180px}
-.game-nav{display:flex;gap:18px;flex-wrap:wrap;padding-top:20px;font-size:12px}
-.game-nav a,.game-footer a{text-decoration:none}
-.game-nav a:hover,.game-footer a:hover{text-decoration:underline}
-.game-nav [aria-current]{font-weight:700;color:var(--ink)}
+.game-footer a{text-decoration:none}
+.game-footer a:hover{text-decoration:underline}
 .game-main .page-intro{padding:18px 0 13px}
 .game-controls{margin-bottom:12px}
 .game-controls .field{flex:1;max-width:220px}
@@ -43,7 +41,14 @@
 .game-footer{display:flex;flex-wrap:wrap;align-items:center;gap:14px;border-top:1px solid var(--rule);padding-top:14px;margin-top:24px;color:var(--soft);font-size:12px}
 .game-footer label{margin-left:auto}
 .game-footer select{background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:4px}
-.page-intro .game-entry{font-size:13px;font-weight:600;text-decoration:none}
-.page-intro .game-entry:hover{text-decoration:underline}
 @media(max-width:800px){.game-columns{grid-template-columns:1fr}.game-section{padding:12px}.game-week-track{height:104px}}
 @media(max-width:480px){.game-main{padding-inline:12px}.game-controls{gap:8px;padding:10px}.game-controls .field{min-width:74px}.game-controls .field:last-child{flex-basis:100%;max-width:none}.game-kpis>div{padding:9px 6px}.game-kpis span{font-size:10px}.game-kpis strong{font-size:19px}.game-chart{gap:1px}.game-week-value{font-size:9px;letter-spacing:-.04em}.game-week{font-size:10px}.game-table{font-size:12px}.game-table th,.game-table td{padding-inline:3px}.game-heading h2{font-size:21px}.game-footer label{margin-left:0}}
+
+/* Override the map-specific grid with independent, equal-width game filters. */
+.game-main .game-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr);align-items:end;gap:10px}
+.game-main .game-controls>.field{min-width:0;max-width:none;width:100%;grid-column:auto}
+.game-main .game-controls .field select{min-width:0;width:100%;max-width:100%;font-size:16px;padding-right:22px}
+.game-main .game-heading>.field{min-width:0;max-width:100%}
+.game-main .game-heading>.field select{font-size:16px}
+.game-main .game-kpis strong{font-size:clamp(16px,2.7vw,30px);overflow-wrap:anywhere}
+@media(max-width:620px){.game-main .game-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.game-main .game-controls>.field:last-child{grid-column:1/-1}.game-main .game-controls>.field{max-width:none;min-width:0}.game-main .game-controls .field select{height:44px}.game-main .game-kpis strong{font-size:clamp(15px,4vw,19px)}.game-main .game-week-value{display:none}.game-main .game-week[aria-pressed=true] .game-week-value{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;background:var(--surface);padding:0 2px;border-radius:2px}.game-main .game-week{position:relative;padding-top:15px}.game-main .game-week-track{height:104px}.game-main .game-heading>.field{flex:1 1 140px}.game-main .game-switch{width:100%;min-width:0}.game-main .game-switch button{flex:1;white-space:normal;min-width:0}}

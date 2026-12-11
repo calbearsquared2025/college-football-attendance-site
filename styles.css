@@ -936,4 +936,12 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 @media(max-width:620px){.editorial-takeaway{font-size:13px;margin:0 0 9px}.page-intro #nationalTakeaway{font-size:13px;min-height:4.2em}}
 .conference-axis-unit{font:10px "DM Sans",Arial,sans-serif;fill:var(--soft)}
 
-.page-intro .game-entry{font-size:13px;font-weight:600;text-decoration:none}.page-intro .game-entry:hover{text-decoration:underline}
+
+/* Shared page navigation: clearly separate the two explorers from the reference page. */
+.site-nav{display:flex;align-items:stretch;gap:0;border-bottom:1px solid var(--rule);margin:0 0 4px;padding-top:8px;font-size:13px;line-height:1.25}
+.site-nav>a,.site-nav>span{display:flex;align-items:center;justify-content:center;padding:11px 15px 10px;border-bottom:2px solid transparent;margin-bottom:-1px;text-decoration:none;color:var(--soft);font-weight:500;white-space:nowrap}
+.site-nav>[aria-current="page"]{color:var(--ink);border-bottom-color:var(--rise);font-weight:700}
+.site-nav>a:hover{color:var(--ink);background:var(--surface-hover)}
+.site-nav>a.game-entry{color:var(--rise);font-weight:600}
+.site-nav>.methodology-back{margin:0 0 -1px}
+@media(max-width:620px){.site-nav{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1.12fr) minmax(0,.85fr);padding-top:4px;font-size:12px}.site-nav>a,.site-nav>span{padding:10px 3px;white-space:normal;text-align:center;min-height:42px}}
