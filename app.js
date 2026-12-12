@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=976cb99e0e70";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=bf7324b1bca3";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -2736,7 +2736,7 @@ async function bootPublic() {
     try{
       const module=await import(discover.dataset.module);
       closeDiscovery=module.mapDiscovery(data,()=>({
-        from:state.baseline,to:state.target,host:state.schoolId?String(state.schoolId):null,
+        from:state.metric==="attendance"?state.target:state.baseline,to:state.target,host:state.schoolId?String(state.schoolId):null,
         conference:state.mapFocus==="conference"?state.conference:null
       }));
       discover.onclick();

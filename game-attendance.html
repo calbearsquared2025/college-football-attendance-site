@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=f86e7b3bffdc">
-  <link rel="stylesheet" href="./game-attendance.css?v=e9e9fcc621ac">
+  <link rel="stylesheet" href="./game-attendance.css?v=30d3e9384909">
   <script src="./theme.js"></script>
   <script type="module" src="./analytics.mjs?v=263dacc908df"></script>
-  <script type="module" src="./game-attendance.mjs?v=bb0e4aaf12e3"></script>
+  <script type="module" src="./game-attendance.mjs?v=053d4a622ab8"></script>
 </head>
 <body>
 <a class="skip-link" href="#game-content">Skip to game attendance</a>
@@ -21,6 +21,18 @@
   <nav class="site-nav" aria-label="Site navigation"><a href="./index.html">Attendance Trends</a><span aria-current="page">Game Attendance</span><a href="./methodology.html">Methodology</a></nav>
   <header class="page-intro"><h1>Game Attendance</h1><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery">Discover a game stat</button></header>
   <section id="discovery" aria-label="Attendance discovery" hidden></section>
+  <details id="rivalry">
+    <summary>Rivalries &amp; head-to-head</summary>
+    <div class="pair-controls">
+      <label class="field"><span>Rivalry</span><select id="preset"></select></label>
+      <label class="field"><span>Team A</span><select id="side-a"></select></label>
+      <label class="field"><span>Team B</span><select id="side-b"></select></label>
+      <label class="field"><span>From</span><select id="since"></select></label>
+      <label class="field"><span>Through</span><select id="until"></select></label>
+    </div>
+    <div id="pair-result" aria-live="polite"></div>
+    <button id="pair-share" class="text-button" type="button">Copy matchup link</button>
+  </details>
   <p id="game-status" class="context-note" role="status">Loading attendance data…</p>
   <div id="game-dashboard" hidden>
     <section class="controls-bar game-controls" aria-label="Game attendance filters">
@@ -58,10 +70,19 @@
       <p id="game-reference-key" class="game-muted game-reference-key" hidden></p>
       <p id="weekly-note" aria-live="polite" class="game-muted"></p>
     </section>
+    <div class="game-analysis">
+      <button class="text-button" id="game-pin" type="button">Pin these games to compare</button>
+      <div id="pinned" aria-live="polite"></div>
+      <details id="recurring" hidden><summary>Recurring matchups</summary>
+        <p class="game-muted">Four or more seasons. Ordered by the size of the average percentage gap, above or below the host’s usual crowd.</p>
+        <div id="matchups"></div>
+      </details>
+    </div>
     <div class="game-columns">
       <section class="game-section" aria-labelledby="ranking-title">
         <div class="game-heading"><h2 id="ranking-title">Game rankings</h2><label class="field"><span>Rank by</span><select id="game-rank"><option value="absolute">Largest crowd</option><option value="lowest">Smallest crowd</option><option value="above">Above usual (%)</option><option value="below">Below usual (%)</option><option value="extra">Above usual (fans)</option><option value="fewer">Below usual (fans)</option><option value="name">Home team A–Z</option><option value="nameDesc">Home team Z–A</option></select></label></div>
         <p id="ranking-context" class="game-muted"></p>
+        <div id="crowd-profile" class="game-muted"></div>
         <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col" data-game-th="name"><button type="button" data-game-sort="name">Matchup</button></th><th scope="col" data-game-th="attendance"><button type="button" data-game-sort="attendance">Attendance</button></th><th scope="col" data-game-th="relative"><button type="button" data-game-sort="relative">vs. usual</button></th></tr></thead><tbody id="game-rows"></tbody></table></div>
         <div class="game-pagination"><button type="button" id="game-prev" class="text-button">Previous</button><span id="game-page" aria-live="polite"></span><button type="button" id="game-next" class="text-button">Next</button></div>
         <p class="game-muted">Select a team to filter games or an attendance figure to see its source.</p>
@@ -69,6 +90,7 @@
       <section id="game-visitors" class="game-section" aria-labelledby="visitor-title">
         <div class="game-heading"><h2 id="visitor-title">Visiting team drawing power</h2></div>
         <p id="visitor-context" class="game-muted">Full season · at least four eligible visits.</p>
+        <div id="visitor-trend"></div>
         <div id="visitor-single" class="game-single-visitor" hidden></div>
         <div id="visitor-comparison">
         <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col" data-visitor-th="name"><button type="button" data-visitor-sort="name">Visiting team</button></th><th scope="col" data-visitor-th="count"><button type="button" data-visitor-sort="count">Games</button></th><th scope="col" data-visitor-th="delta"><button type="button" data-visitor-sort="delta">Extra / game</button></th><th scope="col" data-visitor-th="relative"><button type="button" data-visitor-sort="relative">vs. usual</button></th></tr></thead><tbody id="visitor-rows"></tbody></table></div>

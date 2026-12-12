@@ -153,3 +153,29 @@
 .game-main .game-filter-actions .text-button{font-size:11px;padding:5px}
 .game-main .game-kpis{grid-template-columns:.85fr 1fr 1.22fr}
 }
+.game-analysis{font-size:13px;margin-top:8px;line-height:1.5}
+.game-analysis summary,.game-date summary{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.game-date summary{padding:4px 0}
+.game-date div{max-width:36ch;line-height:1.45;overflow-wrap:anywhere}
+.game-analysis summary{font-weight:600;padding:6px 0}
+.pair-line{display:flex;justify-content:space-between;gap:3px 14px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.pair-line button{text-decoration-color:currentColor}
+#pinned:not(:empty){border-left:2px solid var(--chart-axis);padding-left:10px;margin:6px 0;overflow-wrap:anywhere}
+#crowd-profile:not(:empty){line-height:1.5;color:var(--ink)}
+#rivalry{font-size:14px;margin:0 0 10px;border-block:1px solid var(--rule);padding:6px 0}
+#rivalry summary{cursor:pointer;font-weight:600;padding:6px 0}
+#rivalry[open]{max-width:820px}
+.pair-controls{display:grid;gap:8px;grid-template-columns:2fr 2fr 2fr 1fr 1fr;margin:10px 0}
+.pair-controls select,.pair-controls label{width:100%;min-width:0}
+#pair-result h2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 4px}
+#pair-result img{object-fit:contain}
+#pair-result a{color:inherit;text-decoration:underline}
+#pair-result .game-table{margin:8px 0}
+#pair-result td{white-space:normal;overflow-wrap:anywhere}
+#pair-result tr:last-child td{border-bottom:1px solid var(--rule)}
+.pair-story{font:17px/1.4 "Source Serif 4",Georgia,serif;margin:10px 0}
+@media(max-width:720px){.pair-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.pair-controls label:first-child{grid-column:1/-1}#pair-result td{font-size:12px;padding:5px 3px}#pair-result th{white-space:normal;padding:4px 2px}}
+.pair-lift{display:block;position:relative;padding-bottom:5px;white-space:nowrap}
+.pair-lift:after{content:"";position:absolute;bottom:0;left:50%;height:5px;border-left:1px solid var(--soft)}
+.pair-lift i{position:absolute;bottom:1px;height:3px;background:currentColor}
+@media(max-width:720px){#preset{font-size:14px}}

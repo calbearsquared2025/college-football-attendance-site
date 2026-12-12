@@ -1,4 +1,4 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList} from "./editorial.mjs?v=976cb99e0e70";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList} from "./editorial.mjs?v=bf7324b1bca3";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2008];
@@ -128,7 +128,7 @@ async function boot(){
     const end=years.includes(+params.get("to"))&&+params.get("to")>=start?+params.get("to"):start;
     const span=start===end?String(start):start===2008?(end===2012?"2008, 2012":"2008, 2012–"+end):start+"–"+end;
     const selected=years.filter(y=>y>=start&&y<=end);
-    if(start!==CURRENT&&!archive){
+    if((start!==CURRENT||params.has("compare")&&+new URLSearchParams(params.get("compare")).get("from")<CURRENT)&&!archive){
       status.textContent="Loading historical games…";
       await loadArchive();
     }
@@ -141,6 +141,7 @@ async function boot(){
       input.replaceChildren(...years.map(y=>new Option(y,y)));
       input.value=String(value);
       input.onchange=()=>{
+        closeFact();
         const q=new URLSearchParams(location.search),y=Number(input.value);
         const a=id==="game-start"?y:Math.min(start,y);
         const b=id==="game-start"?(start===end?y:Math.max(y,end)):Math.max(start,y);
@@ -190,6 +191,8 @@ async function boot(){
     const rangeLabel=()=>state.min!==""&&state.max!==""?fmt.format(+state.min)+"–"+fmt.format(+state.max):state.min!==""?fmt.format(+state.min)+"+":state.max!==""?"Up to "+fmt.format(+state.max):"";
     function syncURL(){
       const url=new URL(location.href);
+      url.searchParams.delete("compare");
+      if(pin)url.searchParams.set("compare",pin);
       url.searchParams.delete("from");url.searchParams.delete("to");
       if(start!==CURRENT)url.searchParams.set("from",start);
       if(end!==start)url.searchParams.set("to",end);
@@ -308,7 +311,7 @@ async function boot(){
       body.replaceChildren(...ranked.slice(page*size,(page+1)*size).map(g=>{
         const row=element("tr"),match=element("td"),att=element("td"),rel=element("td",absoluteDelta?signed(g.delta,0):pct(g.relative),color(g.relative)),line=element("span",null,"game-matchup");
         line.append(teamButton(g.school,"host",g.schoolId),document.createTextNode(" vs. "),teamButton(g.opponent,"visitor",g.opponent));
-        match.append(line,element("span",dateLabel(g.date),"game-date"));att.append(sourceLink(g));row.append(match,att,rel);return row;
+        match.append(line,crowdHistory(summary,g));att.append(sourceLink(g));row.append(match,att,rel);return row;
       }));
       if(!ranked.length)emptyRow(body,data.length?"No host baseline for these games. Rank by crowd size.":state.host==="2229"&&start===2021&&end===2021?"FIU did not report usable home attendance in 2021.":"No reported games match. Try a different season or clear filters.",3);
       const relHeader=document.querySelector('[data-game-sort="relative"]');relHeader.textContent=absoluteDelta?"Δ fans":"vs. usual";
@@ -317,6 +320,7 @@ async function boot(){
     function visitors(){
       const section=$("game-visitors"),single=$("visitor-single"),comparison=$("visitor-comparison");
       // A single host is already fully represented by the game rankings.
+      $("visitor-trend").replaceChildren();
       const singleHost=state.host!=="all";
       section.hidden=singleHost;
       section.parentElement.classList.toggle("game-columns-single",singleHost);
@@ -328,6 +332,22 @@ async function boot(){
         if(!eligible.length)return;
         $("visitor-title").textContent=state.visitor+" — Away crowds";
         $("visitor-context").textContent=describe()+" · "+eligible.length+" eligible "+(eligible.length===1?"game":"games");
+        const v=premiums(eligible)[0];
+        const limited=eligible.filter(g=>[2,3].includes(profileOf(g)[0])).length;
+        if(limited)$("visitor-context").textContent+=" · "+limited+" visits to likely constrained or sold-out host seasons";
+        $("visitor-context").textContent+=" · "+v.hosts+(v.hosts===1?" host":" hosts")+" · "+v.above+" above usual";
+        if(selected.length>1){
+          const trend=element("button","Chart annual drawing power","text-button");
+          trend.onclick=()=>{
+            group.value="season";metric="relative";
+            if(state.season!=="all")setFilters({season:"all"});
+            else{syncControls();chart()}
+            track("game_analysis",{view:"visitor_trend"});
+            $("game-group").focus();
+            $("weekly-title").scrollIntoView({block:"center"});
+          };
+          $("visitor-trend").append(trend);
+        }
         single.hidden=false;comparison.hidden=true;
         const delta=mean(eligible.map(g=>g.delta)),relative=mean(eligible.map(g=>g.relative));
         single.replaceChildren(...[[signed(delta,0),"Spectators / game",delta],[pct(relative),"vs. hosts’ usual crowds",relative]].map(([value,label,n])=>{const cell=element("div");cell.append(element("strong",value,color(n)),element("span",label,"game-muted"));return cell}));
@@ -345,7 +365,87 @@ async function boot(){
       if(!data.length)emptyRow(body,"No visiting teams have four eligible games with these filters.",4);
       sortIndicators();
     }
-    function render(){syncControls();chart();ranking();visitors()}
+    // The pin is a serialized filter set. Recompute both sides from this release.
+    let pin=params.get("compare");
+    function pinView(){
+      const root=$("pinned"),button=$("game-pin"),current=filterGames(games,state);
+      root.replaceChildren();
+      button.disabled=!pin&&!current.length;
+      button.textContent=pin?"Remove comparison":"Pin these games to compare";
+      button.onclick=()=>{
+        const q=new URLSearchParams({from:start,to:end});
+        for(const k of activeKeys())q.set(k,state[k]);
+        if(sample)q.set("sample","1");
+        pin=pin?null:q.toString();
+        track("game_comparison",{action:pin?"pin":"remove"});
+        syncURL();pinView();
+      };
+      if(!pin)return;
+      const q=new URLSearchParams(pin),a=+q.get("from"),b=+q.get("to");
+      const seasons=years.filter(y=>y>=a&&y<=b);
+      if(!seasons.includes(a)||!seasons.includes(b)){root.textContent="Comparison season unavailable.";return}
+      const pool=seasons.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y]));
+      const f=Object.fromEntries(FILTER_KEYS.filter(k=>q.has(k)).map(k=>[k,q.get(k)]));
+      const pinned=filterGames(pool,f).filter(g=>!q.has("sample")||g.relative!=null);
+      if(!pinned.length){root.textContent="The pinned games are unavailable.";return}
+      const labelsA=Object.entries(f).map(([k,v])=>k==="host"?"Host: "+pinned[0].school:k==="min"?"Minimum "+v:k==="max"?"Maximum "+v:filterLabel(k,v));
+      if(q.has("sample"))labelsA.push("Comparable games only");
+      function line(title,rows){
+        const s=summarize(rows);
+        return element("div",title+" · "+fmt.format(rows.length)+" games"+(rows.length?" · Avg. "+fmt.format(s.average):"")+
+          (s.comparable>=4?" · "+pct(s.relative)+" vs. usual ("+s.comparable+")":""));
+      }
+      root.append(line(["Pinned",yearList(pinned),...labelsA].join(" · "),pinned),
+        line("Current filters",current),element("div","Change filters or seasons to compare. Samples may overlap. Each game counts equally.","game-muted"));
+    }
+    function analyze(){
+      const data=filterGames(games,state),profile=$("crowd-profile"),list=$("matchups");
+      profile.replaceChildren();list.replaceChildren();
+      if(state.host!=="all"&&data.length>=5){
+        const p=crowdProfile(data);
+        const repeats=Math.max(...[...new Set(data.map(g=>g.attendance))].map(v=>data.filter(g=>g.attendance===v).length));
+        profile.textContent=`Median ${fmt.format(p.median)} · Average without the top two ${fmt.format(p.trim)}`+
+          (p.cv==null?"":` · Top two share ${p.share.toFixed(1)}% · Standard deviation ${p.cv.toFixed(1)}% of mean`)+
+          (repeats>=3?` · One figure reported ${repeats} times`:"");
+      }
+      if(state.host!=="all"&&data.length&&yearList(data)===String(data[0].season)){
+        profile.append(element("span"," · Full host season · "),contextLink(data[0],false));
+      }
+      const pairs=premiums(data,true).filter(x=>x.years>=4);
+      const detail=$("recurring");
+      detail.hidden=!pairs.length;
+      if(!pairs.length)return;
+      const sorted=pairs.sort((a,b)=>Math.abs(b.relative)-Math.abs(a.relative)||b.n-a.n);
+      const one=state.host!=="all"&&state.visitor!=="all";
+      detail.open=one||detail.open;
+      detail.querySelector("summary").textContent=one?"Matchup vs. usual crowds":"Recurring matchups ("+pairs.length+")";
+      let shown=0;
+      function more(){
+        list.querySelector(".show-pairs")?.remove();
+        for(const x of sorted.slice(shown,shown+8)){
+          const g=x.first,row=element("div",null,"pair-line");
+          const text=g.opponent+" at "+g.school;
+          const select=element(one?"span":"button",text,"game-team-link");
+          if(!one)select.onclick=()=>{
+            track("game_analysis",{view:"matchup"});
+            group.value="season";metric="relative";
+            setFilters({host:g.schoolId,visitor:g.opponent});
+            $("weekly-title").scrollIntoView({block:"center"});
+            $("recurring").querySelector("summary").focus({preventScroll:true});
+          };
+          row.append(select,element("span",pct(x.relative)+" · "+signed(x.delta,0)+" per game · "+x.above+" of "+x.n+" above usual"));
+          list.append(row);
+        }
+        shown+=8;
+        if(shown<sorted.length){
+          const next=element("button","More matchups","text-button show-pairs");
+          next.onclick=more;list.append(next);
+        }
+      }
+      more();
+    }
+    $("recurring").ontoggle=()=>{if($("recurring").open)track("game_analysis",{view:"recurring"})};
+    function render(){syncControls();chart();ranking();visitors();analyze();pinView()}
     for(const key of Object.keys(values).filter(k=>ids[k]))$(ids[key]).addEventListener("change",e=>setFilters({[key]:e.target.value}));
     for(const key of ["min","max"])$(ids[key]).addEventListener("change",()=>{
       const a=$("game-min").value,b=$("game-max").value;
@@ -373,6 +473,7 @@ async function boot(){
   }catch(error){status.textContent="Game attendance is temporarily unavailable. Please reload or return to the Attendance Explorer.";dash.hidden=true;console.error(error)}
 }
   await show(new URLSearchParams(location.search));
+  if(CONTEXT)mountRivalry(summary);
 }
 if(typeof document!=="undefined"&&document.getElementById("game-dashboard"))boot().catch(()=>{document.getElementById("game-status").textContent="Could not load attendance. Please reload."});
 
@@ -427,7 +528,15 @@ function mountDiscovery(summary,scope,params){
       if(years.some(y=>y!==CURRENT))await loadArchive();
       if(ticket!==sequence)return;
       const games=years.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y]));
+      for(const g of games)g.capacityClass=profileOf(g)[0];
       const pool=discoveries(games,filters,CURRENT,summary.freshness?.data_through?.slice(0,10));
+      if(CONTEXT&&!filters.conference&&to<CURRENT){
+        for(const [name,a,b] of CONTEXT.presets){
+          if(filters.host&&![a,b].includes(filters.host)||filters.visitor&&![a,b].includes(CONTEXT.aliases[filters.visitor]))continue;
+          const story=pairStory(twoWay(games,a,b),name,a,b);
+          if(story)pool.push({category:"rivalry",subject:a,filters:{visitor:CONTEXT.names[b]},pair:a+"-"+b,group:"season",text:story,score:12});
+        }
+      }
       const shared=restore&&pool.find(x=>x.category===params.get("fact"));
       if(!pool.length||restore&&!shared){
         body.textContent=restore?"This finding no longer qualifies. The games below reflect the latest data.":"No strong pattern for these teams and seasons. Try a wider selection.";
@@ -439,7 +548,7 @@ function mountDiscovery(summary,scope,params){
         const changed=restore&&params.get("rev")!==revision(item.text);
         body.textContent=(changed?"Updated since sharing. ":"")+item.text;
         const url=new URL("./game-attendance.html",location.href);
-        url.search=discoveryQuery(item,from,to);
+        url.search=item.pair?new URLSearchParams({pair:item.pair,since:from,until:to,story:revision(item.text)}):discoveryQuery(item,from,to);
         previous.push(item);
         if(previous.length>pool.length)previous.shift();
         track("discovery_impression",metrics);
@@ -459,7 +568,7 @@ function mountDiscovery(summary,scope,params){
           actions.firstChild.focus({preventScroll:true});
         }));
         actions.append(explore,share);
-        if(!historyMode&&pool.length<3)actions.append(action("All completed seasons",()=>open(true)));
+        if(!historyMode&&years.length<YEARS.length-1)actions.append(action("All completed seasons",()=>open(true)));
         if(restore){
           track("discovery_filters",{...metrics,scope:filters.host&&filters.visitor?"matchup":Object.keys(filters).join("_")||"national"});
           explore.href="#weekly-title";
@@ -480,4 +589,196 @@ function mountDiscovery(summary,scope,params){
     open(false,true);
   }
   return close;
+}
+
+export function crowdRanks(rows,g){
+  const host=rows.filter(x=>x.schoolId===g.schoolId),meetings=host.filter(x=>x.opponent===g.opponent);
+  const rank=a=>1+a.filter(x=>x.attendance>g.attendance).length;
+  return {host:rank(host),n:host.length,pair:rank(meetings),meetings:meetings.length,span:yearList(host)};
+}
+function crowdHistory(summary,g){
+  const detail=element("details",null,"game-date"),body=element("div");
+  detail.append(element("summary",dateLabel(g.date)+" · History"),body);
+  detail.ontoggle=async()=>{
+    if(!detail.open||body.textContent)return;
+    track("game_analysis",{view:"crowd_rank"});
+    body.textContent="Loading…";
+    try{
+      await loadArchive();
+      const all=[...prepareGames(summary),...YEARS.flatMap(y=>prepareHistory(y,archive[y]))];
+      const r=crowdRanks(all,g);
+      body.textContent=`${r.span} · No. ${r.host} of ${r.n} reported home crowds, No. ${r.pair} of ${r.meetings} against ${g.opponent}. Ties share rank.`;
+    }catch{body.textContent="History unavailable."}
+  };
+  return detail;
+}
+
+// Only the public build injects approved display fields.
+const CONTEXT={"names":{"103":"Boston College","12":"Arizona","120":"Maryland","127":"Michigan State","130":"Michigan","135":"Minnesota","142":"Missouri","145":"Ole Miss","150":"Duke","151":"East Carolina","152":"NC State","153":"North Carolina","154":"Wake Forest","158":"Nebraska","164":"Rutgers","166":"New Mexico State","167":"New Mexico","183":"Syracuse","189":"Bowling Green","193":"Miami (OH)","194":"Ohio State","195":"Ohio","197":"Oklahoma State","2":"Auburn","2005":"Air Force","2006":"Akron","201":"Oklahoma","202":"Tulsa","2032":"Arkansas State","204":"Oregon State","2050":"Ball State","2084":"Buffalo","21":"San Diego State","2116":"UCF","2117":"Central Michigan","213":"Penn State","2132":"Cincinnati","218":"Temple","2199":"Eastern Michigan","221":"Pittsburgh","2226":"Florida Atlantic","2229":"Florida International","228":"Clemson","2294":"Iowa","23":"San Jos\u00e9 State","2305":"Kansas","2306":"Kansas State","2309":"Kent State","2348":"Louisiana Tech","235":"Memphis","238":"Vanderbilt","239":"Baylor","2390":"Miami","2393":"Middle Tennessee","24":"Stanford","242":"Rice","2426":"Navy","2433":"UL Monroe","2439":"UNLV","2440":"Nevada","245":"Texas A&M","2459":"Northern Illinois","248":"Houston","2483":"Oregon","249":"North Texas","25":"California","2509":"Purdue","251":"Texas","252":"BYU","254":"Utah","2567":"SMU","2572":"Southern Miss","2579":"South Carolina","258":"Virginia","259":"Virginia Tech","26":"UCLA","2628":"TCU","2633":"Tennessee","2638":"UTEP","264":"Washington","2641":"Texas Tech","2649":"Toledo","265":"Washington State","2653":"Troy","2655":"Tulane","2711":"Western Michigan","275":"Wisconsin","2751":"Wyoming","276":"Marshall","277":"West Virginia","278":"Fresno State","30":"USC","309":"Louisiana","328":"Utah State","333":"Alabama","344":"Mississippi State","349":"Army","356":"Illinois","36":"Colorado State","38":"Colorado","41":"UConn","5":"UAB","52":"Florida State","57":"Florida","58":"South Florida","59":"Georgia Tech","61":"Georgia","62":"Hawai'i","66":"Iowa State","68":"Boise State","70":"Idaho","77":"Northwestern","8":"Arkansas","84":"Indiana","87":"Notre Dame","9":"Arizona State","96":"Kentucky","97":"Louisville","98":"Western Kentucky","99":"LSU","113":"Massachusetts","2636":"UTSA","326":"Texas State","6":"South Alabama","2247":"Georgia State","2026":"App State","290":"Georgia Southern","295":"Old Dominion","2429":"Charlotte","324":"Coastal Carolina","2335":"Liberty","256":"James Madison","2534":"Sam Houston","55":"Jacksonville State","338":"Kennesaw State","2623":"Missouri State","48":"Delaware","16":"Sacramento State","2449":"North Dakota State"},"aliases":{"Georgia Tech":"59","UCF":"2116","Virginia Tech":"259","Clemson":"228","Notre Dame":"87","Maryland":"120","Idaho":"70","Toledo":"2649","Washington":"264","California":"25","USC":"30","Oregon State":"204","Arizona State":"9","Delaware":"48","Eastern Michigan":"2199","Wake Forest":"154","NC State":"152","North Carolina":"153","Florida State":"52","Florida Atlantic":"2226","Iowa":"2294","Ohio State":"194","Wisconsin":"275","Purdue":"2509","Utah":"254","Miami (OH)":"193","Illinois":"356","Michigan State":"127","Northwestern":"77","Northern Illinois":"2459","Indiana":"84","Michigan":"130","Nevada":"2440","Buffalo":"2084","Oklahoma State":"197","Colorado":"38","Kansas State":"2306","Memphis":"235","Vanderbilt":"238","South Carolina":"2579","Auburn":"2","UL Monroe":"2433","Mississippi State":"344","James Madison":"256","Navy":"2426","Virginia":"258","Miami":"2390","West Virginia":"277","Houston":"248","Marshall":"276","UTEP":"2638","East Carolina":"151","South Florida":"58","Boston College":"103","UConn":"41","Ole Miss":"145","Duke":"150","Western Michigan":"2711","San Jos\u00e9 State":"23","New Mexico State":"166","Missouri":"142","Baylor":"239","Kansas":"2305","Fresno State":"278","Syracuse":"183","Army":"349","Louisville":"97","New Mexico":"167","Boise State":"68","Hawai'i":"62","Louisiana Tech":"2348","TCU":"2628","Texas A&M":"245","Arizona":"12","Wyoming":"2751","San Diego State":"21","Akron":"2006","Penn State":"213","Pittsburgh":"221","Minnesota":"135","Kent State":"2309","Temple":"218","Ball State":"2050","Ohio":"195","Troy":"2653","Central Michigan":"2117","Bowling Green":"189","Missouri State":"2623","Iowa State":"66","Oklahoma":"201","Southern Miss":"2572","LSU":"99","Tennessee":"2633","Arkansas":"8","Georgia":"61","Colorado State":"36","BYU":"252","Cincinnati":"2132","Nebraska":"158","Texas Tech":"2641","Rice":"242","Tulane":"2655","Middle Tennessee":"2393","Washington State":"265","Oregon":"2483","Air Force":"2005","UNLV":"2439","SMU":"2567","UAB":"5","Coastal Carolina":"324","Rutgers":"164","North Texas":"249","Louisiana":"309","Florida International":"2229","Arkansas State":"2032","Western Kentucky":"98","Utah State":"328","Sam Houston":"2534","Texas":"251","Florida":"57","Tulsa":"202","UCLA":"26","Stanford":"24","Texas State":"326","Alabama":"333","Kentucky":"96","Massachusetts":"113","North Dakota State":"2449","Sacramento State":"16","Jacksonville State":"55","Georgia Southern":"290","App State":"2026","South Alabama":"6","Liberty":"2335","UTSA":"2636","Georgia State":"2247","Old Dominion":"295","Charlotte":"2429","Kennesaw State":"338"},"exceptions":{},"profiles":{"130/2008":[2,106201,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"152/2008":[1],"158/2008":[1],"164/2008":[1],"194/2008":[1],"2/2008":[1],"201/2008":[1],"204/2008":[1],"213/2008":[1],"2294/2008":[1],"2305/2008":[1],"238/2008":[1],"2483/2008":[1],"251/2008":[1],"252/2008":[1],"254/2008":[1],"2579/2008":[1],"259/2008":[1],"275/2008":[1],"333/2008":[2,92138,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"356/2008":[1],"41/2008":[1],"57/2008":[1],"61/2008":[1],"62/2008":[1],"68/2008":[1],"87/2008":[1],"96/2008":[1],"99/2008":[1],"130/2012":[2,109901,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"152/2012":[1],"158/2012":[1],"194/2012":[1],"197/2012":[1],"201/2012":[1],"2294/2012":[1],"2306/2012":[1],"245/2012":[1],"2483/2012":[1],"251/2012":[1],"254/2012":[1],"259/2012":[2,65632,"https://hokiesports.com/lane-stadium-records"],"275/2012":[1],"333/2012":[2,101821,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"344/2012":[1],"61/2012":[1],"66/2012":[1],"87/2012":[1],"99/2012":[1],"127/2013":[1],"130/2013":[2,109901,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"158/2013":[1],"194/2013":[1],"197/2013":[1],"2/2013":[1],"201/2013":[1],"228/2013":[1],"2294/2013":[1],"2306/2013":[1],"24/2013":[1],"245/2013":[1],"2483/2013":[1],"251/2013":[1],"254/2013":[1],"2579/2013":[1],"259/2013":[1,65632,"https://hokiesports.com/lane-stadium-records"],"275/2013":[1],"333/2013":[2,101821,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"344/2013":[1],"61/2013":[1],"66/2013":[1],"70/2013":[1],"87/2013":[1],"99/2013":[1],"127/2014":[1],"130/2014":[0,109901,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"145/2014":[1],"158/2014":[1],"194/2014":[1],"2/2014":[1],"201/2014":[1],"228/2014":[1],"2294/2014":[1],"2306/2014":[1],"239/2014":[1],"245/2014":[1],"2483/2014":[1],"251/2014":[1],"254/2014":[1],"2579/2014":[1],"259/2014":[0,65632,"https://hokiesports.com/lane-stadium-records"],"264/2014":[1],"275/2014":[1],"295/2014":[1],"333/2014":[2,101821,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"344/2014":[1],"52/2014":[1],"61/2014":[1],"87/2014":[1],"99/2014":[1],"127/2015":[1],"130/2015":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"145/2015":[1],"152/2015":[1],"158/2015":[1],"194/2015":[1],"197/2015":[1],"2/2015":[1],"201/2015":[1],"228/2015":[1],"2306/2015":[1],"245/2015":[1],"2483/2015":[1],"254/2015":[1],"259/2015":[0,65632,"https://hokiesports.com/lane-stadium-records"],"2633/2015":[1],"295/2015":[1],"333/2015":[2,101821,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"344/2015":[1],"57/2015":[1],"61/2015":[1],"87/2015":[1],"127/2016":[1],"130/2016":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"145/2016":[0,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2016":[1],"158/2016":[1],"194/2016":[1],"2/2016":[1],"201/2016":[1],"228/2016":[1],"2294/2016":[1],"2306/2016":[1],"245/2016":[1],"251/2016":[1],"254/2016":[1],"259/2016":[1,65632,"https://hokiesports.com/lane-stadium-records"],"2633/2016":[1],"275/2016":[1],"295/2016":[1],"333/2016":[2,101821,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"344/2016":[1],"52/2016":[1],"57/2016":[1],"61/2016":[1],"87/2016":[1],"97/2016":[1],"99/2016":[1],"127/2017":[1],"130/2017":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"145/2017":[0,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2017":[1],"158/2017":[1],"194/2017":[1],"197/2017":[1],"2/2017":[1],"201/2017":[1],"213/2017":[1],"228/2017":[1],"2306/2017":[1],"245/2017":[1],"254/2017":[1],"259/2017":[0,65632,"https://hokiesports.com/lane-stadium-records"],"264/2017":[1],"275/2017":[1],"290/2017":[4],"295/2017":[1],"333/2017":[2,101821,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"57/2017":[1],"61/2017":[1],"87/2017":[1],"99/2017":[1],"130/2018":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"145/2018":[0,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2018":[1],"158/2018":[1],"2/2018":[1],"201/2018":[1],"228/2018":[1],"2294/2018":[1],"2306/2018":[1],"254/2018":[1],"259/2018":[0,65632,"https://hokiesports.com/lane-stadium-records"],"264/2018":[1],"30/2018":[0,78467,"https://usctrojans.com/facilities/united-airlines-field-at-los-angeles-memorial-coliseum/2"],"333/2018":[2,101821,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"61/2018":[1],"87/2018":[1],"99/2018":[1],"130/2019":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"145/2019":[0,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2019":[1],"153/2019":[1],"158/2019":[1],"194/2019":[1],"197/2019":[1],"2/2019":[1],"201/2019":[1],"228/2019":[1],"2390/2019":[1],"251/2019":[1],"254/2019":[1],"259/2019":[0,65632,"https://hokiesports.com/lane-stadium-records"],"264/2019":[1],"30/2019":[0,77500,"https://usctrojans.com/facilities/united-airlines-field-at-los-angeles-memorial-coliseum/2"],"333/2019":[2,101821,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"61/2019":[1],"66/2019":[1],"87/2019":[1],"99/2019":[1],"103/2020":[4],"12/2020":[4],"120/2020":[4],"127/2020":[4],"130/2020":[4,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"135/2020":[4],"142/2020":[4],"145/2020":[4,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"150/2020":[4],"151/2020":[4],"152/2020":[4],"153/2020":[4],"154/2020":[4],"158/2020":[4],"164/2020":[4],"167/2020":[4],"183/2020":[4],"189/2020":[4],"193/2020":[4],"194/2020":[4],"195/2020":[4],"197/2020":[4],"2/2020":[4],"2005/2020":[4],"2006/2020":[4],"201/2020":[4],"202/2020":[4],"2026/2020":[4],"2032/2020":[4],"204/2020":[4],"2050/2020":[4],"2084/2020":[4],"21/2020":[4],"2116/2020":[4],"2117/2020":[4],"213/2020":[4],"2132/2020":[4],"218/2020":[4],"2199/2020":[4],"221/2020":[4],"2226/2020":[4],"2229/2020":[4],"2247/2020":[4],"228/2020":[4],"2294/2020":[4],"23/2020":[4],"2305/2020":[4],"2306/2020":[4],"2309/2020":[4],"2335/2020":[4],"2348/2020":[4],"235/2020":[4],"238/2020":[4],"239/2020":[4],"2390/2020":[4],"2393/2020":[4],"24/2020":[4],"242/2020":[4],"2426/2020":[4],"2429/2020":[4],"2433/2020":[4],"2439/2020":[4],"2440/2020":[4],"245/2020":[4],"2459/2020":[4],"248/2020":[4],"2483/2020":[4],"249/2020":[4],"25/2020":[4],"2509/2020":[4],"251/2020":[4],"252/2020":[4],"254/2020":[4],"2567/2020":[4],"2579/2020":[4],"258/2020":[4],"259/2020":[4,65632,"https://hokiesports.com/lane-stadium-records"],"26/2020":[4],"2628/2020":[4],"2633/2020":[4],"2636/2020":[4],"2638/2020":[4],"264/2020":[4],"2641/2020":[4],"2649/2020":[4],"265/2020":[4],"2653/2020":[4],"2655/2020":[4],"2711/2020":[4],"275/2020":[4],"2751/2020":[4],"276/2020":[4],"277/2020":[4],"278/2020":[4],"290/2020":[4],"309/2020":[4],"324/2020":[4],"326/2020":[4],"328/2020":[4],"333/2020":[4,100077,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"344/2020":[4],"349/2020":[4],"356/2020":[4],"36/2020":[4],"38/2020":[4],"5/2020":[4],"52/2020":[4],"57/2020":[4],"58/2020":[4],"59/2020":[4],"6/2020":[4],"61/2020":[4],"62/2020":[4],"66/2020":[4],"68/2020":[4],"77/2020":[4],"8/2020":[4],"84/2020":[4],"87/2020":[4],"9/2020":[4],"96/2020":[4],"97/2020":[4],"98/2020":[4],"99/2020":[4],"130/2021":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"142/2021":[1],"145/2021":[0,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"158/2021":[1],"2/2021":[1],"213/2021":[1],"228/2021":[1],"254/2021":[1],"259/2021":[0,65632,"https://hokiesports.com/lane-stadium-records"],"30/2021":[0,77500,"https://usctrojans.com/facilities/united-airlines-field-at-los-angeles-memorial-coliseum/2"],"333/2021":[1,100077,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"61/2021":[1],"62/2021":[4],"66/2021":[1],"99/2021":[1],"130/2022":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"145/2022":[0,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2022":[1],"158/2022":[1],"194/2022":[1],"197/2022":[1],"2/2022":[1],"201/2022":[1],"204/2022":[1],"213/2022":[1],"2132/2022":[1],"228/2022":[1],"2294/2022":[1],"2306/2022":[1],"2426/2022":[1],"254/2022":[1],"259/2022":[1,65632,"https://hokiesports.com/lane-stadium-records"],"275/2022":[1],"30/2022":[0,77500,"https://usctrojans.com/facilities/united-airlines-field-at-los-angeles-memorial-coliseum/2"],"333/2022":[2,100077,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"61/2022":[1],"62/2022":[1],"8/2022":[1],"87/2022":[1],"96/2022":[1],"99/2022":[1],"130/2023":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"145/2023":[0,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2023":[1],"153/2023":[1],"158/2023":[1],"194/2023":[1],"197/2023":[1],"2/2023":[1],"201/2023":[1],"204/2023":[1],"2116/2023":[1],"213/2023":[1],"2132/2023":[1],"228/2023":[1],"2294/2023":[1],"2306/2023":[1],"251/2023":[1],"252/2023":[1],"254/2023":[1],"2579/2023":[1],"259/2023":[0,65632,"https://hokiesports.com/lane-stadium-records"],"2633/2023":[1],"275/2023":[1],"278/2023":[1],"30/2023":[0,77500,"https://usctrojans.com/facilities/united-airlines-field-at-los-angeles-memorial-coliseum/2"],"333/2023":[2,100077,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"38/2023":[1],"52/2023":[1],"57/2023":[1],"61/2023":[1],"66/2023":[1],"87/2023":[1],"96/2023":[1],"99/2023":[1],"130/2024":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"142/2024":[1],"145/2024":[2,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2024":[1],"158/2024":[1],"194/2024":[1],"197/2024":[1],"2/2024":[1],"201/2024":[1],"2026/2024":[1],"213/2024":[1],"228/2024":[1],"2294/2024":[1],"2306/2024":[1],"2483/2024":[1],"2509/2024":[1],"251/2024":[1],"252/2024":[1],"254/2024":[1],"2579/2024":[1],"259/2024":[2,65632,"https://hokiesports.com/lane-stadium-records"],"2633/2024":[1],"275/2024":[1],"278/2024":[1],"30/2024":[0,77500,"https://usctrojans.com/facilities/united-airlines-field-at-los-angeles-memorial-coliseum/2"],"333/2024":[2,100077,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"344/2024":[1],"57/2024":[1],"61/2024":[1],"68/2024":[1],"87/2024":[1],"99/2024":[1],"130/2025":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"142/2025":[1],"145/2025":[2,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2025":[1],"153/2025":[1],"158/2025":[1],"194/2025":[1],"2/2025":[1],"201/2025":[1],"2116/2025":[1],"213/2025":[1],"228/2025":[1],"2294/2025":[1],"2306/2025":[1],"238/2025":[1],"245/2025":[1],"2483/2025":[1],"251/2025":[1],"252/2025":[1],"254/2025":[1],"2579/2025":[1],"259/2025":[0,65632,"https://hokiesports.com/lane-stadium-records"],"2633/2025":[1],"2641/2025":[1],"30/2025":[0,77500,"https://usctrojans.com/facilities/united-airlines-field-at-los-angeles-memorial-coliseum/2"],"333/2025":[2,100077,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"52/2025":[1],"57/2025":[1],"61/2025":[1],"66/2025":[1],"87/2025":[1],"9/2025":[1],"97/2025":[1],"99/2025":[1],"12/2026":[0,50800,"https://arizonawildcats.com/sports/2026/7/14/Casino-Del-Sol-Stadium"],"130/2026":[2,107601,"https://mgoblue.com/sports/2017/6/16/facilities-michigan-stadium-html?id=157"],"142/2026":[2,63609,"https://mutigers.com/news/2026/09/03/no-25-football-cruises-past-arkansas-pine-bluff-54-14"],"145/2026":[2,64038,"https://olemisssports.com/facilities/vaught-hemingway-stadium-hollingsworth-field/3"],"152/2026":[1],"158/2026":[3],"164/2026":[0,52454,"https://scarletknights.com/sports/2017/6/11/facilities-football-html"],"194/2026":[1],"197/2026":[1],"2/2026":[3,88043,"https://auburntigers.com/jordan-hare-stadium"],"201/2026":[2,80126,"https://soonersports.com/facilities/gaylord-family-oklahoma-memorial-stadium/21"],"204/2026":[0,35548,"https://osubeavers.com/news/2026/11/2/football-beavers-return-home-for-first-ever-meeting-with-texas-state"],"21/2026":[0,35000,"https://goaztecs.com/snapdragon-stadium"],"228/2026":[1,81500,"https://old.clemsontigers.com/2026springguide/"],"2294/2026":[3,69250,"https://hawkeyesports.com/news/2026/09/7/notes-iowa-corn-cy-hawk-series-vs-iowa-state090726"],"2305/2026":[1],"2306/2026":[1],"235/2026":[0,45632,"https://gotigersgo.com/news/2026/9/2/football-tigers-set-to-host-arkansas-state-in-home-opener-at-newly-renovated-simmons-bank-liberty-stadium"],"238/2026":[3],"2390/2026":[1],"24/2026":[0,50424,"https://gostanford.com/facilities/stanford-stadium"],"2439/2026":[0,65000,"https://unlvrebels.com/sports/2025/4/28/facilities-unlv-FB-Allegiant-Stadium-html"],"245/2026":[2,102733,"https://12thman.com/news/2026/09/7/football-game-notes-arizona-state"],"2483/2026":[2,54000,"https://goducks.com/documents/download/2025/8/30/4_-_Autzen_Stadium_Section.pdf"],"251/2026":[2,100219,"https://texaslonghorns.com/documents/download/2026/4/21/2026-27_University_of_Texas_Sponsorship_Portfolio.pdf"],"252/2026":[2,62073,"https://byucougars.com/news/2024/08/29/les-stadium-upgrades-ready-for-2024-season-opener"],"254/2026":[2,51444,"https://utahutes.com/facilities/detail/3"],"2567/2026":[0,33200,"https://smumustangs.com/facilities/gerald-j.-ford-stadium/2"],"2579/2026":[1],"259/2026":[3,65632,"https://hokiesports.com/lane-stadium-records"],"2633/2026":[2,101915,"https://utsports.com/facilities/neylandstadium/54"],"2641/2026":[1],"30/2026":[0,77500,"https://usctrojans.com/facilities/united-airlines-field-at-los-angeles-memorial-coliseum/2"],"333/2026":[2,100077,"https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html"],"38/2026":[0,50183,"https://cubuffs.com/sports/2005/4/21/117805"],"5/2026":[0,42354,"https://uabsports.com/documents/download/2024/8/28/2024_Media_Guide.pdf"],"57/2026":[2,88548,"https://floridagators.com/sports/2020/4/4/ben-hill-griffin-stadium"],"61/2026":[2,93033,"https://georgiadogs.com/news/2026/9/8/football-georgia-hosts-western-kentucky-for-unleashed-white-out-game"],"66/2026":[1],"68/2026":[2,32796,"https://broncosports.com/documents/download/2026/3/23/2026_Boise_State_Football_Spring_Prospectus.pdf"],"8/2026":[0,76000,"https://arkansasrazorbacks.com/pdf/mediaguide/football/2025/Razorback_Football.pdf"],"84/2026":[1],"87/2026":[2,77622,"https://fightingirish.com/news/2026/09/11/irish-host-owls-in-home-opener"],"9/2026":[0,53599,"https://thesundevils.com/news/2013/08/22/2025-sun-devil-football-parking-central"],"96/2026":[2,57800,"https://ukathletics.com/facilities/kroger-field/"],"99/2026":[2,102321,"https://lsusports.net/facilities/tiger-stadium"]},"events":{"25/2022-11-19":"https://calbears.com/sports/football/roster/coaches/justin-wilcox/5866","25/2024-11-23":"https://calbears.com/news/2024/11/24/football-california-postgame-notes-vs-stanford-127th-big-game-11-16-2024","265/2025-09-20":"https://wsucougars.com/news/2025/09/21/postgame-notes-apple-cup","158/2026-09-05":"https://huskers.com/news/2026/11/21/huskers-upset-no-16-buckeyes","158/2026-09-12":"https://huskers.com/news/2026/11/21/huskers-upset-no-16-buckeyes","158/2026-09-19":"https://huskers.com/news/2026/11/21/huskers-upset-no-16-buckeyes","158/2026-10-03":"https://huskers.com/news/2026/11/21/huskers-upset-no-16-buckeyes","158/2026-10-10":"https://huskers.com/news/2026/11/21/huskers-upset-no-16-buckeyes","158/2026-10-31":"https://huskers.com/news/2026/11/21/huskers-upset-no-16-buckeyes","158/2026-11-21":"https://huskers.com/news/2026/11/21/huskers-upset-no-16-buckeyes","2/2026-09-12":"https://auburntigers.com/news/2026/11/21/auburn-sets-passing-record-in-59-17-win-over-samford","2/2026-09-19":"https://auburntigers.com/news/2026/11/21/auburn-sets-passing-record-in-59-17-win-over-samford","2/2026-09-26":"https://auburntigers.com/news/2026/11/21/auburn-sets-passing-record-in-59-17-win-over-samford","2/2026-10-24":"https://auburntigers.com/news/2026/11/21/auburn-sets-passing-record-in-59-17-win-over-samford","2/2026-11-07":"https://auburntigers.com/news/2026/11/21/auburn-sets-passing-record-in-59-17-win-over-samford","2/2026-11-21":"https://auburntigers.com/news/2026/11/21/auburn-sets-passing-record-in-59-17-win-over-samford","2294/2026-09-05":"https://hawkeyesports.com/news/2026/11/23/fridays-football-game-sold-out-26","2294/2026-09-12":"https://hawkeyesports.com/news/2026/11/23/fridays-football-game-sold-out-26","2294/2026-09-19":"https://hawkeyesports.com/news/2026/11/23/fridays-football-game-sold-out-26","2294/2026-10-03":"https://hawkeyesports.com/news/2026/11/23/fridays-football-game-sold-out-26","2294/2026-10-31":"https://hawkeyesports.com/news/2026/11/23/fridays-football-game-sold-out-26","2294/2026-11-14":"https://hawkeyesports.com/news/2026/11/23/fridays-football-game-sold-out-26","2294/2026-11-27":"https://hawkeyesports.com/news/2026/11/23/fridays-football-game-sold-out-26","238/2026-09-05":"https://vucommodores.com/news/2026/11/25/home-finale-sold-out","238/2026-09-12":"https://vucommodores.com/news/2026/11/25/home-finale-sold-out","238/2026-09-19":"https://vucommodores.com/news/2026/11/25/home-finale-sold-out","238/2026-10-10":"https://vucommodores.com/news/2026/11/25/home-finale-sold-out","238/2026-10-17":"https://vucommodores.com/news/2026/11/25/home-finale-sold-out","238/2026-11-14":"https://vucommodores.com/news/2026/11/25/home-finale-sold-out","238/2026-11-28":"https://vucommodores.com/news/2026/11/25/home-finale-sold-out","25/2026-09-05":"https://calbears.com/news/2026/9/6/football-postgame-notes-ucla-45-california-24","259/2026-09-05":"https://hokiesports.com/news/2026/10/22/virginia-tech-vs-virginia-sold-out","259/2026-09-12":"https://hokiesports.com/news/2026/10/22/virginia-tech-vs-virginia-sold-out","259/2026-10-02":"https://hokiesports.com/news/2026/10/22/virginia-tech-vs-virginia-sold-out","259/2026-10-17":"https://hokiesports.com/news/2026/10/22/virginia-tech-vs-virginia-sold-out","259/2026-11-14":"https://hokiesports.com/news/2026/10/22/virginia-tech-vs-virginia-sold-out","259/2026-11-28":"https://hokiesports.com/news/2026/10/22/virginia-tech-vs-virginia-sold-out","26/2026-11-28":"https://uclabruins.com/news/2026/11/28/no-10-football-falls-to-no-15-usc-in-regular-season-finale"},"neutral":[["251","201","2013-10-12",92500,"690797",""],["57","61","2013-11-02",84693,"691717",""],["2426","349","2013-12-14",65612,"692596","Lincoln Financial Field"],["201","251","2014-10-11",92100,"512871","Cotton Bowl"],["61","57","2014-11-01",83004,"513787","EverBank Stadium"],["349","2426","2014-12-13",70935,"514688","M&T Bank Stadium"],["251","201","2015-10-10",91546,"229623","Cotton Bowl"],["57","61","2015-10-31",84628,"230565","EverBank Stadium"],["2426","349","2015-12-12",69722,"231522","Lincoln Financial Field"],["201","251","2016-10-08",92100,"198801","Cotton Bowl"],["61","57","2016-10-29",84681,"199743","EverBank Stadium"],["349","2426","2016-12-10",71600,"200694","M&T Bank Stadium"],["251","201","2017-10-14",93552,"62294","Cotton Bowl"],["57","61","2017-10-28",84107,"62910","EverBank Stadium"],["2426","349","2017-12-09",68625,"63859","Lincoln Financial Field"],["201","251","2018-10-06",92300,"1521582","Cotton Bowl"],["61","57","2018-10-27",84463,"1522510","EverBank Stadium"],["201","251","2018-12-01",83114,"1640723","AT&T Stadium"],["349","2426","2018-12-08",66729,"1523468","Lincoln Financial Field"],["251","201","2019-10-12",92100,"1736834","Cotton Bowl"],["57","61","2019-11-02",84789,"1738024","EverBank Stadium"],["2426","349","2019-12-14",68705,"1738897","Lincoln Financial Field"],["201","251","2020-10-10",24000,"1974232","Cotton Bowl"],["61","57","2020-11-07",19210,"1974370","EverBank Stadium"],["57","61","2021-10-30",76141,"2084472","EverBank Stadium"],["349","2426","2021-12-11",82282,"2085320","MetLife Stadium"],["201","251","2022-10-08",92100,"2278078","Cotton Bowl"],["61","57","2022-10-29",75868,"2279207","EverBank Stadium"],["349","2426","2022-12-10",69117,"2280044","Lincoln Financial Field"],["57","61","2023-10-28",76251,"3153486","EverBank Stadium"],["349","2426","2023-12-09",65878,"3154297","Gillette Stadium"],["264","265","2024-09-14",57567,"5362038","Lumen Field"],["201","251","2024-10-12",92100,"5362042","Cotton Bowl"],["61","57","2024-11-02",76307,"5361430","EverBank Stadium"],["349","2426","2024-12-14",60726,"5362496","Northwest Stadium"],["251","201","2025-10-11",92100,"6413611","Cotton Bowl"],["57","61","2025-11-01",76131,"6386348","EverBank Stadium"],["2426","349","2025-12-13",70936,"6390369","M&T Bank Stadium"]],"presets":[["Big Game","25","24"],["Iron Bowl","333","2"],["The Game","130","194"],["Apple Cup","264","265"],["Egg Bowl","145","344"],["Cy-Hawk","2294","66"],["USC\u2013UCLA","30","26"],["Paul Bunyan\u2019s Axe","135","275"],["Oregon\u2013Oregon State","2483","204"],["Palmetto Bowl","228","2579"],["Red River Rivalry","251","201"],["Georgia\u2013Florida","61","57"],["Army\u2013Navy","349","2426"]]};
+const profileOf=g=>CONTEXT?.profiles[g.schoolId+"/"+g.season]??[0];
+const eventKey=g=>g.schoolId+"/"+g.date;
+const visitorId=g=>CONTEXT?.exceptions[eventKey(g)]??CONTEXT?.aliases[g.opponent]??g.visitorId;
+function contextLink(g,event=true){
+  const [code,capacity,url]=profileOf(g);
+  const sold=event&&CONTEXT.events[eventKey(g)];
+  const text=sold?"Confirmed sellout":["Variable reported crowds","Consistent reported crowds","Likely capacity constrained","Confirmed sellouts","Limited comparison"][code];
+  const href=sold||(!event&&code===3?CONTEXT.events[eventKey(g)]:url);
+  const label=element(href?"a":"span",text+(!sold&&capacity?" · "+fmt.format(capacity)+" nominal":""));
+  if(href){label.href=href;label.target="_blank";label.rel="noopener"}
+  return label;
+}
+export function twoWay(rows,a,b){
+  const meetings=[],trends=[];
+  for(const host of [a,b]){
+    const home=rows.filter(g=>g.schoolId===host),other=host===a?b:a;
+    for(const year of new Set(home.map(g=>g.season))){
+      const season=home.filter(g=>g.season===year);
+      const rest=season.filter(g=>visitorId(g)!==other);
+      const baseline=rest.length>=4&&season[0].relative!=null&&profileOf(season[0])[0]!==4?mean(rest.map(g=>g.attendance)):null;
+      trends.push({host,year,baseline,n:rest.length});
+      for(const g of season.filter(g=>visitorId(g)===other)){
+        const delta=baseline>0?g.attendance-baseline:null;
+        meetings.push({...g,baseline,n:rest.length,delta,relative:delta==null?null:delta/baseline});
+      }
+    }
+  }
+  meetings.sort((x,y)=>x.date.localeCompare(y.date));
+  return {meetings,trends,valid:meetings.filter(g=>g.relative!=null)};
+}
+function pairStory({valid},name,a,b){
+  const x=valid.filter(g=>g.schoolId===a),y=valid.filter(g=>g.schoolId===b);
+  if(Math.min(x.length,y.length)<3)return "";
+  const avg=s=>mean(s.map(g=>g.relative)),gap=avg(x)-avg(y);
+  const tight=valid.filter(g=>[2,3].includes(profileOf(g)[0])).length;
+  const prefix=yearList(valid)+" · "+name+" · ";
+  if(tight>=valid.length/2&&Math.abs(avg(valid))<.05)
+    return prefix+`Crowds averaged ${pct(avg(valid))} versus usual. In ${tight} of ${valid.length} meetings, the host had likely capacity constraints or confirmed sellouts, leaving little room for a bump.`;
+  const stable=valid.filter(g=>[1,2,3].includes(profileOf(g)[0])).length;
+  if(stable>=valid.length*.75&&Math.abs(avg(valid))<.04)
+    return prefix+`Crowds averaged ${pct(avg(valid))} versus usual. In ${stable} of ${valid.length} meetings the host reported very similar crowds or confirmed sellouts across the season. A small lift alone says little about interest.`;
+  const early=valid.slice(0,4),late=valid.slice(-4);
+  if(valid.length>=8&&Math.abs(avg(late)-avg(early))>.10&&[early,late].every(s=>s.filter(g=>g.schoolId===a).length===2))
+    return prefix+`The average premium moved from ${pct(avg(early))} in the first four qualifying meetings to ${pct(avg(late))} in the last four. Each team hosted twice in each period.`;
+  if(Math.abs(gap)<.07&&Math.abs(avg(valid))<.08)return "";
+  return prefix+`Crowds averaged ${pct(avg(x))} versus usual at ${CONTEXT.names[a]} (${x.length} games) and ${pct(avg(y))} at ${CONTEXT.names[b]} (${y.length}).`;
+}
+function mountRivalry(summary){
+  const id=k=>document.getElementById(k),panel=id("rivalry"),root=id("pair-result");
+  const [left,right,preset,start,end,copy]=["side-a","side-b","preset","since","until","pair-share"].map(id);
+  const {names,presets,neutral}=CONTEXT,years=[...YEARS,CURRENT].sort((a,b)=>a-b);
+  const initial=new URLSearchParams(location.search),pair=initial.get("pair")?.split("-");
+  for(const select of [left,right])for(const [key,name] of Object.entries(names).sort((a,b)=>a[1].localeCompare(b[1])))select.add(new Option(name,key));
+  preset.add(new Option("Rivalry not listed? Choose your own",""));
+  for(const select of [left,right])select.add(new Option("Choose a team…",""),0);
+  for(const [name,a,b] of presets)preset.add(new Option(name,a+"-"+b));
+  for(const select of [start,end])for(const y of years)select.add(new Option(y,y));
+  [left.value,right.value]=pair?.length===2&&pair.every(k=>Object.hasOwn(names,k))?pair:presets[0].slice(1);
+  start.value=years.includes(+initial.get("since"))?initial.get("since"):"2013";
+  end.value=years.includes(+initial.get("until"))?initial.get("until"):Math.max(...YEARS);
+  let ticket=0,story=initial.get("story"),link;
+  function sync(){
+    const u=new URL(location.href);
+    for(const key of ["pair","since","until","story"])u.searchParams.delete(key);
+    if(panel.open&&link)for(const [k,v] of link.searchParams)u.searchParams.set(k,v);
+    history.replaceState(null,"",u);
+  }
+  function table(headers,rows){
+    const wrap=element("div",null,"game-table-wrap"),t=element("table",null,"game-table");
+    const head=t.createTHead().insertRow(),body=t.createTBody();
+    for(const h of headers)head.append(element("th",h));
+    for(const row of rows){
+      const tr=body.insertRow();
+      for(const value of row)tr.insertCell().append(value??"—");
+    }
+    wrap.append(t);return wrap;
+  }
+  async function draw(){
+    const token=++ticket,a=left.value,b=right.value,from=+start.value,to=+end.value;
+    const named=presets.find(p=>p.includes(a)&&p.includes(b)&&a!==b);
+    preset.value=named?named.slice(1).join("-"):"";
+    link=null;copy.disabled=true;copy.textContent="Copy matchup link";
+    if(!a||!b){root.textContent="Choose two teams to compare their home crowds.";sync();return}
+    if(a===b||from>to){root.textContent="Choose two different teams and a valid season range.";sync();return}
+    root.textContent="Loading meetings…";
+    try{
+      if(from<CURRENT)await loadArchive();
+      if(token!==ticket||!panel.open)return;
+      const span=years.filter(y=>y>=from&&y<=to);
+      const rows=span.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y]));
+      const result=twoWay(rows,a,b),{meetings,trends,valid}=result;
+      const words=to===CURRENT&&from!==to?"":pairStory(result,named?.[0]||names[a]+" vs. "+names[b],a,b);
+      link=new URL(location.pathname,location.origin);
+      link.search=new URLSearchParams({pair:a+"-"+b,since:from,until:to});
+      if(story)link.searchParams.set("story",story);
+      sync();copy.disabled=false;
+      track("game_analysis",{view:"head_to_head",preset:named?.[0]||"custom"});
+      if(story)track("discovery_filters",{category:"rivalry",surface:"games",scope:"pair"});
+      root.replaceChildren();
+      const title=element("h2",names[a]+" vs. "+names[b]);
+      for(const side of [a,b]){
+        if(!summary.cohort.some(s=>String(s.school_id)===side))continue;
+        const logo=element("img");logo.alt="";logo.src="./logos/schools/"+side+".png";logo.width=26;logo.height=26;logo.onerror=()=>logo.remove();
+        title.append(logo);
+      }
+      root.append(title,element("div",yearList(rows)+" · Independent of filters below"+(to===CURRENT?" · Provisional through "+summary.freshness.data_through.slice(0,10):""),"game-muted"));
+      if(to===CURRENT&&from!==to)root.append(element("div","Combined figures include provisional current-season meetings.","game-muted"));
+      if(story&&story!==revision(words))root.append(element("p","The shared finding has changed. Current results appear below."));
+      if(words)root.append(element("p",words,"pair-story"));
+      if(valid.length){
+        const summaries=[a,b,null].map(side=>{
+          const s=valid.filter(g=>!side||g.schoolId===side);
+          return [side?names[side]:"Combined",s.length?pct(mean(s.map(g=>g.relative))):"—",s.length?signed(mean(s.map(g=>g.delta)),0):"—",s.length?s.filter(g=>g.delta>0).length+" of "+s.length:"—"];
+        });
+        root.append(table(["Host","Avg. lift","Fans/game","Above usual"],summaries));
+      }
+      if(meetings.length){
+        root.append(element("p","Each meeting counts equally. Usual is the host’s mean without this opponent (four other games required). A small lift can reflect limited space.","game-muted"));
+        const scale=Math.max(.01,...valid.map(g=>Math.abs(g.relative)));
+        const history=meetings.slice().reverse().map(g=>{
+          const detail=element("details");
+          detail.append(element("summary",g.date.slice(0,4)+" · "+g.school),element("div",dateLabel(g.date)+" · "+g.n+" other games · "+signed(g.delta,0)+" fans · "),contextLink(g));
+          const lift=element("span",pct(g.relative),color(g.relative)+" pair-lift");
+          if(g.relative!=null){
+            const bar=element("i");
+            bar.style.width=(50*Math.abs(g.relative)/scale)+"%";
+            bar.style[g.relative<0?"right":"left"]="50%";
+            lift.append(bar);
+          }
+          return [detail,sourceLink(g),g.baseline?fmt.format(g.baseline):"—",lift];
+        });
+        root.append(table(["Year · Host","Crowd","Usual","Lift"],history));
+      }else root.append(element("p","No reported home meetings in this range."));
+      const sites=neutral.filter(([x,y,date])=>[a,b].includes(x)&&[a,b].includes(y)&&+date.slice(0,4)>=from&&+date.slice(0,4)<=to).reverse();
+      if(sites.length){
+        const prior=sites.slice(1).filter(s=>!s[2].startsWith("2020"));
+        const comparison=prior.length>=4&&!sites[0][2].startsWith("2020")?
+          " The latest listed crowd was "+pct(sites[0][3]/mean(prior.map(s=>s[3]))-1)+" versus "+prior.length+" earlier listed games excluding 2020. Venues may differ.":"";
+        root.append(element("h3","Neutral sites · matched games only"),element("div","Separate from home averages. Coverage is partial from 2013 through 2025."+comparison,"game-muted"),
+          table(["Date","Venue","Crowd"],sites.map(([, ,day,attendance,cid,venue])=>[dateLabel(day),venue||"—",sourceLink({attendance,source:"https://stats.ncaa.org/contests/"+cid+"/box_score"})])));
+      }else root.append(element("div","Neutral-site records are limited to selected verified meetings.","game-muted"));
+      const base=element("details");
+      base.append(element("summary","Home averages excluding each other"),table(["Season",names[a],names[b]],span.slice().reverse().map(y=>[y,...[a,b].map(side=>{
+        const t=trends.find(x=>x.host===side&&x.year===y);
+        return t?.baseline?fmt.format(t.baseline)+" ("+t.n+")":"—";
+      })])));
+      root.append(base);
+    }catch(e){root.textContent="Matchup unavailable. Close and retry.";console.error(e)}
+  }
+  panel.ontoggle=()=>{if(panel.open)draw();else{ticket++;sync()}};
+  for(const input of [preset,left,right,start,end])input.onchange=()=>{
+    if(input===preset&&!preset.value){
+      left.value=right.value="";
+      left.focus();
+      track("game_analysis",{view:"custom_pair"});
+    }
+    if(input===preset&&preset.value)[left.value,right.value]=preset.value.split("-");
+    if(input===start&&+start.value>+end.value)end.value=start.value;
+    if(input===end&&+end.value<+start.value)start.value=end.value;
+    story=null;draw();
+  };
+  copy.onclick=async()=>{
+    track("game_analysis",{view:"share_matchup"});
+    try{await navigator.clipboard.writeText(link.href);copy.textContent="Copied"}catch{window.prompt("Copy link",link.href)}
+  };
+  if(pair)panel.open=true;
 }

@@ -224,6 +224,10 @@ export function discoveries(games,scope={},current=2026,through=""){
       add(category,filters,group,body,magnitude,count,consistency,false,a);
     const seasons=groups(a,g=>g.season).sort((a,b)=>a[0].season-b[0].season);
     const p=crowdProfile(a);
+    if(seasons.length===1&&n>=5&&[2,3].includes(g.capacityClass)){
+      const evidence=g.capacityClass===3?"The school confirmed sellouts at every game.":"Crowds were tightly clustered near or above verified nominal capacity.";
+      schoolFact("capacity",f,"week",name+" averaged "+fmt(p.avg)+" across "+n+" reported home games. "+evidence,30,n);
+    }
     if(n>=6&&p.cv!=null){
       if(p.cv<=3||p.cv>=25)schoolFact("spread",f,"distribution",
         `${name} reported an average of ${fmt(p.avg)} across ${n} home games. The standard deviation was ${pct(p.cv)} of that average.`,
@@ -252,6 +256,14 @@ export function discoveries(games,scope={},current=2026,through=""){
     }
     if(seasons.length<2||seasons.at(-1)[0].season===current)continue;
     const first=seasons[0],last=seasons.at(-1),y=first[0].season,z=last[0].season;
+    if(seasons.length>=6){
+      const drop=s=>{const p=crowdProfile(s);return 100*(1-p.trim/p.avg)};
+      const early=seasons.slice(0,3),late=seasons.slice(-3);
+      const matched=[...early,...late].every(s=>s.length===first.length&&s.length>=6);
+      const reduction=s=>s.map(drop).reduce((x,y)=>x+y,0)/s.length;
+      if(matched&&Math.min(...late.map(drop))>Math.max(...early.map(drop))&&reduction(late)-reduction(early)>=7)
+        schoolFact("dependence",f,"season",`Removing the two biggest home crowds each year lowered ${name}’s average by ${pct(reduction(early))} in the first three seasons and ${pct(reduction(late))} in the last three, averaging each season’s percentage equally.`,reduction(late),6);
+    }
     const d=change(average(first),average(last));
     if(Math.abs(d)>=15&&Math.min(first.length,last.length)>=6)
       schoolFact("change",f,"season",`${name}’s reported home average ${movement(d)}, from ${fmt(average(first))} in ${y} (${first.length} games) to ${fmt(average(last))} in ${z} (${last.length}).`,d,first.length+last.length);
