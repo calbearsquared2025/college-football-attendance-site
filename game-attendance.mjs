@@ -1,16 +1,17 @@
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
-const YEARS=[2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015,2014,2013];
+const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2008];
 let archive;
 export function prepareHistory(year,record){
   return record.schools.flatMap(([id,name,conference,points])=>{
     const total=points.reduce((s,p)=>s+p[3],0);
     return points.map(([week,date,opponent,attendance,ref,same,homeNo])=>{
-      const baseline=points.length>=5?(total-attendance)/(points.length-1):null;
+      const restricted=year===2020||(year===2021&&id==="62");
+      const baseline=!restricted&&points.length>=5?(total-attendance)/(points.length-1):null;
       const delta=baseline>0?attendance-baseline:null;
       const source=ref<0?record.sources[-ref-1]:"https://stats.ncaa.org/contests/"+ref+"/box_score";
       return {season:year,week,date,opponent,attendance,source,school:name,schoolId:id,conference,
-        kind:same?"Same conference":"Other conference or independent",
+        kind:same?"Same conference":"Other opponent",
         day:new Date(date+"T12:00:00Z").getUTCDay(),month:date.slice(5,7),homeNo,baseline,delta,
         relative:delta==null?null:delta/baseline};
     });
@@ -37,14 +38,14 @@ export function prepareGames(summary){
     return points.map(([week,date,opponent,attendance,source],i)=>{
       const baseline=points.length>=5?(total-attendance)/(points.length-1):null;
       const delta=baseline>0?attendance-baseline:null;
-      return {season:CURRENT,kind:leagues.get(opponent)===host.conference_2026&&!host.conference_2026.includes("Independent")?"Same conference":"Other conference or independent",week,date,opponent,attendance,source,school:host.school_name,schoolId:String(s.school_id),conference:host.conference_2026,day:new Date(date+"T12:00:00Z").getUTCDay(),month:date.slice(5,7),homeNo:i+1,baseline,delta,relative:delta==null?null:delta/baseline};
+      return {season:CURRENT,kind:leagues.get(opponent)===host.conference_2026&&!host.conference_2026.includes("Independent")?"Same conference":"Other opponent",week,date,opponent,attendance,source,school:host.school_name,schoolId:String(s.school_id),conference:host.conference_2026,day:new Date(date+"T12:00:00Z").getUTCDay(),month:date.slice(5,7),homeNo:i+1,baseline,delta,relative:delta==null?null:delta/baseline};
     });
   });
 }
 export function summarize(games){
   const total=games.reduce((s,g)=>s+g.attendance,0);
   const relative=mean(games.filter(g=>g.relative!=null).map(g=>g.relative));
-  return {count:games.length,total,average:games.length?total/games.length:null,relative};
+  return {comparable:games.filter(g=>g.relative!=null).length,count:games.length,total,average:games.length?total/games.length:null,relative};
 }
 export const FILTER_KEYS=["season","kind","week","conference","host","visitor","day","month","homeNo","min","max"];
 export const EMPTY_FILTERS=Object.freeze(Object.fromEntries(FILTER_KEYS.map(k=>[k,["min","max"].includes(k)?"":"all"])));
@@ -118,11 +119,11 @@ async function boot(){
     const years=[CURRENT,...YEARS];
     const start=years.includes(+params.get("from"))?+params.get("from"):CURRENT;
     const end=years.includes(+params.get("to"))&&+params.get("to")>=start?+params.get("to"):start;
-    const span=start===end?String(start):start+"–"+end;
+    const span=start===end?String(start):start===2008?(end===2012?"2008, 2012":"2008, 2012–"+end):start+"–"+end;
     const selected=years.filter(y=>y>=start&&y<=end);
     if(start!==CURRENT&&!archive){
       status.textContent="Loading historical games…";
-      archive=await fetch("./data/games.json?v="+YEARS.at(-1)).then(r=>r.json());
+      archive=await fetch("./data/games.json?v=4357c0c6c353").then(r=>r.json());
     }
     const games=selected.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y]));
     const expected=selected.reduce((n,y)=>n+(y===CURRENT?summary.games_2026.schools.reduce((sum,s)=>sum+s.points.length,0):archive[y].eligible),0);
@@ -132,29 +133,39 @@ async function boot(){
       input.value=String(value);
       input.onchange=()=>{
         const q=new URLSearchParams(location.search),y=Number(input.value);
-        const a=id==="game-start"?y:Math.min(start,y),b=id==="game-start"?y:Math.max(start,y);
+        const a=id==="game-start"?y:Math.min(start,y);
+        const b=id==="game-start"?(start===end?y:Math.max(y,end)):Math.max(start,y);
         q.delete("season");q.delete("from");q.delete("to");
         if(a!==CURRENT)q.set("from",a);
         if(b!==a)q.set("to",b);
         if(a!==b&&start===end&&group.value==="week")q.set("group","season");
         if(a===b&&group.value==="season")q.delete("group");
         dash.replaceWith(template.cloneNode(true));
-        show(q);
+        show(q).then(()=>$(id)?.focus({preventScroll:true}));
       };
     }
     if(!games.length)throw Error("No game attendance available");
     const distinct=(key,sort=(a,b)=>String(a).localeCompare(String(b)))=>[...new Set(games.map(g=>g[key]).filter(v=>v!=null&&v!==""))].sort(sort);
     const numeric=(a,b)=>Number(a)-Number(b);
     const hosts=new Map(games.map(g=>[g.schoolId,g.school]));
+    // FIU hosted six games with no usable attendance in 2021. Preserve the
+    // school filter instead of silently switching an FIU query to all FBS.
+    if(selected.includes(2021))hosts.set("2229","Florida International");
+    const requestedHost=params.get("host");
+    const absent=summary.cohort.find(s=>String(s.school_id)===requestedHost);
+    if(absent&&!hosts.has(requestedHost))hosts.set(requestedHost,absent.school_name);
     const values={season:distinct("season",numeric),kind:distinct("kind"),week:distinct("week",numeric),conference:distinct("conference"),host:[...hosts.keys()].sort((a,b)=>hosts.get(a).localeCompare(hosts.get(b))),visitor:distinct("opponent"),day:distinct("day",(a,b)=>(a+6)%7-(b+6)%7),month:distinct("month"),homeNo:distinct("homeNo",numeric)};
+    const requestedVisitor=params.get("visitor");
+    if(requestedVisitor&&!values.visitor.includes(requestedVisitor)&&summary.cohort.some(s=>s.school_name===requestedVisitor))
+      values.visitor.push(requestedVisitor);
     const labels={season:String,kind:String,week:v=>"Week "+v,conference:v=>v,host:v=>hosts.get(v),visitor:v=>v,day:v=>DAY_NAMES[v],month:v=>new Date("2000-"+v+"-15T12:00:00Z").toLocaleDateString("en-US",{month:"long",timeZone:"UTC"}),homeNo:v=>"Home game "+v};
     const ids={kind:"game-kind",week:"game-week",conference:"game-conference",host:"game-host",visitor:"game-visitor",day:"game-day",month:"game-month",homeNo:"game-homeNo",min:"game-min",max:"game-max"};
-    const allLabels={kind:"All opponents",week:"All weeks",conference:"All FBS",host:"All home teams",visitor:"All visiting teams",day:"All days",month:"All months",homeNo:"All home games"};
+    const allLabels={kind:"All opponents",week:"All weeks",conference:"All FBS",host:"All hosts",visitor:"All visitors",day:"All days",month:"All months",homeNo:"Any game"};
     for(const key of Object.keys(values).filter(k=>ids[k])){
       $(ids[key]).replaceChildren(new Option(allLabels[key],"all"),...values[key].map(v=>new Option(labels[key](v),String(v))));
     }
     const through=summary.freshness?.data_through?.slice(0,10);
-    status.textContent=span+" · "+fmt.format(games.length)+(expected>games.length?" of "+fmt.format(expected):"")+" home games reported"+(end===CURRENT&&through?" · Through "+dateLabel(through):"")+(start<=2020&&end>=2020?" · 2020 includes restricted and closed games":"");
+    status.textContent=span+" · "+fmt.format(games.length)+(expected>games.length?" of "+fmt.format(expected):"")+" home games reported"+(end===CURRENT&&through?" · Through "+dateLabel(through):"")+(start<=2020&&end>=2020?" · 2020 crowds were restricted":"");
     let page=0,visitorPage=0,metric="absolute",visitorSort="delta",visitorDirection="desc",state={...EMPTY_FILTERS};
     const size=10,allowed=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.map(String)]));
 
@@ -187,7 +198,7 @@ async function boot(){
     }
     function syncControls(){
       for(const k of FILTER_KEYS)if(ids[k])$(ids[k]).value=state[k];
-      const active=activeKeys(),extras=active.filter(k=>!["week","conference","host","visitor"].includes(k));
+      const active=activeKeys(),extras=active.filter(k=>!["week","conference","host","visitor","season"].includes(k));
       $("game-more-count").textContent=extras.length?"("+extras.length+")":"";
       $("game-reset").disabled=!active.length;
       const chips=$("game-chips");chips.hidden=!active.length;chips.replaceChildren();
@@ -209,14 +220,15 @@ async function boot(){
       const omit=distribution?["min","max"]:[key],pool=filterGames(games,state,omit);
       const buckets=distribution?attendanceBuckets(games):[];
       const data=distribution?buckets.map(b=>({key:String(b.min),label:(b.min/1000)+"k",full:fmt.format(b.min)+"–"+fmt.format(b.max),range:b,...summarize(pool.filter(g=>g.attendance>=b.min&&g.attendance<=b.max))})):
-        values[key].map(v=>({key:String(v),label:key==="season"?String(v).slice(-2):key==="kind"?(v.startsWith("Same")?"Same league":"Other") :key==="week"||key==="homeNo"?String(v):key==="conference"?(CONFERENCE_SHORT[v]||v):labels[key](v).slice(0,3),full:labels[key](v),...summarize(pool.filter(g=>String(g[key])===String(v)))}));
+        values[key].map(v=>({key:String(v),label:key==="season"?(values.season.length>8?String(v).slice(-2):String(v)):key==="kind"?(v.startsWith("Same")?"Same league":"Other") :key==="week"||key==="homeNo"?String(v):key==="conference"?(CONFERENCE_SHORT[v]||v):labels[key](v).slice(0,3),full:labels[key](v),...summarize(pool.filter(g=>String(g[key])===String(v)))}));
       const schoolSelected=state.host!=="all"||state.visitor!=="all";
-      const actual=schoolSelected&&data.some(d=>d.count>0)&&data.every(d=>d.count<=1);
+      const actual=!distribution&&schoolSelected&&data.some(d=>d.count>0)&&data.every(d=>d.count<=1);
       const relative=!distribution&&metric==="relative",getVal=d=>distribution?d.count:relative?d.relative:d.average;
       const team=state.host!=="all"?hosts.get(state.host):state.visitor!=="all"?state.visitor:null;
       const teamRole=state.host!=="all"?"home":"away";
-      const seasonPool=state.host!=="all"?games.filter(g=>g.schoolId===state.host):state.visitor!=="all"?games.filter(g=>g.opponent===state.visitor):[];
-      const reference=!relative&&!distribution&&schoolSelected?summarize(seasonPool).average:null;
+      const baseGames=filterGames(games,{season:state.season});
+      const seasonPool=state.host!=="all"?baseGames.filter(g=>g.schoolId===state.host):state.visitor!=="all"?baseGames.filter(g=>g.opponent===state.visitor):[];
+      const reference=pool.length&&!relative&&!distribution&&schoolSelected?summarize(seasonPool).average:null;
       $("weekly-title").textContent=distribution?"Attendance distribution":actual?team+" — "+teamRole+" attendance":"Attendance by "+GROUP_NAMES[key];
       $("game-chart-metric").hidden=distribution;
       document.querySelector('[data-chart="absolute"]').textContent=actual?"Game attendance":"Average attendance";
@@ -237,8 +249,15 @@ async function boot(){
         const val=getVal(d),btn=element("button",null,"game-week");btn.type="button";
         btn.dataset.groupValue=d.key;
         btn.setAttribute("aria-pressed",String(chosen(d)));
-        const detail=val==null?"No data":relative?pct(val):fmt.format(val);
-        btn.setAttribute("aria-label",d.full+": "+detail+(distribution?" games":"; "+d.count+" games"));btn.title=btn.getAttribute("aria-label");
+        const count=relative?d.comparable:d.count;
+        const detail=val==null?"No eligible games":(relative?pct(val):fmt.format(val))+
+          (distribution?(count===1?" game":" games"):" · "+fmt.format(count)+(count===1?" game":" games"));
+        const message=d.full+" · "+detail;
+        btn.setAttribute("aria-label",message);
+        btn.addEventListener("pointerenter",()=>{$("weekly-note").textContent=message});
+        btn.addEventListener("focus",()=>{$("weekly-note").textContent=message});
+        btn.addEventListener("pointerleave",()=>{$("weekly-note").textContent=root.dataset.note});
+        btn.addEventListener("blur",()=>{$("weekly-note").textContent=root.dataset.note});
         const track=element("span",null,"game-week-track"+(relative?" relative":""));
         for(const tick of scale.ticks){const line=element("span",null,"game-gridline"+(tick===0?" zero":""));line.style.top=pos(tick)+"%";track.append(line)}
         if(val!=null&&val!==0){const bar=element("span",null,"game-week-bar"+(relative?(val<0?" negative":" positive"):""));bar.style.height=(Math.abs(val)/max*(relative?50:100))+"%";if(relative&&val<0)bar.style.top="50%";else bar.style.bottom=relative?"50%":"0";track.append(bar)}
@@ -248,7 +267,9 @@ async function boot(){
       }));
       $("weekly-context").textContent=describe(omit)+" · "+span;
       const hit=data.find(chosen);
-      $("weekly-note").textContent=(distribution?"Number of games by 10,000-person attendance band.":relative?(actual?"Game attendance relative to the host’s other home games.":"Mean percentage difference from hosts’ other home games."):(actual?"Reported attendance at each game.":"Average reported attendance per game."))+(hit?" Selected: "+hit.full+" · "+hit.count+" games"+(!distribution&&getVal(hit)!=null?" · "+(relative?pct(getVal(hit)):fmt.format(getVal(hit))):"")+".":" Select a bar to filter games.");
+      const eligible=relative?pool.filter(g=>g.relative!=null).length:pool.length;
+      root.dataset.note=!pool.length?"No games match these filters.":!eligible?"No comparable crowds. Try the attendance view.":(distribution?"Number of games by 10,000-person attendance band.":relative?(actual?"Game attendance relative to the host’s other home games.":"Mean percentage difference from hosts’ other home games."):(actual?"Reported attendance at each game.":"Average reported attendance per game."))+(hit?" Selected: "+hit.full+" · "+(relative?hit.comparable:hit.count)+" games"+(!distribution&&getVal(hit)!=null?" · "+(relative?pct(getVal(hit)):fmt.format(getVal(hit))):"")+".":" Select a bar to filter games.");
+      $("weekly-note").textContent=root.dataset.note;
     }
     function sortIndicators(){
       const groupMap={absolute:["attendance","descending"],lowest:["attendance","ascending"],above:["relative","descending"],below:["relative","ascending"],name:["name","ascending"],nameDesc:["name","descending"]};
@@ -264,16 +285,17 @@ async function boot(){
     function ranking(){
       const data=filterGames(games,state),s=summarize(data);
       $("game-count").textContent=fmt.format(s.count);$("game-average").textContent=s.average==null?"—":fmt.format(s.average);$("game-total").textContent=fmt.format(s.total);
+      if(!data.length)$("game-total").textContent="—";
       const ranked=rankGames(data,rank.value),absoluteDelta=["extra","fewer"].includes(rank.value);
       page=pagination("game",ranked.length,page);
-      $("ranking-context").textContent=describe()+" · "+ranked.length+" eligible games"+(data.length>1?" · Std. deviation "+fmt.format(spread(data)):"");
+      $("ranking-context").textContent=describe()+" · "+fmt.format(ranked.length)+(ranked.length===1?" eligible game":" eligible games")+(ranked.length>1?" · Std. deviation "+fmt.format(spread(ranked)):"");
       const body=$("game-rows");
       body.replaceChildren(...ranked.slice(page*size,(page+1)*size).map(g=>{
         const row=element("tr"),match=element("td"),att=element("td"),rel=element("td",absoluteDelta?signed(g.delta,0):pct(g.relative),color(g.relative)),line=element("span",null,"game-matchup");
         line.append(teamButton(g.school,"host",g.schoolId),document.createTextNode(" vs. "),teamButton(g.opponent,"visitor",g.opponent));
         match.append(line,element("span",dateLabel(g.date),"game-date"));att.append(sourceLink(g));row.append(match,att,rel);return row;
       }));
-      if(!ranked.length)emptyRow(body,"No eligible games. Try clearing a filter.",3);
+      if(!ranked.length)emptyRow(body,data.length?"No host baseline for these games. Rank by crowd size.":state.host==="2229"&&start===2021&&end===2021?"FIU did not report usable home attendance in 2021.":"No reported games match. Try a different season or clear filters.",3);
       const relHeader=document.querySelector('[data-game-sort="relative"]');relHeader.textContent=absoluteDelta?"Δ fans":"vs. usual";
       sortIndicators();
     }
@@ -289,7 +311,7 @@ async function boot(){
         section.hidden=!eligible.length;
         section.parentElement.classList.toggle("game-columns-single",!eligible.length);
         if(!eligible.length)return;
-        $("visitor-title").textContent=state.visitor+" — Away attendance impact";
+        $("visitor-title").textContent=state.visitor+" — Away crowds";
         $("visitor-context").textContent=describe()+" · "+eligible.length+" eligible "+(eligible.length===1?"game":"games");
         single.hidden=false;comparison.hidden=true;
         const delta=mean(eligible.map(g=>g.delta)),relative=mean(eligible.map(g=>g.relative));
@@ -302,7 +324,7 @@ async function boot(){
       section.hidden=!data.length;
       section.parentElement.classList.toggle("game-columns-single",!data.length);
       if(!data.length)return;
-      $("visitor-context").textContent=describe(["visitor"])+" · Minimum four eligible visits";
+      $("visitor-context").textContent=describe(["visitor"])+" · At least four eligible visits";
       visitorPage=pagination("visitor",data.length,visitorPage);
       body.replaceChildren(...data.slice(visitorPage*size,(visitorPage+1)*size).map(g=>{const row=element("tr"),name=element("td");name.append(teamButton(g.name,"visitor",g.name));row.append(name,element("td",String(g.count)),element("td",signed(g.delta,0),color(g.delta)),element("td",pct(g.relative),color(g.relative)));return row}));
       if(!data.length)emptyRow(body,"No visiting teams have four eligible games with these filters.",4);

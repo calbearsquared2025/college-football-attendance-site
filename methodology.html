@@ -29,12 +29,12 @@
   </nav>
 
   <section id="sources" class="methodology-section">
-    <h2>Attendance sources</h2>
+    <h2>Annual attendance sources</h2>
     <dl class="methodology-definitions">
       <div><dt>2001–2002 · University records and <a href="https://kenn.com/blog/sports-attendance/ncaa-football-attendance/">Kenn's historical compilation</a></dt><dd>232 school-seasons: five from original university records, 227 from the attributed secondary compilation.</dd></div>
       <div><dt>2003–2004 · <a href="https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/Attendance/2003.pdf">2003 NCAA report</a>; <a href="https://ncaanewsarchive.s3.amazonaws.com/2005/Association-wide/football-attendance-holding-steady-despite-fewer-contests---1-31-05-ncaa-news.html">2004 NCAA archive</a> and Kenn</dt><dd>2003: 117 NCAA school figures. 2004: 50 NCAA school figures and 68 secondary figures; see the 2004 exception below.</dd></div>
       <div><dt>2005–2019 · <a href="https://www.ncaa.org/championships/statistics-and-records/football/">NCAA annual school tables</a></dt><dd>Official credited-home figures, including reviewed source exceptions in 2006 and 2012.</dd></div>
-      <div><dt>2020 · Excluded</dt><dd>Pandemic-era spectator restrictions prevent a comparable annual benchmark.</dd></div>
+      <div><dt>2020 · Excluded from annual trends</dt><dd>Pandemic-era spectator restrictions prevent a comparable annual benchmark.</dd></div>
       <div><dt>2021–2024 · <a href="https://collegefootballdata.com/">CollegeFootballData (CFBD)</a>, supplemented by university records</dt><dd>527 of 528 eligible school-seasons have qualified reconstructed averages. FIU 2021 remains unavailable.</dd></div>
       <div><dt>2025 · <a href="https://s3.amazonaws.com/fs.ncaa.org/Docs/stats/football_records/Attend.pdf">NCAA annual school table</a></dt><dd>All 136 published school figures, preserved as reported.</dd></div>
       <div id="updates"><dt>2026 · Official conference and university reports; CFBD game schedule</dt><dd>CFBD identifies completed games and their home or neutral-site designation. Conference and university reports supply regular-season home attendance. The annual series will use the NCAA school report after publication and review.</dd></div>
@@ -55,8 +55,10 @@
 
   <section id="views" class="methodology-section">
     <h2>What can affect a comparison</h2>
-    <p><strong>Game Attendance.</strong> Completed regular-season FBS home games exclude neutral sites. Historical crowds come from <a href="https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/ncaa_mfb_linescore">NCAA records via SportsDataverse</a> and official team and conference reports, matched to CFBD schedules. Missing crowds and ambiguous one-person reports are excluded. In 2020, matching zeroes count as closed games. Hawaiʻi’s first three 2021 home games had no spectators. Each visit is compared with the host’s other reported home games that season (minimum four). Standard deviation measures the spread of selected crowds in spectators.</p>
-    <p><strong>Home-game credits.</strong> NCAA annual figures and the reconstructed 2021–2024 totals can include qualifying postseason or alternate-site home games. Provisional 2026 figures cover regular-season home games. Weekly averages use the reported games through each week, and game rankings link to sources.</p>
+    <p><strong>Game Attendance.</strong> The <a href="./game-attendance.html">game explorer</a> covers 2008 and 2012–2026. It includes completed FBS home games and designated replacement venues. Conference championships at home count when scheduled as regular games. Neutral sites, bowls and playoffs are excluded. Annual reports may credit games differently.</p>
+    <p><strong>Sources.</strong> We match CFBD schedules with school and conference reports and <a href="https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/ncaa_mfb_linescore">NCAA records via SportsDataverse</a>. Most 2008 and 2012 crowds and a few later figures come from <a href="https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_cfb_schedules">ESPN schedules via SportsDataverse</a>. Matching annual totals help check coverage but cannot confirm each game.</p>
+    <p><strong>Comparisons.</strong> A visit is compared with the host’s other reported home games that season, before filtering (at least four). Visitor rankings average those differences over at least four qualifying visits. Spectator limits exclude 2020 and Hawaiʻi’s 2021 home games from relative comparisons. Confirmed zeroes count in crowd totals and averages. Missing figures do not.</p>
+    <p>Opponent groups use conference membership that season, regardless of league standings. Standard deviation measures the spread of crowds in spectators. Weekly trend lines show running averages.</p>
     <p><strong>Conference membership.</strong> Historical membership uses each season’s actual members. Fixed membership tracks the 2026 members backward. Incomplete conference or custom-group seasons are left out. Optional lineages connect the Pac-10 and Pac-12, and the Big East and American.</p>
     <p id="disruptions"><strong>Unusual seasons.</strong> Source-linked notes flag spectator restrictions, temporary venues and renovations. The charts retain the reported figures.</p>
     <p><strong>Map scale.</strong> Marker sizes use a nonlinear scale that stays consistent across filters. The map uses each school’s 2026 stadium location.</p>

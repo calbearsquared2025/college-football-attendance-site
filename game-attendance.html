@@ -10,10 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=a028e16d8fe3">
-  <link rel="stylesheet" href="./game-attendance.css?v=7101f1fd9b1f">
+  <link rel="stylesheet" href="./game-attendance.css?v=e9e9fcc621ac">
   <script src="./theme.js"></script>
   <script type="module" src="./analytics.mjs?v=263dacc908df"></script>
-  <script type="module" src="./game-attendance.mjs?v=11e2f7db6e29"></script>
+  <script type="module" src="./game-attendance.mjs?v=0b467a0f2ddf"></script>
 </head>
 <body>
 <a class="skip-link" href="#game-content">Skip to game attendance</a>
@@ -55,7 +55,7 @@
       </div>
       <div class="game-plot"><div id="game-axis" class="game-axis" aria-label="Vertical axis"></div><div id="weekly-chart" class="game-chart" aria-label="Select a group to filter games"></div></div>
       <p id="game-reference-key" class="game-muted game-reference-key" hidden></p>
-      <p id="weekly-note" class="game-muted"></p>
+      <p id="weekly-note" aria-live="polite" class="game-muted"></p>
     </section>
     <div class="game-columns">
       <section class="game-section" aria-labelledby="ranking-title">
@@ -63,7 +63,7 @@
         <p id="ranking-context" class="game-muted"></p>
         <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col" data-game-th="name"><button type="button" data-game-sort="name">Matchup</button></th><th scope="col" data-game-th="attendance"><button type="button" data-game-sort="attendance">Attendance</button></th><th scope="col" data-game-th="relative"><button type="button" data-game-sort="relative">vs. usual</button></th></tr></thead><tbody id="game-rows"></tbody></table></div>
         <div class="game-pagination"><button type="button" id="game-prev" class="text-button">Previous</button><span id="game-page" aria-live="polite"></span><button type="button" id="game-next" class="text-button">Next</button></div>
-        <p class="game-muted">Select a team to filter games or an attendance figure to view its source.</p>
+        <p class="game-muted">Select a team to filter games or an attendance figure to see its source.</p>
       </section>
       <section id="game-visitors" class="game-section" aria-labelledby="visitor-title">
         <div class="game-heading"><h2 id="visitor-title">Visiting team drawing power</h2></div>
@@ -71,12 +71,12 @@
         <div id="visitor-single" class="game-single-visitor" hidden></div>
         <div id="visitor-comparison">
         <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col" data-visitor-th="name"><button type="button" data-visitor-sort="name">Visiting team</button></th><th scope="col" data-visitor-th="count"><button type="button" data-visitor-sort="count">Games</button></th><th scope="col" data-visitor-th="delta"><button type="button" data-visitor-sort="delta">Extra / game</button></th><th scope="col" data-visitor-th="relative"><button type="button" data-visitor-sort="relative">vs. usual</button></th></tr></thead><tbody id="visitor-rows"></tbody></table></div>
-        <div class="game-pagination"><button type="button" id="visitor-prev" class="text-button">Previous</button><span id="visitor-page" aria-live="polite"></span><button type="button" id="visitor-next" class="text-button">Next</button></div><p class="game-muted">Select a visitor to inspect its games. Figures are relative to the hosts’ other home games, not estimates of visiting fans.</p></div>
+        <div class="game-pagination"><button type="button" id="visitor-prev" class="text-button">Previous</button><span id="visitor-page" aria-live="polite"></span><button type="button" id="visitor-next" class="text-button">Next</button></div><p class="game-muted">Each visit counts equally. The difference includes home fans and other factors such as rivalry and timing.</p></div>
       </section>
     </div>
-    <p class="game-muted game-footnote">Opponent groups use conference membership at kickoff, including same-league games outside the standings. Reported attendance may differ from physical turnout. “Usual crowd” means the host's average at its other reported home games that season (at least four). See <a href="./methodology.html">data and methodology</a>.</p>
+    <p class="game-muted game-footnote">“Usual crowd” averages the host’s other reported home games that season (minimum four). Comparisons exclude 2020 and Hawaiʻi’s 2021 home games because of spectator restrictions. See <a href="./methodology.html">data and methodology</a>.</p>
   </div>
-  <footer class="game-footer"><a href="./index.html">Attendance Explorer</a><a href="./methodology.html">Data &amp; Methodology</a><label>Appearance <select id="themeMode"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label></footer>
+  <footer class="game-footer"><a href="./index.html">Attendance Trends</a><a href="./methodology.html">Data &amp; Methodology</a><label>Appearance <select id="themeMode"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label></footer>
 </main>
 </body>
 </html>

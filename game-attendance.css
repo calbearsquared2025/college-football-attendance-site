@@ -127,3 +127,29 @@
 @media(min-width:900px){.game-main .game-controls{grid-template-columns:1fr 1fr 1.7fr 1.7fr 1.35fr 1fr}}
 .game-main .game-week-label{overflow-wrap:anywhere}
 .game-main #game-kind{max-width:100%}
+
+/* Keep the actions alongside the collapsed filter disclosure. */
+.game-main .game-controls{position:relative}
+.game-main .game-more{grid-row:2;align-self:start;padding-top:6px}
+.game-main .game-more>summary{width:fit-content;line-height:26px}
+.game-main .game-filter-actions{grid-row:2;align-self:start;justify-self:end;z-index:1;padding-top:7px}
+.game-main .game-kpis>div{display:flex;flex-direction:column;justify-content:space-between}
+.game-main .game-week-label{font-variant-numeric:tabular-nums}
+#weekly-note{min-height:1.5em}
+@media(max-width:899px){
+.game-main .game-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+.game-main .game-more,.game-main .game-filter-actions{grid-row:3}
+}
+@media(max-width:620px){
+.game-main .game-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.game-main .game-more,.game-main .game-filter-actions{grid-row:4}
+.game-main .game-filter-actions{gap:5px}
+.game-main .game-kpis>div{padding:9px 5px}
+.game-main .game-kpis strong{font-size:clamp(13px,3.8vw,19px)}
+#weekly-note{min-height:3em}
+.game-main .game-week-label{font-size:10px}
+}
+@media(max-width:360px){
+.game-main .game-filter-actions .text-button{font-size:11px;padding:5px}
+.game-main .game-kpis{grid-template-columns:.85fr 1fr 1.22fr}
+}

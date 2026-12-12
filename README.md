@@ -8,7 +8,7 @@ This repository contains the **static visualization and a restricted set of deri
 
 The included JSON files exist to render the linked interactive visualizations. They are **not offered as a general-purpose dataset, public API, bulk download, or source-data redistribution license**. Please do not mirror, bulk harvest, package, or redistribute the files as a substitute attendance database or feed.
 
-The 2026 weekly charts show cumulative averages computed from reported home games. The individual-game display includes exact attendance, week, date, opponent, and a link to the original university or conference report. Historical game displays use NCAA records via SportsDataverse and official school and conference reports. Full source records, CFBD game IDs and raw responses remain private. All 2026 attendance is provisional pending the final NCAA annual report.
+The 2026 weekly charts show cumulative averages computed from reported home games. The individual-game display includes exact attendance, week, date, opponent, and a link to the original university or conference report. Game Attendance covers 2008 and 2012–2026. Historical displays use NCAA and ESPN schedules via SportsDataverse, CFBD schedule matching and official school and conference reports. Full source records, CFBD game IDs and raw responses remain private. All 2026 attendance is provisional pending the final NCAA annual report.
 
 Original data come from the NCAA, CollegeFootballData (CFBD), conference and university publications, and attributed historical sources. Their respective terms and rights continue to apply. This notice does not alter any third-party rights, create an exclusive claim to public facts, or imply that redistribution is risk-free.
 
