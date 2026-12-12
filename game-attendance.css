@@ -179,3 +179,11 @@
 .pair-lift:after{content:"";position:absolute;bottom:0;left:50%;height:5px;border-left:1px solid var(--soft)}
 .pair-lift i{position:absolute;bottom:1px;height:3px;background:currentColor}
 @media(max-width:720px){#preset{font-size:14px}}
+
+/* Alternate views share one application. Only the relevant analytical controls are visible. */
+.game-main.rivalry-view #game-dashboard,.game-main.rivalry-view #game-status,.game-main.rivalry-view #discover,.game-main.rivalry-view #discovery{display:none!important}
+.game-main.rivalry-view #rivalry{max-width:none;border-top:0;margin-top:6px}
+.game-main.rivalry-view #rivalry>summary{font-size:13px;color:var(--soft)}
+.game-main .page-intro .product-deck{flex:0 0 100%}
+.pair-line .text-button{font-size:12px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:620px){.game-main .game-more,.game-main .game-filter-actions{grid-row:3}.game-main .game-controls{gap:6px 8px}.game-main .game-controls>.field select{height:40px}.game-main .game-more[open]{z-index:0}.game-main .game-filter-actions{padding-top:6px}.game-main .game-more>summary{max-width:50%}}

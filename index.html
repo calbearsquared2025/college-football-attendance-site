@@ -9,18 +9,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=f86e7b3bffdc">
+  <link rel="stylesheet" href="./styles.css?v=d084911d1363">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=d72f5892c189"></script>
+  <script type="module" src="./app.js?v=e7d0252a42a1"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
 <main id="explore">
-  <nav class="site-nav" aria-label="Site navigation"><span aria-current="page">Attendance Trends</span><a class="game-entry" href="./game-attendance.html">Game Attendance</a><a href="./methodology.html">Methodology</a></nav>
-  <div class="page-intro"><h1>The United States of College Football</h1><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=053d4a622ab8">Discover a game stat</button></div>
+  <nav class="site-nav" aria-label="Site navigation"><span aria-current="page">Attendance Trends</span><a class="game-entry" href="./game-attendance.html">Game Attendance</a><a href="./game-attendance.html?view=rivalries">Rivalries</a><a href="./methodology.html">Methodology</a></nav>
+  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">Explore attendance since 2001, compare schools and conferences, and see how rivalries draw crowds.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=9fc12b7061a0">Discover a finding</button></div>
   <section id="discovery" aria-label="Attendance discovery" hidden></section>
   <div class="analysis-panel explorer-panel">
   <section class="controls-bar" aria-label="Attendance explorer controls">
@@ -143,7 +143,7 @@
     </div>
     <p id="disruptionNotice" class="disruption-notice" role="note" hidden></p>
     <p id="annualSpecialNote" class="source-exception" hidden></p>
-    <span id="selectedStadium" class="visually-hidden"></span>
+    <div class="school-explore-links" aria-label="Explore this school"><a id="schoolGamesLink" href="./game-attendance.html">Game history</a><a id="schoolRivalryLink" href="./game-attendance.html?view=rivalries">Compare a rival</a><button id="schoolDiscover" type="button" class="text-button" hidden>Discover a finding</button></div><span id="selectedStadium" class="visually-hidden"></span>
             </section>
           </div>
           <span class="visually-hidden" id="medianLabel"></span>
@@ -179,7 +179,7 @@
   </div>
   <div class="analysis-panel school-analysis-panel" id="schoolAnalysisPanel" hidden>
   <section class="trends-section" aria-labelledby="trendTitle" hidden>
-    <div class="section-heading"><h2 id="trendTitle">Historical home attendance</h2></div>
+    <div class="section-heading"><h2 id="trendTitle">Historical home attendance</h2></div><p class="explorer-hint">Add a school or benchmark to compare attendance over time.</p>
     <p id="historicalTakeaway" class="editorial-takeaway" aria-live="polite" hidden></p>
 
     <div class="trend-controls">

@@ -169,7 +169,7 @@ export function yearList(rows){
   }
   return runs.map(([a,b])=>a===b?a:a+"–"+b).join(", ");
 }
-export function discoveries(games,scope={},current=2026,through=""){
+export function discoveries(games,scope={},current=2026,through="",disruptions=[]){
   const {host,visitor,conference}=scope;
   const rows=games.filter(g=>finite(g.relative)&&(!host||g.schoolId===host)&&
     (!visitor||g.opponent===visitor)&&(!conference||g.conference===conference));
@@ -212,7 +212,7 @@ export function discoveries(games,scope={},current=2026,through=""){
       for(const league of groups(rows,g=>g.conference)){
         const {n,d}=compare(league),name=league[0].conference;
         if(n>=6&&base.n>=80&&Math.abs(d-base.d)>=8&&Math.abs(d)>=4){
-          const desc=`From ${y} to ${z}, home attendance per game ${movement(d)} for ${n} schools in ${name} in both years. Nationally, it ${movement(base.d)} across ${base.n} returning hosts.`;
+          const desc=`From ${y} to ${z}, home attendance per game ${movement(d)} among ${n} schools that belonged to ${name==="Mid-American"?"the Mid-American Conference":name} in both years. Nationally, it ${movement(base.d)} across ${base.n} returning hosts.`;
           add("league",{conference:name},"season",desc,d-base.d,n,1,false,league);
         }
       }
@@ -220,8 +220,11 @@ export function discoveries(games,scope={},current=2026,through=""){
   }
   for(const a of groups(rows,g=>g.schoolId)){
     const g=a[0],name=g.school,f={host:g.schoolId},n=a.length;
-    const schoolFact=(category,filters,group,body,magnitude,count,consistency=1)=>
-      add(category,filters,group,body,magnitude,count,consistency,false,a);
+    const venueContext=disruptions.some(d=>String(d.school_id)===String(g.schoolId)&&["temporary_venue","venue_transition","capacity_change"].includes(d.kind)&&a.some(x=>x.season>=Number(d.from_year)&&x.season<=Number(d.to_year)));
+    const schoolFact=(category,filters,group,body,magnitude,count,consistency=1)=>{
+      if(venueContext&&["concentration","dependence"].includes(category))return;
+      add(category,filters,group,body+(venueContext?" This period includes documented stadium or capacity changes.":""),magnitude,count,consistency,false,a);
+    };
     const seasons=groups(a,g=>g.season).sort((a,b)=>a[0].season-b[0].season);
     const p=crowdProfile(a);
     if(seasons.length===1&&n>=5&&[2,3].includes(g.capacityClass)){
@@ -230,7 +233,7 @@ export function discoveries(games,scope={},current=2026,through=""){
     }
     if(n>=6&&p.cv!=null){
       if(p.cv<=3||p.cv>=25)schoolFact("spread",f,"distribution",
-        `${name} reported an average of ${fmt(p.avg)} across ${n} home games. The standard deviation was ${pct(p.cv)} of that average.`,
+        `${name}’s reported home crowds ${p.cv<=3?"varied little":"varied substantially"} across ${n} games, ranging from ${fmt(Math.min(...a.map(g=>g.attendance)))} to ${fmt(Math.max(...a.map(g=>g.attendance)))}. The average was ${fmt(p.avg)}.`,
         p.cv<=3?30:p.cv,n);
       if(n<=9&&seasons.length===1&&p.trim<.86*p.avg)schoolFact("concentration",f,"week",
         `${name}’s two biggest crowds accounted for ${pct(p.share)} of reported attendance in ${n} home games. Without those two, the average drops from ${fmt(p.avg)} to ${fmt(p.trim)}.`,100*(1-p.trim/p.avg),n);
@@ -283,13 +286,15 @@ export function discoveries(games,scope={},current=2026,through=""){
 
 // Prefer uncommon categories and avoid recently shown teams even across categories.
 export function pickDiscovery(pool,recent=[],random=Math.random){
+  if(pool.length<=1)return pool[0];
   const unseen=pool.filter(x=>!recent.some(r=>r.text===x.text));
   const options=unseen.length?unseen:pool.filter(x=>x.text!==recent.at(-1)?.text);
   const variety=options.filter(x=>!recent.slice(-4).some(r=>r.subject===x.subject||r.filters.visitor&&r.filters.visitor===x.filters.visitor));
   const choices=variety.length?variety:options;
   const counts=new Map();
   for(const x of choices)counts.set(x.category,(counts.get(x.category)||0)+1);
-  const weights=choices.map(x=>x.score/counts.get(x.category)*(recent.at(-1)?.category===x.category?.15:1));
+  const editorialWeight={rivalry:2.2,matchup:1.6,eras:1.6,change:1.5,calendar:1.3,concentration:1.3,spread:.3,peak:.7,alignment:.5};
+  const weights=choices.map(x=>x.score/counts.get(x.category)*(editorialWeight[x.category]??1)*(recent.at(-1)?.category===x.category?.15:1));
   let point=random()*weights.reduce((s,w)=>s+w,0);
   return choices.find((_,i)=>(point-=weights[i])<=0)??choices.at(-1);
 }

@@ -1,10 +1,10 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList} from "./editorial.mjs?v=bf7324b1bca3";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList} from "./editorial.mjs?v=105d76aa7183";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2008];
 let archive;
 async function loadArchive(){
-  return archive??=await fetch("./data/games.json?v=4357c0c6c353").then(r=>r.json());
+  return archive??=await fetch("./data/games.json?v=87b90fac42fe").then(r=>r.json());
 }
 let track=()=>{};
 if(typeof document!=="undefined")import("./analytics.mjs?v=263dacc908df").then(m=>track=m.track).catch(()=>{});
@@ -176,11 +176,16 @@ async function boot(){
       $(ids[key]).replaceChildren(new Option(allLabels[key],"all"),...values[key].map(v=>new Option(labels[key](v),String(v))));
     }
     const through=summary.freshness?.data_through?.slice(0,10);
-    status.textContent=span+" · "+fmt.format(games.length)+(sample?" comparable":expected>games.length?" of "+fmt.format(expected):"")+" home games reported"+(end===CURRENT&&through?" · Through "+dateLabel(through):"")+(start<=2020&&end>=2020?" · 2020 crowds were restricted":"");
+    status.textContent=span+" · "+fmt.format(games.length)+(sample?" comparable":expected>games.length?" of "+fmt.format(expected):"")+" home games reported across "+fmt.format(new Set(games.map(g=>g.schoolId)).size)+" host schools"+(end===CURRENT&&through?" · Provisional through "+dateLabel(through):"")+(start<=2020&&end>=2020?" · 2020 crowds were restricted":"");
     let page=0,visitorPage=0,metric="absolute",visitorSort="delta",visitorDirection="desc",state={...EMPTY_FILTERS};
     const size=10,allowed=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.map(String)]));
 
     state=readSelection(params,allowed);
+    // Move the existing controls, rather than duplicate inputs or change filters.
+    const narrow=matchMedia("(max-width:620px)"),moreFields=$("game-extra-fields"),controls=$("game-start").closest("section");
+    const secondary=[ids.conference,ids.week].map(id=>$(id).closest("label"));
+    function positionSecondary(){if(narrow.matches){for(const field of [...secondary].reverse())moreFields.prepend(field)}else{for(const field of secondary)controls.insertBefore(field,$("game-reset").parentElement)}}
+    positionSecondary();
     group.value=GROUPS.includes(params.get("group"))?params.get("group"):"week";
     rank.value=RANKS.includes(params.get("rank"))?params.get("rank"):"absolute";
     metric=params.get("metric")==="relative"?"relative":"absolute";
@@ -212,7 +217,7 @@ async function boot(){
     }
     function syncControls(){
       for(const k of FILTER_KEYS)if(ids[k])$(ids[k]).value=state[k];
-      const active=activeKeys(),extras=active.filter(k=>!["week","conference","host","visitor","season"].includes(k));
+      const active=activeKeys(),extras=active.filter(k=>!(narrow.matches?["host","visitor","season"]:["week","conference","host","visitor","season"]).includes(k));
       $("game-more-count").textContent=extras.length?"("+extras.length+")":"";
       $("game-reset").disabled=!active.length&&!sample;
       const chips=$("game-chips");chips.hidden=!active.length&&!sample;chips.replaceChildren();
@@ -306,7 +311,7 @@ async function boot(){
       if(!data.length)$("game-total").textContent="—";
       const ranked=rankGames(data,rank.value),absoluteDelta=["extra","fewer"].includes(rank.value);
       page=pagination("game",ranked.length,page);
-      $("ranking-context").textContent=describe()+" · "+fmt.format(ranked.length)+(ranked.length===1?" eligible game":" eligible games")+(ranked.length>1?" · Std. deviation "+fmt.format(spread(ranked)):"");
+      $("ranking-context").textContent=describe()+" · "+fmt.format(new Set(data.map(g=>g.schoolId)).size)+" reporting host schools"+(end===CURRENT&&through?" · Provisional through "+dateLabel(through):"")+" · "+fmt.format(ranked.length)+(ranked.length===1?" eligible game":" eligible games")+(ranked.length>1?" · Std. deviation "+fmt.format(spread(ranked)):"");
       const body=$("game-rows");
       body.replaceChildren(...ranked.slice(page*size,(page+1)*size).map(g=>{
         const row=element("tr"),match=element("td"),att=element("td"),rel=element("td",absoluteDelta?signed(g.delta,0):pct(g.relative),color(g.relative)),line=element("span",null,"game-matchup");
@@ -337,7 +342,7 @@ async function boot(){
         if(limited)$("visitor-context").textContent+=" · "+limited+" visits to likely constrained or sold-out host seasons";
         $("visitor-context").textContent+=" · "+v.hosts+(v.hosts===1?" host":" hosts")+" · "+v.above+" above usual";
         if(selected.length>1){
-          const trend=element("button","Chart annual drawing power","text-button");
+          const trend=element("button","Chart annual crowd comparisons","text-button");
           trend.onclick=()=>{
             group.value="season";metric="relative";
             if(state.season!=="all")setFilters({season:"all"});
@@ -354,12 +359,12 @@ async function boot(){
         return;
       }
       single.hidden=true;comparison.hidden=false;
-      $("visitor-title").textContent="Visiting team drawing power";
+      $("visitor-title").textContent="Crowds by visiting team";
       const pool=filterGames(games,state,["visitor"]),data=rankVisitors(pool,visitorSort,visitorDirection),body=$("visitor-rows");
       section.hidden=!data.length;
       section.parentElement.classList.toggle("game-columns-single",!data.length);
       if(!data.length)return;
-      $("visitor-context").textContent=describe(["visitor"])+" · At least four eligible visits";
+      $("visitor-context").textContent=describe(["visitor"])+" · At least four eligible visits. Results depend on the schedule and host mix, not just the visiting team.";
       visitorPage=pagination("visitor",data.length,visitorPage);
       body.replaceChildren(...data.slice(visitorPage*size,(visitorPage+1)*size).map(g=>{const row=element("tr"),name=element("td");name.append(teamButton(g.name,"visitor",g.name));row.append(name,element("td",String(g.count)),element("td",signed(g.delta,0),color(g.delta)),element("td",pct(g.relative),color(g.relative)));return row}));
       if(!data.length)emptyRow(body,"No visiting teams have four eligible games with these filters.",4);
@@ -371,7 +376,7 @@ async function boot(){
       const root=$("pinned"),button=$("game-pin"),current=filterGames(games,state);
       root.replaceChildren();
       button.disabled=!pin&&!current.length;
-      button.textContent=pin?"Remove comparison":"Pin these games to compare";
+      button.textContent=pin?"Remove comparison":"Pin games to compare";
       button.onclick=()=>{
         const q=new URLSearchParams({from:start,to:end});
         for(const k of activeKeys())q.set(k,state[k]);
@@ -390,13 +395,14 @@ async function boot(){
       if(!pinned.length){root.textContent="The pinned games are unavailable.";return}
       const labelsA=Object.entries(f).map(([k,v])=>k==="host"?"Host: "+pinned[0].school:k==="min"?"Minimum "+v:k==="max"?"Maximum "+v:filterLabel(k,v));
       if(q.has("sample"))labelsA.push("Comparable games only");
-      function line(title,rows){
+      function line(title,rows,keys){
         const s=summarize(rows);
+        const subset=keys.some(k=>!["host","conference","season"].includes(k));
         return element("div",title+" · "+fmt.format(rows.length)+" games"+(rows.length?" · Avg. "+fmt.format(s.average):"")+
-          (s.comparable>=4?" · "+pct(s.relative)+" vs. usual ("+s.comparable+")":""));
+          (subset&&s.comparable>=4?" · "+pct(s.relative)+" vs. usual ("+s.comparable+")":""));
       }
-      root.append(line(["Pinned",yearList(pinned),...labelsA].join(" · "),pinned),
-        line("Current filters",current),element("div","Change filters or seasons to compare. Samples may overlap. Each game counts equally.","game-muted"));
+      root.append(line(["Pinned",yearList(pinned),...labelsA].join(" · "),pinned,Object.keys(f)),
+        line("Current · "+describe(),current,activeKeys()),element("div","Change filters or seasons to compare. Samples may overlap. Each game counts equally.","game-muted"));
     }
     function analyze(){
       const data=filterGames(games,state),profile=$("crowd-profile"),list=$("matchups");
@@ -409,7 +415,7 @@ async function boot(){
           (repeats>=3?` · One figure reported ${repeats} times`:"");
       }
       if(state.host!=="all"&&data.length&&yearList(data)===String(data[0].season)){
-        profile.append(element("span"," · Full host season · "),contextLink(data[0],false));
+        profile.append(element("span",(profile.textContent?" · ":"")+"Season context for "+data[0].school+" · "),contextLink(data[0],false));
       }
       const pairs=premiums(data,true).filter(x=>x.years>=4);
       const detail=$("recurring");
@@ -434,6 +440,8 @@ async function boot(){
             $("recurring").querySelector("summary").focus({preventScroll:true});
           };
           row.append(select,element("span",pct(x.relative)+" · "+signed(x.delta,0)+" per game · "+x.above+" of "+x.n+" above usual"));
+          const other=visitorId(g);
+          if(other&&other!==g.schoolId&&CONTEXT?.names[other]){const pair=element("a","Compare both hosts","text-button");pair.href="./game-attendance.html?"+new URLSearchParams({view:"rivalries",pair:g.schoolId+"-"+other,since:start,until:end});row.append(pair)}
           list.append(row);
         }
         shown+=8;
@@ -446,6 +454,8 @@ async function boot(){
     }
     $("recurring").ontoggle=()=>{if($("recurring").open)track("game_analysis",{view:"recurring"})};
     function render(){syncControls();chart();ranking();visitors();analyze();pinView()}
+    const resizeFilters=()=>{if(!controls.isConnected){narrow.removeEventListener("change",resizeFilters);return}positionSecondary();syncControls()};
+    narrow.addEventListener("change",resizeFilters);
     for(const key of Object.keys(values).filter(k=>ids[k]))$(ids[key]).addEventListener("change",e=>setFilters({[key]:e.target.value}));
     for(const key of ["min","max"])$(ids[key]).addEventListener("change",()=>{
       const a=$("game-min").value,b=$("game-max").value;
@@ -472,7 +482,9 @@ async function boot(){
     render();
   }catch(error){status.textContent="Game attendance is temporarily unavailable. Please reload or return to the Attendance Explorer.";dash.hidden=true;console.error(error)}
 }
-  await show(new URLSearchParams(location.search));
+  const initial=new URLSearchParams(location.search);
+  if(CONTEXT&&(initial.get("view")==="rivalries"||initial.has("pair")))document.getElementById("game-content").classList.add("rivalry-view");
+  await show(initial);
   if(CONTEXT)mountRivalry(summary);
 }
 if(typeof document!=="undefined"&&document.getElementById("game-dashboard"))boot().catch(()=>{document.getElementById("game-status").textContent="Could not load attendance. Please reload."});
@@ -500,7 +512,7 @@ function mountDiscovery(summary,scope,params){
     sequence++;
     box.hidden=true;
     toggle.setAttribute("aria-expanded","false");
-    toggle.textContent="Discover a game stat";
+    toggle.textContent="Discover a finding";
     const u=new URL(location.href);
     if(params&&u.searchParams.has("fact")){
       u.searchParams.delete("fact");u.searchParams.delete("rev");
@@ -529,7 +541,7 @@ function mountDiscovery(summary,scope,params){
       if(ticket!==sequence)return;
       const games=years.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y]));
       for(const g of games)g.capacityClass=profileOf(g)[0];
-      const pool=discoveries(games,filters,CURRENT,summary.freshness?.data_through?.slice(0,10));
+      const pool=discoveries(games,filters,CURRENT,summary.freshness?.data_through?.slice(0,10),summary.disruptions||[]);
       if(CONTEXT&&!filters.conference&&to<CURRENT){
         for(const [name,a,b] of CONTEXT.presets){
           if(filters.host&&![a,b].includes(filters.host)||filters.visitor&&![a,b].includes(CONTEXT.aliases[filters.visitor]))continue;
@@ -537,7 +549,7 @@ function mountDiscovery(summary,scope,params){
           if(story)pool.push({category:"rivalry",subject:a,filters:{visitor:CONTEXT.names[b]},pair:a+"-"+b,group:"season",text:story,score:12});
         }
       }
-      const shared=restore&&pool.find(x=>x.category===params.get("fact"));
+      const shared=restore&&(pool.find(x=>x.category===params.get("fact")&&revision(x.text)===params.get("rev"))||pool.find(x=>x.category===params.get("fact")));
       if(!pool.length||restore&&!shared){
         body.textContent=restore?"This finding no longer qualifies. The games below reflect the latest data.":"No strong pattern for these teams and seasons. Try a wider selection.";
         if(!historyMode)actions.append(action("Search all completed seasons",()=>open(true)));
@@ -552,7 +564,7 @@ function mountDiscovery(summary,scope,params){
         previous.push(item);
         if(previous.length>pool.length)previous.shift();
         track("discovery_impression",metrics);
-        const explore=element("a","Explore","text-button");explore.href=url.href;
+        const explore=element("a",item.pair?"Explore this rivalry":item.filters.host?"Explore these games":item.filters.visitor?"Explore visiting crowds":"Explore this finding","text-button");explore.href=url.href;
         explore.onclick=()=>track("discovery_explore",metrics);
         const share=action("Share",async()=>{
           track("discovery_share",metrics);
@@ -581,13 +593,14 @@ function mountDiscovery(summary,scope,params){
     }
   }
   close();
-  toggle.onclick=()=>box.hidden?open():close();
+  toggle.onclick=()=>box.hidden?open(surface==="trends"):close();
   if(params?.has("fact")){
     const u=new URL(location.href);
     for(const k of ["fact","rev"])u.searchParams.set(k,params.get(k)||"");
     history.replaceState(null,"",u);
     open(false,true);
   }
+  close.open=open;
   return close;
 }
 
@@ -657,6 +670,9 @@ function pairStory({valid},name,a,b){
   if(stable>=valid.length*.75&&Math.abs(avg(valid))<.04)
     return prefix+`Crowds averaged ${pct(avg(valid))} versus usual. In ${stable} of ${valid.length} meetings the host reported very similar crowds or confirmed sellouts across the season. A small lift alone says little about interest.`;
   const early=valid.slice(0,4),late=valid.slice(-4);
+  // Lead with the crowd contrast when a changing baseline explains the premium.
+  for(const host of [x,y]){const first=host[0],last=host.at(-1);if(last.season-first.season>=8&&Math.abs(last.attendance/first.attendance-1)<=.08&&last.baseline<=first.baseline*.55)
+    return prefix+`${first.school} drew ${fmt.format(first.attendance)} in ${first.season} and ${fmt.format(last.attendance)} in ${last.season}. Its other home games averaged ${fmt.format(first.baseline)} and ${fmt.format(last.baseline)}, respectively.`;}
   if(valid.length>=8&&Math.abs(avg(late)-avg(early))>.10&&[early,late].every(s=>s.filter(g=>g.schoolId===a).length===2))
     return prefix+`The average premium moved from ${pct(avg(early))} in the first four qualifying meetings to ${pct(avg(late))} in the last four. Each team hosted twice in each period.`;
   if(Math.abs(gap)<.07&&Math.abs(avg(valid))<.08)return "";
@@ -672,14 +688,25 @@ function mountRivalry(summary){
   for(const select of [left,right])select.add(new Option("Choose a team…",""),0);
   for(const [name,a,b] of presets)preset.add(new Option(name,a+"-"+b));
   for(const select of [start,end])for(const y of years)select.add(new Option(y,y));
-  [left.value,right.value]=pair?.length===2&&pair.every(k=>Object.hasOwn(names,k))?pair:presets[0].slice(1);
+  const initialTeam=initial.get("team");
+  [left.value,right.value]=pair?.length===2&&pair.every(k=>Object.hasOwn(names,k))?pair:[Object.hasOwn(names,initialTeam)?initialTeam:"",""];
   start.value=years.includes(+initial.get("since"))?initial.get("since"):"2013";
   end.value=years.includes(+initial.get("until"))?initial.get("until"):Math.max(...YEARS);
   let ticket=0,story=initial.get("story"),link;
+  const main=id("game-content"),gameNav=id("game-nav"),rivalryNav=id("rivalry-nav");
+  function view(rivalry){
+    main.classList.toggle("rivalry-view",rivalry);
+    id("game-page-title").textContent=rivalry?"Rivalries":"Game Attendance";
+    id("game-deck").textContent=rivalry?"Compare rivalry crowds across both hosts, seasons and venues.":"Explore individual games, compare crowds with usual home attendance, or filter by team and season.";
+    document.title=(rivalry?"Rivalries":"Game Attendance")+" | The United States of College Football";
+    for(const [nav,active] of [[gameNav,!rivalry],[rivalryNav,rivalry]]){if(active)nav.setAttribute("aria-current","page");else nav.removeAttribute("aria-current")}
+    const u=new URL(location.href);for(const k of ["pair","since","until","story","view","team"])u.searchParams.delete(k);
+    gameNav.href=u.href;
+  }
   function sync(){
     const u=new URL(location.href);
-    for(const key of ["pair","since","until","story"])u.searchParams.delete(key);
-    if(panel.open&&link)for(const [k,v] of link.searchParams)u.searchParams.set(k,v);
+    for(const key of ["pair","since","until","story","view","team"])u.searchParams.delete(key);
+    if(panel.open){u.searchParams.set("view","rivalries");if(link)for(const [k,v] of link.searchParams)u.searchParams.set(k,v);else if(left.value)u.searchParams.set("team",left.value)}
     history.replaceState(null,"",u);
   }
   function table(headers,rows){
@@ -697,7 +724,9 @@ function mountRivalry(summary){
     const named=presets.find(p=>p.includes(a)&&p.includes(b)&&a!==b);
     preset.value=named?named.slice(1).join("-"):"";
     link=null;copy.disabled=true;copy.textContent="Copy matchup link";
-    if(!a||!b){root.textContent="Choose two teams to compare their home crowds.";sync();return}
+    if(!a||!b){root.replaceChildren(element("p","Choose two teams to compare their home crowds."));
+      if(!a&&!b){const example=element("a","Try the Big Game: California vs. Stanford","text-button");example.href="./game-attendance.html?view=rivalries&pair=25-24&since=2013&until=2025";root.append(example)}
+      sync();return}
     if(a===b||from>to){root.textContent="Choose two different teams and a valid season range.";sync();return}
     root.textContent="Loading meetings…";
     try{
@@ -708,7 +737,7 @@ function mountRivalry(summary){
       const result=twoWay(rows,a,b),{meetings,trends,valid}=result;
       const words=to===CURRENT&&from!==to?"":pairStory(result,named?.[0]||names[a]+" vs. "+names[b],a,b);
       link=new URL(location.pathname,location.origin);
-      link.search=new URLSearchParams({pair:a+"-"+b,since:from,until:to});
+      link.search=new URLSearchParams({view:"rivalries",pair:a+"-"+b,since:from,until:to});
       if(story)link.searchParams.set("story",story);
       sync();copy.disabled=false;
       track("game_analysis",{view:"head_to_head",preset:named?.[0]||"custom"});
@@ -720,7 +749,7 @@ function mountRivalry(summary){
         const logo=element("img");logo.alt="";logo.src="./logos/schools/"+side+".png";logo.width=26;logo.height=26;logo.onerror=()=>logo.remove();
         title.append(logo);
       }
-      root.append(title,element("div",yearList(rows)+" · Independent of filters below"+(to===CURRENT?" · Provisional through "+summary.freshness.data_through.slice(0,10):""),"game-muted"));
+      root.append(title,element("div",yearList(rows)+(to===CURRENT?" · Provisional through "+summary.freshness.data_through.slice(0,10):""),"game-muted"));
       if(to===CURRENT&&from!==to)root.append(element("div","Combined figures include provisional current-season meetings.","game-muted"));
       if(story&&story!==revision(words))root.append(element("p","The shared finding has changed. Current results appear below."));
       if(words)root.append(element("p",words,"pair-story"));
@@ -747,15 +776,13 @@ function mountRivalry(summary){
           return [detail,sourceLink(g),g.baseline?fmt.format(g.baseline):"—",lift];
         });
         root.append(table(["Year · Host","Crowd","Usual","Lift"],history));
-      }else root.append(element("p","No reported home meetings in this range."));
+      }
       const sites=neutral.filter(([x,y,date])=>[a,b].includes(x)&&[a,b].includes(y)&&+date.slice(0,4)>=from&&+date.slice(0,4)<=to).reverse();
       if(sites.length){
-        const prior=sites.slice(1).filter(s=>!s[2].startsWith("2020"));
-        const comparison=prior.length>=4&&!sites[0][2].startsWith("2020")?
-          " The latest listed crowd was "+pct(sites[0][3]/mean(prior.map(s=>s[3]))-1)+" versus "+prior.length+" earlier listed games excluding 2020. Venues may differ.":"";
-        root.append(element("h3","Neutral sites · matched games only"),element("div","Separate from home averages. Coverage is partial from 2013 through 2025."+comparison,"game-muted"),
+        root.append(element("h3","Neutral sites · matched games only"),element("div","Separate from home averages. Coverage is partial from 2013 through 2025; venues and competition types may differ.","game-muted"),
           table(["Date","Venue","Crowd"],sites.map(([, ,day,attendance,cid,venue])=>[dateLabel(day),venue||"—",sourceLink({attendance,source:"https://stats.ncaa.org/contests/"+cid+"/box_score"})])));
-      }else root.append(element("div","Neutral-site records are limited to selected verified meetings.","game-muted"));
+      }else if(!meetings.length)root.append(element("p","No reported meetings in this range. Try earlier or later seasons, or choose another opponent."));
+      if(!meetings.length)return;
       const base=element("details");
       base.append(element("summary","Home averages excluding each other"),table(["Season",names[a],names[b]],span.slice().reverse().map(y=>[y,...[a,b].map(side=>{
         const t=trends.find(x=>x.host===side&&x.year===y);
@@ -764,7 +791,7 @@ function mountRivalry(summary){
       root.append(base);
     }catch(e){root.textContent="Matchup unavailable. Close and retry.";console.error(e)}
   }
-  panel.ontoggle=()=>{if(panel.open)draw();else{ticket++;sync()}};
+  panel.ontoggle=()=>{view(panel.open);if(panel.open)draw();else{ticket++;sync()}};
   for(const input of [preset,left,right,start,end])input.onchange=()=>{
     if(input===preset&&!preset.value){
       left.value=right.value="";
@@ -780,5 +807,5 @@ function mountRivalry(summary){
     track("game_analysis",{view:"share_matchup"});
     try{await navigator.clipboard.writeText(link.href);copy.textContent="Copied"}catch{window.prompt("Copy link",link.href)}
   };
-  if(pair)panel.open=true;
+  if(pair||initial.get("view")==="rivalries"){view(true);panel.open=true}else view(false);
 }

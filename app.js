@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=bf7324b1bca3";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=105d76aa7183";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -1157,6 +1157,9 @@ function renderSchoolCard() {
   const selected=state.schoolId!==null&&!!item;
   panel.hidden=!selected;
   if(!selected)return;
+  const schoolGames=$("schoolGamesLink"),schoolRival=$("schoolRivalryLink");
+  schoolGames.href="./game-attendance.html?"+new URLSearchParams({host:String(state.schoolId),from:"2008",to:"2026",group:"season"});
+  schoolRival.href="./game-attendance.html?"+new URLSearchParams({view:"rivalries",team:String(state.schoolId)});
   const palette=teamPalette(state.schoolId);
   panel.style.setProperty("--school-primary",palette.primary);
   panel.style.setProperty("--school-secondary",palette.secondary);
@@ -1220,7 +1223,7 @@ function renderSchoolCard() {
     if(state.target===2026) {
       link.href="#gameDetailTitle";
       link.removeAttribute("target");
-      link.textContent="2026 games";link.title=$("selectedCoverage").textContent;link.setAttribute("aria-label","View 2026 game sources");
+      link.textContent="2026 sources";link.title=$("selectedCoverage").textContent;link.setAttribute("aria-label","View 2026 game sources");
     } else {
       link.href=after.source_url;
       link.target="_blank";
@@ -1815,7 +1818,8 @@ function renderStats(allPoints) {
   const takeaway=nationalTakeaway({from:state.baseline,to:state.target,level:levelMode,
     rows:allPoints.filter(p=>levelMode||p.comparison).map(p=>({before:p.baseline,after:p.target}))});
   nationalEditorialChange=takeaway?.metrics.delta??null;
-  const intro=$("nationalTakeaway"),introText=takeaway?.text||"Is your school drawing bigger or smaller crowds?";
+  const intro=$("nationalTakeaway"),cutoff=state.target===2026||state.baseline===2026?ytdDataThroughLabel():null;
+  const introText=takeaway?(cutoff?"2026 provisional through "+cutoff+" — ":"")+takeaway.text:"Is your school drawing bigger or smaller crowds?";
   if(intro.textContent!==introText)intro.textContent=introText;
   renderConferenceTakeaway();
   renderMovers();
@@ -2731,17 +2735,26 @@ async function bootPublic() {
     throw new Error("Validated public attendance summary is missing or incomplete");
   const mapData = await d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json").catch(()=>null);
   const discover=$("discover");
+  async function mountMapDiscovery(){
+    if(closeDiscovery)return closeDiscovery;
+    const module=await import(discover.dataset.module);
+    closeDiscovery=module.mapDiscovery(data,()=>({
+      from:state.metric==="attendance"?state.target:state.baseline,to:state.target,host:state.schoolId?String(state.schoolId):null,
+      conference:state.mapFocus==="conference"?state.conference:null
+    }));
+    return closeDiscovery;
+  }
   if(discover)discover.onclick=async()=>{
     discover.disabled=true;
-    try{
-      const module=await import(discover.dataset.module);
-      closeDiscovery=module.mapDiscovery(data,()=>({
-        from:state.metric==="attendance"?state.target:state.baseline,to:state.target,host:state.schoolId?String(state.schoolId):null,
-        conference:state.mapFocus==="conference"?state.conference:null
-      }));
-      discover.onclick();
-    }catch{discover.textContent="Try discovery again"}
-    finally{discover.disabled=false}
+    try{const controller=await mountMapDiscovery();await controller.open(true)}
+    catch{discover.textContent="Try discovery again"}finally{discover.disabled=false}
+  };
+  const schoolDiscover=$("schoolDiscover");
+  schoolDiscover.hidden=false;
+  schoolDiscover.onclick=async()=>{
+    schoolDiscover.disabled=true;
+    try{const controller=await mountMapDiscovery();await controller.open(true);$("discovery").scrollIntoView({block:"center"});discover.focus({preventScroll:true})}
+    catch{discover.textContent="Try discovery again"}finally{schoolDiscover.disabled=false}
   };
   membershipRows = data.memberships;
   cohort = data.cohort;
