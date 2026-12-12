@@ -945,3 +945,11 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .site-nav>a.game-entry{color:var(--rise);font-weight:600}
 .site-nav>.methodology-back{margin:0 0 -1px}
 @media(max-width:620px){.site-nav{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1.12fr) minmax(0,.85fr);padding-top:4px;font-size:12px}.site-nav>a,.site-nav>span{padding:10px 3px;white-space:normal;text-align:center;min-height:42px}}
+
+/* Optional editorial line, kept outside the analytical controls. */
+#discover,.fact-actions .text-button{background:none;border:0;padding:5px 0;color:var(--ink);font:600 13px/1.35 "DM Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#discover{margin:-4px 0}
+.game-main .page-intro{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#discovery{max-width:76ch;font:400 17px/1.42 "Source Serif 4",Georgia,serif;color:var(--ink);margin:0 0 12px;border-left:2px solid var(--chart-axis);padding-left:12px}
+.fact-actions{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:3px}
+@media(max-width:620px){#discovery{font-size:15px}#discover,.fact-actions .text-button{min-height:32px}}

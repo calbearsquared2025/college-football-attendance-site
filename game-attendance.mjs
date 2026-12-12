@@ -1,7 +1,14 @@
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList} from "./editorial.mjs?v=976cb99e0e70";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2008];
 let archive;
+async function loadArchive(){
+  return archive??=await fetch("./data/games.json?v=4357c0c6c353").then(r=>r.json());
+}
+let track=()=>{};
+if(typeof document!=="undefined")import("./analytics.mjs?v=263dacc908df").then(m=>track=m.track).catch(()=>{});
+
 export function prepareHistory(year,record){
   return record.schools.flatMap(([id,name,conference,points])=>{
     const total=points.reduce((s,p)=>s+p[3],0);
@@ -123,9 +130,11 @@ async function boot(){
     const selected=years.filter(y=>y>=start&&y<=end);
     if(start!==CURRENT&&!archive){
       status.textContent="Loading historical games…";
-      archive=await fetch("./data/games.json?v=4357c0c6c353").then(r=>r.json());
+      await loadArchive();
     }
-    const games=selected.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y]));
+    const raw=selected.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y]));
+    const sample=params.has("sample");
+    const games=sample?raw.filter(g=>g.relative!=null):raw;
     const expected=selected.reduce((n,y)=>n+(y===CURRENT?summary.games_2026.schools.reduce((sum,s)=>sum+s.points.length,0):archive[y].eligible),0);
     for(const [id,value] of [["game-start",start],["game-end",end]]){
       const input=$(id);
@@ -135,7 +144,7 @@ async function boot(){
         const q=new URLSearchParams(location.search),y=Number(input.value);
         const a=id==="game-start"?y:Math.min(start,y);
         const b=id==="game-start"?(start===end?y:Math.max(y,end)):Math.max(start,y);
-        q.delete("season");q.delete("from");q.delete("to");
+        q.delete("fact");q.delete("rev");q.delete("sample");q.delete("season");q.delete("from");q.delete("to");
         if(a!==CURRENT)q.set("from",a);
         if(b!==a)q.set("to",b);
         if(a!==b&&start===end&&group.value==="week")q.set("group","season");
@@ -144,6 +153,7 @@ async function boot(){
         show(q).then(()=>$(id)?.focus({preventScroll:true}));
       };
     }
+    if(sample&&!games.length){params.delete("sample");params.delete("fact");history.replaceState(null,"","?"+params);return show(params)}
     if(!games.length)throw Error("No game attendance available");
     const distinct=(key,sort=(a,b)=>String(a).localeCompare(String(b)))=>[...new Set(games.map(g=>g[key]).filter(v=>v!=null&&v!==""))].sort(sort);
     const numeric=(a,b)=>Number(a)-Number(b);
@@ -165,7 +175,7 @@ async function boot(){
       $(ids[key]).replaceChildren(new Option(allLabels[key],"all"),...values[key].map(v=>new Option(labels[key](v),String(v))));
     }
     const through=summary.freshness?.data_through?.slice(0,10);
-    status.textContent=span+" · "+fmt.format(games.length)+(expected>games.length?" of "+fmt.format(expected):"")+" home games reported"+(end===CURRENT&&through?" · Through "+dateLabel(through):"")+(start<=2020&&end>=2020?" · 2020 crowds were restricted":"");
+    status.textContent=span+" · "+fmt.format(games.length)+(sample?" comparable":expected>games.length?" of "+fmt.format(expected):"")+" home games reported"+(end===CURRENT&&through?" · Through "+dateLabel(through):"")+(start<=2020&&end>=2020?" · 2020 crowds were restricted":"");
     let page=0,visitorPage=0,metric="absolute",visitorSort="delta",visitorDirection="desc",state={...EMPTY_FILTERS};
     const size=10,allowed=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.map(String)]));
 
@@ -188,6 +198,7 @@ async function boot(){
       history.replaceState(null,"",url);
     }
     function setFilters(patch){
+      closeFact();
       state={...state,...patch};
       if(state.min!==""&&state.max!==""&&Number(state.min)>Number(state.max)){state.min="";state.max=""}
       page=0;visitorPage=0;render();
@@ -200,8 +211,12 @@ async function boot(){
       for(const k of FILTER_KEYS)if(ids[k])$(ids[k]).value=state[k];
       const active=activeKeys(),extras=active.filter(k=>!["week","conference","host","visitor","season"].includes(k));
       $("game-more-count").textContent=extras.length?"("+extras.length+")":"";
-      $("game-reset").disabled=!active.length;
-      const chips=$("game-chips");chips.hidden=!active.length;chips.replaceChildren();
+      $("game-reset").disabled=!active.length&&!sample;
+      const chips=$("game-chips");chips.hidden=!active.length&&!sample;chips.replaceChildren();
+      if(sample){
+        const b=element("button","Comparable games only ×","game-chip");
+        b.onclick=()=>removeSample(false);chips.append(b);
+      }
       for(const k of active.filter(k=>k!=="min"&&k!=="max")){
         const b=element("button",filterLabel(k,state[k])+" ×","game-chip");b.type="button";b.setAttribute("aria-label","Remove "+filterLabel(k,state[k]));b.addEventListener("click",()=>setFilters({[k]:EMPTY_FILTERS[k]}));chips.append(b);
       }
@@ -337,7 +352,12 @@ async function boot(){
       if((a!==""&&(!/^\d{1,6}$/.test(a)))||(b!==""&&(!/^\d{1,6}$/.test(b)))||(a!==""&&b!==""&&Number(a)>Number(b))){$("game-range-error").hidden=false;return}
       setFilters({min:a===""?"":String(Number(a)),max:b===""?"":String(Number(b))});
     });
-    $("game-reset").addEventListener("click",()=>setFilters({...EMPTY_FILTERS}));
+    function removeSample(clear){
+      const q=new URLSearchParams(location.search);
+      for(const key of ["sample","fact","rev",...(clear?FILTER_KEYS:[])])q.delete(key);
+      location.search=q;
+    }
+    $("game-reset").addEventListener("click",()=>sample?removeSample(true):setFilters({...EMPTY_FILTERS}));
     $("game-share").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(location.href);$("game-share-status").textContent="Link copied";$("game-share").textContent="Copied";setTimeout(()=>$("game-share").textContent="Copy link",1600)}catch{$("game-share-status").textContent="Copy the address from your browser to share these filters.";window.prompt("Copy this link",location.href)}});
     group.addEventListener("change",()=>{chart();syncURL()});
     rank.addEventListener("change",()=>{page=0;ranking();syncURL()});
@@ -346,10 +366,118 @@ async function boot(){
     document.querySelectorAll("[data-chart]").forEach(b=>b.addEventListener("click",()=>{metric=b.dataset.chart;syncControls();chart()}));
     document.querySelectorAll("[data-game-sort]").forEach(b=>b.addEventListener("click",()=>{const pair={name:["name","nameDesc"],attendance:["absolute","lowest"],relative:["above","below"]}[b.dataset.gameSort];rank.value=rank.value===pair[0]?pair[1]:pair[0];page=0;ranking();syncURL()}));
     document.querySelectorAll("[data-visitor-sort]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.visitorSort;visitorDirection=visitorSort===k?(visitorDirection==="asc"?"desc":"asc"):k==="name"?"asc":"desc";visitorSort=k;visitorPage=0;visitors();syncURL()}));
+    const closeFact=mountDiscovery(summary,()=>({from:+state.season||start,to:+state.season||end,
+      ...Object.fromEntries(["host","visitor","conference"].filter(k=>state[k]!=="all").map(k=>[k,state[k]]))}),params);
     dash.hidden=false;
     render();
   }catch(error){status.textContent="Game attendance is temporarily unavailable. Please reload or return to the Attendance Explorer.";dash.hidden=true;console.error(error)}
 }
   await show(new URLSearchParams(location.search));
 }
-if(typeof document!=="undefined")boot().catch(()=>{document.getElementById("game-status").textContent="Could not load attendance. Please reload."});
+if(typeof document!=="undefined"&&document.getElementById("game-dashboard"))boot().catch(()=>{document.getElementById("game-status").textContent="Could not load attendance. Please reload."});
+
+export function revision(text){
+  let hash=2166136261;
+  for(const c of text)hash=Math.imul(hash^c.codePointAt(0),16777619);
+  return (hash>>>0).toString(36);
+}
+export function discoveryQuery(item,from,to){
+  const q=new URLSearchParams({from,to,...item.filters,group:item.group,sample:1,
+    fact:item.category,rev:revision(item.text)});
+  if(item.relative)q.set("metric","relative");
+  return q;
+}
+export function mapDiscovery(summary,scope){
+  return mountDiscovery(summary,scope,null);
+}
+function mountDiscovery(summary,scope,params){
+  const toggle=document.getElementById("discover"),box=document.getElementById("discovery");
+  const surface=params?"games":"trends";
+  let sequence=0;
+  const previous=[];
+  function close(){
+    sequence++;
+    box.hidden=true;
+    toggle.setAttribute("aria-expanded","false");
+    toggle.textContent="Discover a game stat";
+    const u=new URL(location.href);
+    if(params&&u.searchParams.has("fact")){
+      u.searchParams.delete("fact");u.searchParams.delete("rev");
+      history.replaceState(null,"",u);
+    }
+  }
+  function action(title,fn){
+    const b=element("button",title,"text-button");b.type="button";b.onclick=fn;
+    return b;
+  }
+  async function open(historyMode=false,restore=false){
+    const ticket=++sequence;
+    const s=scope(),filters={};
+    for(const key of ["host","visitor","conference"])if(s[key])filters[key]=s[key];
+    const years=[...YEARS,CURRENT].filter(y=>y!==2020&&
+      (historyMode?y<CURRENT:y>=Math.min(s.from,s.to)&&y<=Math.max(s.from,s.to)&&(y<CURRENT||+s.from===CURRENT)));
+    const from=Math.min(...years),to=Math.max(...years);
+    box.hidden=false;
+    toggle.setAttribute("aria-expanded","true");
+    toggle.textContent="Close discovery";
+    const body=element("div","Looking for a pattern…"),actions=element("div",null,"fact-actions");
+    body.setAttribute("role","status");
+    box.replaceChildren(body,actions);
+    try{
+      if(years.some(y=>y!==CURRENT))await loadArchive();
+      if(ticket!==sequence)return;
+      const games=years.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y]));
+      const pool=discoveries(games,filters,CURRENT,summary.freshness?.data_through?.slice(0,10));
+      const shared=restore&&pool.find(x=>x.category===params.get("fact"));
+      if(!pool.length||restore&&!shared){
+        body.textContent=restore?"This finding no longer qualifies. The games below reflect the latest data.":"No strong pattern for these teams and seasons. Try a wider selection.";
+        if(!historyMode)actions.append(action("Search all completed seasons",()=>open(true)));
+        return;
+      }
+      function display(item){
+        const metrics={category:item.category,surface};
+        const changed=restore&&params.get("rev")!==revision(item.text);
+        body.textContent=(changed?"Updated since sharing. ":"")+item.text;
+        const url=new URL("./game-attendance.html",location.href);
+        url.search=discoveryQuery(item,from,to);
+        previous.push(item);
+        if(previous.length>pool.length)previous.shift();
+        track("discovery_impression",metrics);
+        const explore=element("a","Explore","text-button");explore.href=url.href;
+        explore.onclick=()=>track("discovery_explore",metrics);
+        const share=action("Share",async()=>{
+          track("discovery_share",metrics);
+          const text=item.text+"\n"+url.href;
+          try{await navigator.clipboard.writeText(text);share.textContent="Copied"}
+          catch{window.prompt("Copy finding and link",text)}
+        });
+        actions.replaceChildren();
+        if(pool.length>1)actions.append(action("Another finding",()=>{
+          track("discovery_next",metrics);
+          restore=false;
+          display(pickDiscovery(pool,previous));
+          actions.firstChild.focus({preventScroll:true});
+        }));
+        actions.append(explore,share);
+        if(!historyMode&&pool.length<3)actions.append(action("All completed seasons",()=>open(true)));
+        if(restore){
+          track("discovery_filters",{...metrics,scope:filters.host&&filters.visitor?"matchup":Object.keys(filters).join("_")||"national"});
+          explore.href="#weekly-title";
+        }
+      }
+      display(shared||pickDiscovery(pool,previous));
+    }catch(error){
+      body.textContent="Could not load game discoveries. Close and retry.";
+      console.error(error);
+    }
+  }
+  close();
+  toggle.onclick=()=>box.hidden?open():close();
+  if(params?.has("fact")){
+    const u=new URL(location.href);
+    for(const k of ["fact","rev"])u.searchParams.set(k,params.get(k)||"");
+    history.replaceState(null,"",u);
+    open(false,true);
+  }
+  return close;
+}

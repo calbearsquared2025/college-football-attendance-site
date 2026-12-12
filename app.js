@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=3a7c8c5a86f6";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=976cb99e0e70";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -2688,7 +2688,9 @@ window.addEventListener("attendance-theme-change", () => {
   if (viewport && cohort.length && schoolIndex.size) {render();renderConferenceTrend();}
 });
 
+let closeDiscovery;
 function render() {
+  closeDiscovery?.();
   if(state.schoolId===null){hiddenWeeklySeries.clear();weeklySeriesSchoolId=null;}
   const allMapPoints=selectedPrograms(cohort,schoolIndex,locations,{...state,conference:"All"});
   mappedProgramCount=allMapPoints.filter(p=>p.mappable && projection([p.geo.longitude,p.geo.latitude])).length;
@@ -2728,6 +2730,19 @@ async function bootPublic() {
       data.games_2026?.season !== 2026 || !Array.isArray(data.games_2026.schools))
     throw new Error("Validated public attendance summary is missing or incomplete");
   const mapData = await d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json").catch(()=>null);
+  const discover=$("discover");
+  if(discover)discover.onclick=async()=>{
+    discover.disabled=true;
+    try{
+      const module=await import(discover.dataset.module);
+      closeDiscovery=module.mapDiscovery(data,()=>({
+        from:state.baseline,to:state.target,host:state.schoolId?String(state.schoolId):null,
+        conference:state.mapFocus==="conference"?state.conference:null
+      }));
+      discover.onclick();
+    }catch{discover.textContent="Try discovery again"}
+    finally{discover.disabled=false}
+  };
   membershipRows = data.memberships;
   cohort = data.cohort;
   schools = data.schools.map(normalizeSchool);

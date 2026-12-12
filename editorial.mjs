@@ -132,3 +132,152 @@ function conferences({series,from,to,level=false,mode="historical"}){
 }
 
 export {qualified,national,historical,season,conferences};
+
+// Game discoveries use the same formatting as annual takeaways, but never annual totals.
+function groups(rows,key){
+  const result=new Map();
+  for(const row of rows){
+    const k=key(row);
+    if(!result.has(k))result.set(k,[]);
+    result.get(k).push(row);
+  }
+  return [...result.values()];
+}
+const average=(rows,key="attendance")=>rows.reduce((s,g)=>s+g[key],0)/rows.length;
+export function crowdProfile(rows){
+  if(!rows.length)return null;
+  const a=rows.map(g=>g.attendance).sort((a,b)=>a-b), n=a.length, mid=Math.floor(n/2);
+  const avg=average(rows),total=a.reduce((s,v)=>s+v,0),top=a.at(-1)+(a.at(-2)??0);
+  return {avg,median:(a[mid]+a[Math.floor((n-1)/2)])/2,
+    cv:avg?100*Math.sqrt(a.reduce((s,v)=>s+(v-avg)**2,0)/n)/avg:null,
+    share:total?100*top/total:null,trim:n>2?(total-top)/(n-2):null};
+}
+export function premiums(rows,matchup=false){
+  const valid=rows.filter(g=>finite(g.relative)&&g.opponent);
+  return groups(valid,g=>JSON.stringify([matchup?g.schoolId:null,g.opponent])).map(a=>{
+    const relative=average(a,"relative"),above=a.filter(g=>g.delta>0).length;
+    const same=relative>0?above:a.filter(g=>g.delta<0).length;
+    return {sample:a,first:a[0],n:a.length,hosts:new Set(a.map(g=>g.schoolId)).size,
+      years:new Set(a.map(g=>g.season)).size,delta:average(a,"delta"),relative,above,same};
+  });
+}
+export function yearList(rows){
+  const years=[...new Set(rows.map(g=>g.season))].sort((a,b)=>a-b),runs=[];
+  for(const y of years){
+    if(runs.at(-1)?.[1]===y-1)runs.at(-1)[1]=y;
+    else runs.push([y,y]);
+  }
+  return runs.map(([a,b])=>a===b?a:a+"–"+b).join(", ");
+}
+export function discoveries(games,scope={},current=2026,through=""){
+  const {host,visitor,conference}=scope;
+  const rows=games.filter(g=>finite(g.relative)&&(!host||g.schoolId===host)&&
+    (!visitor||g.opponent===visitor)&&(!conference||g.conference===conference));
+  if(!rows.length)return [];
+  const labelPeriod=sample=>yearList(sample)+(sample.some(g=>g.season===current)?" through "+through:"");
+  const result=[];
+  function add(category,filters,group,body,magnitude,n,consistency=1,relative=false,sample=rows){
+    const period=labelPeriod(sample);
+    const subject=filters.host||filters.visitor||conference||"FBS";
+    const context=conference&&category!=="league"?conference+" hosts · ":"";
+    result.push({category,subject,filters:{...scope,...filters},group,relative,
+      text:period+" · "+context+body,
+      score:Math.log2(n+1)*consistency*(1+Math.min(2,Math.abs(magnitude)/20))});
+  }
+  for(const pair of [true,false]){
+    if(!pair&&host)continue;
+    for(const {sample,first:g,n,hosts,years,relative,same} of premiums(rows,pair)){
+      const d=100*relative;
+      if(pair?(years<4||Math.abs(d)<5):(n<5||hosts<5||Math.abs(d)<7))continue;
+      if(same/n<.75)continue;
+      const place=pair?g.opponent+" at "+g.school:g.opponent+" visits to "+hosts+" hosts";
+      const dir=d>0?"above":"below";
+      add(pair?"matchup":"visitor",{...(pair?{host:g.schoolId}:{}),visitor:g.opponent},"season",
+        `${place} · Crowds averaged ${pct(d)} ${dir} the host’s usual attendance. ${same} of ${n} visits were ${dir} usual.`,
+        d,n,same/n,true,sample);
+    }
+  }
+  if(visitor)return result;
+  if(!host){
+    const national=games.filter(g=>finite(g.relative));
+    const endpoints=[Math.min(...rows.map(g=>g.season)),Math.max(...rows.map(g=>g.season))];
+    const [y,z]=endpoints;
+    if(y<z&&z<current){
+      const compare=pool=>{
+        const matched=groups(pool,g=>g.schoolId).filter(a=>endpoints.every(t=>a.some(g=>g.season===t))).flat();
+        const sets=endpoints.map(t=>matched.filter(g=>g.season===t));
+        return {n:new Set(matched.map(g=>g.schoolId)).size,d:change(...sets.map(s=>average(s)))};
+      };
+      const base=compare(national);
+      for(const league of groups(rows,g=>g.conference)){
+        const {n,d}=compare(league),name=league[0].conference;
+        if(n>=6&&base.n>=80&&Math.abs(d-base.d)>=8&&Math.abs(d)>=4){
+          const desc=`From ${y} to ${z}, home attendance per game ${movement(d)} for ${n} schools in ${name} in both years. Nationally, it ${movement(base.d)} across ${base.n} returning hosts.`;
+          add("league",{conference:name},"season",desc,d-base.d,n,1,false,league);
+        }
+      }
+    }
+  }
+  for(const a of groups(rows,g=>g.schoolId)){
+    const g=a[0],name=g.school,f={host:g.schoolId},n=a.length;
+    const schoolFact=(category,filters,group,body,magnitude,count,consistency=1)=>
+      add(category,filters,group,body,magnitude,count,consistency,false,a);
+    const seasons=groups(a,g=>g.season).sort((a,b)=>a[0].season-b[0].season);
+    const p=crowdProfile(a);
+    if(n>=6&&p.cv!=null){
+      if(p.cv<=3||p.cv>=25)schoolFact("spread",f,"distribution",
+        `${name} reported an average of ${fmt(p.avg)} across ${n} home games. The standard deviation was ${pct(p.cv)} of that average.`,
+        p.cv<=3?30:p.cv,n);
+      if(n<=9&&seasons.length===1&&p.trim<.86*p.avg)schoolFact("concentration",f,"week",
+        `${name}’s two biggest crowds accounted for ${pct(p.share)} of reported attendance in ${n} home games. Without those two, the average drops from ${fmt(p.avg)} to ${fmt(p.trim)}.`,100*(1-p.trim/p.avg),n);
+    }
+    if(n>=6){
+      const sorted=[...a].sort((x,y)=>y.attendance-x.attendance),best=sorted[0];
+      if(best.attendance>sorted[1].attendance*1.02&&best.attendance>1.2*p.avg)
+        schoolFact("peak",f,"season",`${name}’s largest reported crowd in ${n} qualifying home games was ${fmt(best.attendance)} against ${best.opponent} on ${best.date}, ${pct(change(p.avg,best.attendance))} above its average.`,change(p.avg,best.attendance),n);
+    }
+    // Require repeated within-season contrasts in the same direction.
+    for(const [cat,group,test,left,right] of [
+      ["calendar","day",x=>x.day>0&&x.day<6,"on weekdays","on weekends"],
+      ["opponents","kind",x=>x.kind==="Same conference","against conference members","against other opponents"],
+      ["timing","month",x=>x.month<="09","through September","from October onward"]]){
+      const yes=a.filter(test),no=a.filter(x=>!test(x));
+      if(Math.min(yes.length,no.length)<5)continue;
+      const d=change(average(no),average(yes));
+      if(!finite(d)||Math.abs(d)<10)continue;
+      const both=seasons.filter(s=>s.some(test)&&s.some(x=>!test(x)));
+      const agree=both.filter(s=>(average(s.filter(test))-average(s.filter(x=>!test(x))))*d>0);
+      if(both.length>=3&&agree.length>=.75*both.length)
+        schoolFact(cat,f,group,`${name} averaged ${fmt(average(yes))} ${left} (${yes.length} games) and ${fmt(average(no))} ${right} (${no.length}). The gap ran the same way in ${agree.length} of ${both.length} seasons with both.`,d,n,agree.length/both.length);
+    }
+    if(seasons.length<2||seasons.at(-1)[0].season===current)continue;
+    const first=seasons[0],last=seasons.at(-1),y=first[0].season,z=last[0].season;
+    const d=change(average(first),average(last));
+    if(Math.abs(d)>=15&&Math.min(first.length,last.length)>=6)
+      schoolFact("change",f,"season",`${name}’s reported home average ${movement(d)}, from ${fmt(average(first))} in ${y} (${first.length} games) to ${fmt(average(last))} in ${z} (${last.length}).`,d,first.length+last.length);
+    if(first[0].conference!==last[0].conference&&![first,last].some(s=>s[0].conference.includes("Independent"))){
+      const mix=s=>s.filter(x=>x.kind==="Same conference").length;
+      if(Math.abs(mix(first)/first.length-mix(last)/last.length)>=.2)
+        schoolFact("alignment",f,"kind",`${name} hosted fellow ${first[0].conference} members in ${mix(first)} of ${first.length} home games in ${y}. In ${z}, ${mix(last)} of ${last.length} were against fellow ${last[0].conference} members.`,25,first.length+last.length);
+    }
+    const pre=a.filter(x=>x.season>=2017&&x.season<=2019),post=a.filter(x=>x.season>=2021&&x.season<=2023);
+    if(pre.length>=15&&post.length>=15&&new Set([...pre,...post].map(x=>x.season)).size===6){
+      const diff=change(average(pre),average(post));
+      if(Math.abs(diff)>=12)schoolFact("eras",f,"season",`${name} averaged ${fmt(average(post))} at home in 2021–23 (${post.length} games), ${pct(diff)} ${diff>0?"above":"below"} 2017–19 (${fmt(average(pre))} across ${pre.length} games).`,diff,pre.length+post.length);
+    }
+  }
+  return result;
+}
+
+// Prefer uncommon categories and avoid recently shown teams even across categories.
+export function pickDiscovery(pool,recent=[],random=Math.random){
+  const unseen=pool.filter(x=>!recent.some(r=>r.text===x.text));
+  const options=unseen.length?unseen:pool.filter(x=>x.text!==recent.at(-1)?.text);
+  const variety=options.filter(x=>!recent.slice(-4).some(r=>r.subject===x.subject||r.filters.visitor&&r.filters.visitor===x.filters.visitor));
+  const choices=variety.length?variety:options;
+  const counts=new Map();
+  for(const x of choices)counts.set(x.category,(counts.get(x.category)||0)+1);
+  const weights=choices.map(x=>x.score/counts.get(x.category)*(recent.at(-1)?.category===x.category?.15:1));
+  let point=random()*weights.reduce((s,w)=>s+w,0);
+  return choices.find((_,i)=>(point-=weights[i])<=0)??choices.at(-1);
+}
