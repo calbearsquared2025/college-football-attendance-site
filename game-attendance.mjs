@@ -1,6 +1,6 @@
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
-const YEARS=[2025,2024,2023,2022,2021];
+const YEARS=[2025,2024,2023,2022,2021,2020,2019,2018,2017,2016,2015,2014,2013];
 let archive;
 export function prepareHistory(year,record){
   return record.schools.flatMap(([id,name,conference,points])=>{
@@ -154,7 +154,7 @@ async function boot(){
       $(ids[key]).replaceChildren(new Option(allLabels[key],"all"),...values[key].map(v=>new Option(labels[key](v),String(v))));
     }
     const through=summary.freshness?.data_through?.slice(0,10);
-    status.textContent=span+" · "+fmt.format(games.length)+(expected>games.length?" of "+fmt.format(expected):"")+" home games reported"+(end===CURRENT&&through?" · Through "+dateLabel(through):"")+(start<=2020&&end>=2020?" · 2020 spectator restrictions":"");
+    status.textContent=span+" · "+fmt.format(games.length)+(expected>games.length?" of "+fmt.format(expected):"")+" home games reported"+(end===CURRENT&&through?" · Through "+dateLabel(through):"")+(start<=2020&&end>=2020?" · 2020 includes restricted and closed games":"");
     let page=0,visitorPage=0,metric="absolute",visitorSort="delta",visitorDirection="desc",state={...EMPTY_FILTERS};
     const size=10,allowed=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.map(String)]));
 
@@ -209,7 +209,7 @@ async function boot(){
       const omit=distribution?["min","max"]:[key],pool=filterGames(games,state,omit);
       const buckets=distribution?attendanceBuckets(games):[];
       const data=distribution?buckets.map(b=>({key:String(b.min),label:(b.min/1000)+"k",full:fmt.format(b.min)+"–"+fmt.format(b.max),range:b,...summarize(pool.filter(g=>g.attendance>=b.min&&g.attendance<=b.max))})):
-        values[key].map(v=>({key:String(v),label:key==="season"?"’"+String(v).slice(-2):key==="kind"?(v.startsWith("Same")?"Same league":"Other") :key==="week"||key==="homeNo"?String(v):key==="conference"?(CONFERENCE_SHORT[v]||v):labels[key](v).slice(0,3),full:labels[key](v),...summarize(pool.filter(g=>String(g[key])===String(v)))}));
+        values[key].map(v=>({key:String(v),label:key==="season"?String(v).slice(-2):key==="kind"?(v.startsWith("Same")?"Same league":"Other") :key==="week"||key==="homeNo"?String(v):key==="conference"?(CONFERENCE_SHORT[v]||v):labels[key](v).slice(0,3),full:labels[key](v),...summarize(pool.filter(g=>String(g[key])===String(v)))}));
       const schoolSelected=state.host!=="all"||state.visitor!=="all";
       const actual=schoolSelected&&data.some(d=>d.count>0)&&data.every(d=>d.count<=1);
       const relative=!distribution&&metric==="relative",getVal=d=>distribution?d.count:relative?d.relative:d.average;
