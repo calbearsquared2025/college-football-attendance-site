@@ -50,16 +50,16 @@
       <div><dt>Change per game</dt><dd>Ending average − starting average.</dd></div>
       <div><dt>Percentage change</dt><dd>(Ending average − starting average) ÷ starting average × 100. The starting average must be positive.</dd></div>
     </dl>
-    <p>Annual changes compare schools with qualifying data in both seasons. Game Attendance includes all reporting hosts in the selected period, so national averages can differ between views. Missing figures stay blank; confirmed spectator-free games count as zero.</p>
+    <p>Annual changes compare schools with qualifying data in both seasons. All-school level averages and historical membership series can change when schools enter, leave or reclassify; they are not fixed-cohort comparisons. Game Attendance includes all reporting hosts in the selected period, including some transitional seasons omitted from NCAA annual tables, so averages can differ between views. Missing figures stay blank; confirmed spectator-free games count as zero.</p>
   </section>
 
   <section id="views" class="methodology-section">
     <h2>What can affect a comparison</h2>
-    <p><strong>Game Attendance.</strong> The <a href="./game-attendance.html">game explorer</a> covers 2012–2026. It covers FBS home games, including reviewed home-hosted conference championships, CFP games and bowls credited as home attendance. Postseason games are identified individually and included by default; turn them off to recalculate game and rivalry comparisons using regular-season games alone. Official annual totals stay fixed. Neutral-site games are excluded from home averages. Annual figures retain NCAA scope.</p>
-    <p><strong>Usual crowd.</strong> Each game is compared with the host’s other reported home games that season, before filtering (at least four, with a positive average). Percentage differences use that baseline. Crowds by visiting team averages eligible visits (minimum four); the schedule and host mix matter, not just the visitor. These figures do not measure away-fan turnout.</p>
+    <p><strong>Game Attendance.</strong> The <a href="./game-attendance.html">game explorer</a> covers 2012–2026. It covers FBS home games, including reviewed home-hosted conference championships, CFP games and bowls credited as home attendance. Postseason games are identified individually and included by default; turn them off to recalculate game and rivalry comparisons using regular-season games alone. Official annual totals stay fixed. Neutral-site games are excluded from game-explorer home averages. Published NCAA annual figures retain the NCAA’s credited-home scope; reconstructed annual figures (2021–2024) follow their documented source coverage. Reviewed regular-season designated-home games at alternate venues are included and labeled; they are excluded from usual-crowd and rivalry premiums. Unreviewed designated-home and true neutral games can still create differences between the annual series and game archive.</p>
+    <p><strong>Usual crowd.</strong> Each comparable game is compared with the host’s other reported home games that season, excluding reviewed alternate-venue games, before filtering (at least four, with a positive average). Percentage differences use that baseline. Crowds by visiting team averages eligible visits (minimum four); the schedule and host mix matter, not just the visitor. These figures do not measure away-fan turnout.</p>
     <p><strong><a href="./game-attendance.html?view=rivalries">Rivalries.</a></strong> Compare both hosts against their other home games, excluding every meeting with the opposing team that season. Verified neutral-site meetings appear separately where available; coverage is partial. They are not included in home averages or pooled into a mixed-venue premium.</p>
     <p><strong>Discover a finding.</strong> Findings follow the selected school, visitor or historical host conference. The trends page searches completed archive seasons; game-page discoveries use the selected period and ignore finer filters. Findings are descriptive, not causal or predictive. Shared links recalculate when data change.</p>
-    <p><strong>Conference membership.</strong> Historical membership uses actual members each season; fixed membership tracks the 2026 members backward. Incomplete group seasons are omitted. Optional lineages connect the Pac-10/Pac-12 and Big East/American.</p>
+    <p><strong>Conference membership.</strong> Historical membership uses actual members each season; fixed membership tracks the 2026 members backward. Incomplete group seasons are omitted. Conference figures pool credited home games and may differ from NCAA conference summaries that also credit neutral games. Optional lineages connect the Pac-10/Pac-12 and Big East/American.</p>
     <p id="disruptions"><strong>Unusual seasons.</strong> Notes flag spectator restrictions, temporary venues and renovations. Reported figures remain in charts. Relative game comparisons exclude 2020 and Hawaiʻi’s 2021 home games. Venue-sensitive discoveries may be contextualized or omitted.</p>
     <details id="game-methods">
       <summary>Game sources, comparisons and capacity rules</summary>
@@ -117,7 +117,7 @@
         !Number.isInteger(audit.qualifying_games) || audit.matched_games > audit.qualifying_games)
       throw new Error("Invalid provisional audit");
     const when = new Date(audit.data_through).toLocaleDateString("en-US", {
-      timeZone: "UTC", year: "numeric", month: "long", day: "numeric"
+      timeZone: "America/Los_Angeles", year: "numeric", month: "long", day: "numeric"
     });
     const label = "2026 data through " + when + " (provisional)";
     nodes.forEach(node => {node.textContent = label;});

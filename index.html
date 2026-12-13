@@ -14,13 +14,13 @@
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=3063914346c8"></script>
+  <script type="module" src="./app.js?v=1a850128bfab"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
 <main id="explore">
   <nav class="site-nav" aria-label="Site navigation"><span aria-current="page">Attendance Trends</span><a class="game-entry" href="./game-attendance.html">Game Attendance</a><a href="./game-attendance.html?view=rivalries">Rivalries</a><a href="./methodology.html">Methodology</a></nav>
-  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">Explore attendance since 2001, compare schools and conferences, and see how rivalries draw crowds.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=f10c878f5e2d">Discover a finding</button></div>
+  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">Explore attendance since 2001, compare schools and conferences, and see how rivalries draw crowds.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=5d94db5ed020">Discover a finding</button></div>
   <section id="discovery" aria-label="Attendance discovery" hidden></section>
   <div class="analysis-panel explorer-panel">
   <section class="controls-bar" aria-label="Attendance explorer controls">
@@ -53,7 +53,7 @@
 
   <section class="map-layout" aria-label="Geographic attendance explorer">
     <div class="map-card">
-      <div class="map-topline"><h2 id="mapTitle">Change in home attendance</h2><button type="button" class="text-button attendance-filter-toggle" id="attendanceFilterToggle" aria-label="Filter attendance" aria-expanded="false" aria-controls="attendanceFilterPanel"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg><span id="attendanceFilterLabel">Filter</span></button><div class="map-topline-tools"><span id="mapRange">2025 → 2026</span><span id="comparisonNotice" role="status">2026 provisional through Nov. 30</span><button id="clearMapSelection" type="button" class="clear-map-selection" hidden>Clear selection</button></div></div>
+      <div class="map-topline"><h2 id="mapTitle">Change in home attendance</h2><button type="button" class="text-button attendance-filter-toggle" id="attendanceFilterToggle" aria-label="Filter attendance" aria-expanded="false" aria-controls="attendanceFilterPanel"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg><span id="attendanceFilterLabel">Filter</span></button><div class="map-topline-tools"><span id="mapRange">2025 → 2026</span><span id="comparisonNotice" role="status">2026 provisional</span><button id="clearMapSelection" type="button" class="clear-map-selection" hidden>Clear selection</button></div></div>
     <div id="attendanceFilterPanel" class="attendance-minimum" role="group" aria-labelledby="minimumAttendanceLabel" hidden>
       <span id="minimumAttendanceLabel">2026 attendance range</span>
       <label class="attendance-bound"><span>Min</span><input id="minimumAttendanceNumber" type="number" min="0" max="120000" step="1" value="0" inputmode="numeric" aria-label="Minimum attendance" aria-describedby="minimumAttendanceHelp"></label>

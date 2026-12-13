@@ -158,7 +158,8 @@ document.addEventListener("click",event=>{
 });
 const themeColor = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 function formattedChange(value,metric) {
-  // Keep the underlying sign when a tiny nonzero percentage rounds to ±0.0%.
+  // Preserve direction without displaying a misleading signed zero.
+  if(metric==="pct"&&Number.isFinite(value)&&value!==0&&Math.abs(value)<0.05)return value>0?"+<0.1%":"−<0.1%";
   return changeFormat(value,metric);
 }
 function fansDelta(value) {
@@ -199,7 +200,7 @@ function ytdDataThroughLabel() {
   if (!ytdThrough) return null;
   const date=new Date(ytdThrough);
   return Number.isNaN(date.getTime())?null:date.toLocaleDateString("en-US",{
-    month:"short",day:"numeric",year:"numeric",timeZone:"UTC"
+    month:"short",day:"numeric",year:"numeric",timeZone:"America/Los_Angeles"
   });
 }
 let pilotGames = [];
@@ -410,7 +411,7 @@ function syncMapFocusControls() {
   $("mapCustomGroupControls").hidden=state.mapFocus!=="custom";
   $("conferenceFilter").value=state.conference;
   $("schoolFilter").value=state.schoolId===null?"":String(state.schoolId);
-  $("clearMapSelection").hidden=state.mapFocus==="all" && state.schoolId===null;
+  $("clearMapSelection").hidden=["all","school"].includes(state.mapFocus) && state.schoolId===null;
   const level=state.metric==="attendance";
   $("baselineYearField").hidden=level;
   $("comparisonDivider").hidden=level;
@@ -423,10 +424,11 @@ function syncMapFocusControls() {
     :state.mapFocus==="p4"
       ? `P4: ACC, Big Ten, Big 12 and SEC membership in ${state.target}; same schools tracked across selected years. The 2026 Pac-12 is separate.`
       :state.mapFocus==="custom"
-        ? `${state.groupIds.length} schools in your custom group; add schools above.`
+        ? `${state.groupIds.length} ${state.groupIds.length===1?"school":"schools"} in your custom group; add schools above.`
         :state.mapFocus==="conference"
           ? `Conference: ${state.conference} (2026 membership), tracked across selected years.`
-          :"";
+          :state.mapFocus==="school"&&state.schoolId===null?"Choose a school to highlight its attendance.":"";
+  if(note&&state.schoolId!==null&&attendanceRangeActive()&&!mapPoints.some(p=>p.school_id===state.schoolId))note.textContent="Selected school is outside the attendance range; its details remain available.";
   if(note)note.hidden=!note.textContent;
 }
 
@@ -1167,6 +1169,8 @@ function renderSchoolCard() {
   const change = state.target===2026 ?
     compareProvisionalYtd(before,after,"pct") : compareSchool(before,after,"pct");
   $("selectedName").textContent = item.school_name;
+  $("selectedName").title=item.school_name;
+  for(const id of ["selectedBefore","selectedNow","selectedAbsolute","selectedDifference"])$(id).title=item.school_name+" · reported home attendance";
   prependMark($("selectedName"),"school",state.schoolId,2026,22);
   $("selectedConference").textContent = `${item.conference_2026} (2026)`;
   prependMark($("selectedConference"),"conference",item.conference_2026,2026,18);
@@ -1189,7 +1193,7 @@ function renderSchoolCard() {
       : `${row.reported_home_games} of ${row.completed_home_games} games reported`;
     return `${year}: ${label}, ${games}` +
       (row.missing_home_games ? ` (${row.missing_home_games} missing)` : "") +
-      (row.data_through ? `, updated ${row.data_through.slice(0,10)}` : "");
+      (row.data_through ? `, updated ${new Date(row.data_through).toLocaleDateString("en-US",{timeZone:"America/Los_Angeles",month:"short",day:"numeric",year:"numeric"})}` : "");
   };
   $("selectedCoverage").textContent = after ? coverageText(after,state.target)
     : candidate ? `${state.target}: CFBD ${candidate.verification_status.replaceAll("_"," ")}; not qualified for annual trends`
@@ -1407,7 +1411,7 @@ function renderMovers() {
     const context=row?appendRankingName(name,row,conferences,18):[];
     if(!row)name.textContent="No qualifying result";
     const value=entry.querySelector(".mover-value");value.replaceChildren();
-    if(!row){value.textContent="—";button.onclick=null;continue;}
+    if(!row){value.textContent="—";button.title="No qualifying result";button.onclick=null;continue;}
     const aLevel=id==="highestAverage"||id==="lowestAverage";
     value.append(document.createTextNode(aLevel?attendanceFormat(row.average):byAbsolute?fansDelta(row.difference):formattedChange(row.pct,"pct")));
     const detail=document.createElement("small");
@@ -1724,6 +1728,7 @@ function renderAveragesSummary(levelMode,allPoints) {
   for(const cell of document.querySelectorAll(".key-school-cell,.key-school-col"))cell.hidden=!selected;
   $("keyComparisonTable").classList.toggle("has-school",selected);
   $("keyOverallHeading").textContent="All FBS";
+  $("keyOverallHeading").title=levelMode?"All reporting schools in the selected season":"Only schools with qualifying attendance in both selected seasons";
   $("keyPercentRow").hidden=levelMode;
   $("baselineAverageLabel").textContent=levelMode?"REPORTED HOME GAMES":beforeYear+" AVG / GAME";
   $("targetAverageLabel").textContent=afterLabel+" AVG / GAME";
@@ -1754,8 +1759,8 @@ function renderAveragesSummary(levelMode,allPoints) {
   // Individual-school selection does not narrow school-distribution or ranking statistics.
   // An active attendance range still narrows that population.
   $("keyDistributionScope").textContent=(scope==="All FBS"&&filtered?"Filtered schools":scope+(filtered?" (filtered)":""));
-  $("keyPopulationNote").hidden=schoolSelected;
-  $("keyPopulationNote").textContent=state.mapFocus==="conference"&&groupSelected?"2026 conference membership · game-weighted averages":"Game-weighted averages";
+  $("keyPopulationNote").hidden=false;
+  $("keyPopulationNote").textContent=(levelMode?"Reporting schools":"Same schools in both seasons")+" · game-weighted averages"+(state.mapFocus==="conference"&&groupSelected?" · 2026 conference membership":"");
 }
 function renderStats(allPoints) {
   const levelMode = state.metric === "attendance" || state.target <= state.baseline;
@@ -2698,15 +2703,10 @@ function render() {
   mappedProgramCount=allMapPoints.filter(p=>p.mappable && projection([p.geo.longitude,p.geo.latitude])).length;
   mapPoints=allMapPoints.filter(point=>meetsMinimumAttendance(point,state.minimumAttendance,state.maximumAttendance===ATTENDANCE_RANGE_MAX?Infinity:state.maximumAttendance));
   const qualifyingIds=new Set(mapPoints.map(point=>point.school_id));
-  // A filtered-out school must not remain selected or selectable in the map picker.
-  if(state.schoolId!==null && !qualifyingIds.has(state.schoolId)){
-    hideTooltip();
-    state.schoolId=null;state.comparisonSchoolIds=[];state.mapFocus="all";
-    $("schoolBFilter").value="";
-    hiddenWeeklySeries.clear();weeklySeriesSchoolId=null;
-  }
+  // Filter map and ranking populations, not the independently selected school.
+  if(state.schoolId!==null && !qualifyingIds.has(state.schoolId))hideTooltip();
   for(const option of $("schoolFilter").options){
-    if(option.value)option.disabled=!qualifyingIds.has(Number(option.value));
+    if(option.value)option.disabled=Number(option.value)!==state.schoolId&&!qualifyingIds.has(Number(option.value));
   }
   syncMapFocusControls();
   syncMinimumAttendanceControls();
