@@ -961,3 +961,33 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .school-explore-links a,.school-explore-links .text-button{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:12px;padding:4px 0;line-height:1.4}
 @media(max-width:620px){.site-nav{grid-template-columns:repeat(4,minmax(0,1fr));font-size:11px}.site-nav>a,.site-nav>span{padding:8px 2px}.page-intro .product-deck{font-size:12px}.school-explore-links a,.school-explore-links .text-button{min-height:32px;display:inline-flex;align-items:center}}
 @media(max-width:380px){.map-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}}
+
+/* Discovery: editorial hierarchy, compact dates and short actions. */
+#discovery{position:relative;max-width:76ch;padding:8px 30px 8px 12px;margin:0 0 10px;font-family:inherit;line-height:1.35}
+.fact-headline{font:600 18px/1.32 "Source Serif 4",Georgia,serif;color:var(--ink)}
+.fact-detail{font-size:13px;line-height:1.45;margin-top:4px}
+.fact-meta{font-size:11px;color:var(--soft);margin-top:5px}
+.fact-close{position:absolute;right:0;top:0;display:grid;place-items:center;width:28px;height:28px;background:none;border:0;color:var(--ink);font-size:22px;cursor:pointer}
+.fact-actions{gap:0 14px;margin-top:3px}
+.fact-footer{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin-top:3px}
+.fact-note{font-size:10px;color:var(--soft)}
+.fact-footer select{font-size:11px;max-width:100%;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:3px;padding:2px 4px}
+#discover[hidden]{display:none!important}
+@media(max-width:620px){.fact-headline{font-size:16px}.fact-detail{font-size:12px}.fact-actions .text-button{min-height:28px}.fact-close{width:32px;height:32px}}
+
+/* Map controls share the header rather than taking a dedicated filter row. */
+.map-topline{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:3px 0 6px}
+.map-topline-tools{grid-column:1/-1;justify-content:flex-start;margin-left:0;gap:5px 10px}
+.map-topline-tools #comparisonNotice{font-size:10px;color:var(--soft)}
+.map-topline-tools #comparisonNotice[hidden]{display:none}
+.map-topline-tools #clearMapSelection{margin-left:auto}
+.map-topline .attendance-filter-toggle{display:inline-flex;align-items:center;gap:4px;grid-column:2;justify-self:end;white-space:nowrap;min-height:30px;padding:4px 6px}
+.map-topline .attendance-filter-toggle span{font-size:11px;color:inherit}
+.map-topline .attendance-filter-toggle::after{display:none}
+.map-topline .attendance-filter-toggle.filter-active{color:var(--rise);border-color:var(--rise);font-weight:700}
+.map-card>.attendance-minimum{margin:2px 0 8px;padding:7px 0;border-top:1px solid var(--rule)}
+.map-zoom{gap:0;bottom:5px;right:5px;border:1px solid var(--field-border);border-radius:4px;background:var(--surface);overflow:hidden}
+.map-zoom button,.map-zoom #zoomReset{display:grid;place-items:center;width:32px;height:32px;min-width:32px;min-height:32px;border:0;border-radius:0;background:var(--surface);color:var(--ink);padding:0;font-size:17px}
+.map-zoom button+button{border-left:1px solid var(--field-border)}
+.map-zoom button:focus-visible{outline-offset:-2px}
+@media(max-width:620px){.page-intro #nationalTakeaway{min-height:4.2em}.map-topline h2{font-size:17px}.map-topline .attendance-filter-toggle{min-height:32px}.map-zoom button,.map-zoom #zoomReset{width:44px;height:44px;min-width:44px;min-height:44px}}

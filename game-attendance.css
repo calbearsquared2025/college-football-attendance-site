@@ -187,3 +187,8 @@
 .game-main .page-intro .product-deck{flex:0 0 100%}
 .pair-line .text-button{font-size:12px;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:620px){.game-main .game-more,.game-main .game-filter-actions{grid-row:3}.game-main .game-controls{gap:6px 8px}.game-main .game-controls>.field select{height:40px}.game-main .game-more[open]{z-index:0}.game-main .game-filter-actions{padding-top:6px}.game-main .game-more>summary{max-width:50%}}
+
+/* Rivalries have their own navigation destination; keep the legacy disclosure for closing that view only. */
+.game-main:not(.rivalry-view) #rivalry{display:none}
+
+.postseason-toggle{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink);min-height:32px}.postseason-toggle input{accent-color:var(--rise);width:16px;height:16px}.game-postseason-label{font-size:11px;color:var(--soft);margin-top:2px}

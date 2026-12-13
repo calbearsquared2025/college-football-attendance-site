@@ -720,8 +720,8 @@ export function aggregate2026Ytd(gameRows, cohort, asOf = null) {
   const exceptions = [];
   for (const game of gameRows) {
     if (Number(game.season) !== 2026) throw new Error("Unexpected season in 2026 YTD snapshot");
-    if (Number(game.completed) !== 1 || game.season_type !== "regular" ||
-      Number(game.neutral_site) !== 0 || game.home_classification !== "fbs") continue;
+    if (Number(game.completed) !== 1 || game.home_classification !== "fbs" ||
+      !((game.season_type === "regular" && Number(game.neutral_site) === 0) || game.credited_home === true)) continue;
     const kickoff = Date.parse(game.start_date);
     if (!Number.isFinite(kickoff) || kickoff > cutoff) continue;
     const row = rows.get(Number(game.home_team_id));
@@ -783,8 +783,7 @@ export function overlay2026OfficialGames(cfbdGames, officialGames) {
     const official = byId.get(String(game.game_id));
     if (!official) return game;
     if (Number(official.school_id)!==Number(game.home_team_id) ||
-        Number(game.completed)!==1 || game.season_type!=="regular" ||
-        Number(game.neutral_site)!==0)
+        Number(game.completed)!==1 || (game.credited_home!==true && (game.season_type!=="regular" || Number(game.neutral_site)!==0)))
       throw new Error("Official pilot game does not match qualifying CFBD schedule");
     return {...game, attendance:String(official.attendance),
       attendance_source:official.source_type || "official_conference_2026_pilot", source_url:official.source_url};

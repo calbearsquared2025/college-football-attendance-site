@@ -169,31 +169,38 @@ export function yearList(rows){
   }
   return runs.map(([a,b])=>a===b?a:a+"–"+b).join(", ");
 }
+export function discoveryPeriod(rows){
+  const years=rows.map(g=>g.season).filter(Number.isFinite);
+  if(!years.length)return "";
+  const first=Math.min(...years),last=Math.max(...years);
+  return first===last?String(first):first+"–"+last;
+}
 export function discoveries(games,scope={},current=2026,through="",disruptions=[]){
+  games=games.filter(g=>g.season>=2012&&g.season!==2020);
   const {host,visitor,conference}=scope;
   const rows=games.filter(g=>finite(g.relative)&&(!host||g.schoolId===host)&&
     (!visitor||g.opponent===visitor)&&(!conference||g.conference===conference));
   if(!rows.length)return [];
-  const labelPeriod=sample=>yearList(sample)+(sample.some(g=>g.season===current)?" through "+through:"");
   const result=[];
-  function add(category,filters,group,body,magnitude,n,consistency=1,relative=false,sample=rows){
-    const period=labelPeriod(sample);
+  function add(category,filters,group,headline,detail,magnitude,n,consistency=1,relative=false,sample=rows){
+    const period=discoveryPeriod(sample),currentSample=sample.some(g=>g.season===current);
     const subject=filters.host||filters.visitor||conference||"FBS";
-    const context=conference&&category!=="league"?conference+" hosts · ":"";
-    result.push({category,subject,filters:{...scope,...filters},group,relative,
-      text:period+" · "+context+body,
+    const context=conference&&category!=="league"?conference+" hosts":"";
+    result.push({category,subject,filters:{...scope,...filters},group,relative,headline,detail,period,context,currentSample,
+      text:[headline,detail,period+(currentSample&&through?" (provisional through "+through+")":""),context].filter(Boolean).join(" "),
       score:Math.log2(n+1)*consistency*(1+Math.min(2,Math.abs(magnitude)/20))});
   }
   for(const pair of [true,false]){
     if(!pair&&host)continue;
     for(const {sample,first:g,n,hosts,years,relative,same} of premiums(rows,pair)){
       const d=100*relative;
-      if(pair?(years<4||Math.abs(d)<5):(n<5||hosts<5||Math.abs(d)<7))continue;
+      if(pair?(years<4||Math.abs(d)<10):(n<5||hosts<5||Math.abs(d)<15))continue;
       if(same/n<.75)continue;
-      const place=pair?g.opponent+" at "+g.school:g.opponent+" visits to "+hosts+" hosts";
+      const place=pair?g.opponent+" at "+g.school:g.opponent+" away games";
       const dir=d>0?"above":"below";
       add(pair?"matchup":"visitor",{...(pair?{host:g.schoolId}:{}),visitor:g.opponent},"season",
-        `${place} · Crowds averaged ${pct(d)} ${dir} the host’s usual attendance. ${same} of ${n} visits were ${dir} usual.`,
+        `${place}: crowds averaged ${pct(d)} ${dir} usual.`,
+        `${same} of ${n} visits drew crowds ${dir} the host’s usual attendance${pair?"":" across "+hosts+" hosts"}.`,
         d,n,same/n,true,sample);
     }
   }
@@ -211,39 +218,40 @@ export function discoveries(games,scope={},current=2026,through="",disruptions=[
       const base=compare(national);
       for(const league of groups(rows,g=>g.conference)){
         const {n,d}=compare(league),name=league[0].conference;
-        if(n>=6&&base.n>=80&&Math.abs(d-base.d)>=8&&Math.abs(d)>=4){
-          const desc=`From ${y} to ${z}, home attendance per game ${movement(d)} among ${n} schools that belonged to ${name==="Mid-American"?"the Mid-American Conference":name} in both years. Nationally, it ${movement(base.d)} across ${base.n} returning hosts.`;
-          add("league",{conference:name},"season",desc,d-base.d,n,1,false,league);
-        }
+        if(n>=6&&base.n>=80&&Math.abs(d-base.d)>=8&&Math.abs(d)>=4)
+          add("league",{conference:name},"season",`${name} home attendance ${movement(d)} from ${y} to ${z}.`,
+            `Across ${n} schools in the conference in both seasons. National attendance ${movement(base.d)} across ${base.n} returning hosts.`,d-base.d,n,1,false,league);
       }
     }
   }
   for(const a of groups(rows,g=>g.schoolId)){
     const g=a[0],name=g.school,f={host:g.schoolId},n=a.length;
     const venueContext=disruptions.some(d=>String(d.school_id)===String(g.schoolId)&&["temporary_venue","venue_transition","capacity_change"].includes(d.kind)&&a.some(x=>x.season>=Number(d.from_year)&&x.season<=Number(d.to_year)));
-    const schoolFact=(category,filters,group,body,magnitude,count,consistency=1)=>{
-      if(venueContext&&["concentration","dependence"].includes(category))return;
-      add(category,filters,group,body+(venueContext?" This period includes documented stadium or capacity changes.":""),magnitude,count,consistency,false,a);
+    const schoolFact=(category,filters,group,headline,detail,magnitude,count,consistency=1,sample=a)=>{
+      if(venueContext&&["concentration","dependence","capacity","consistency","spread"].includes(category))return;
+      add(category,filters,group,headline,detail+(venueContext?" This period includes documented stadium or capacity changes.":""),magnitude,count,consistency,false,sample);
     };
     const seasons=groups(a,g=>g.season).sort((a,b)=>a[0].season-b[0].season);
-    const p=crowdProfile(a);
-    if(seasons.length===1&&n>=5&&[2,3].includes(g.capacityClass)){
-      const evidence=g.capacityClass===3?"The school confirmed sellouts at every game.":"Crowds were tightly clustered near or above verified nominal capacity.";
-      schoolFact("capacity",f,"week",name+" averaged "+fmt(p.avg)+" across "+n+" reported home games. "+evidence,30,n);
+    const p=crowdProfile(a),lo=Math.min(...a.map(g=>g.attendance)),hi=Math.max(...a.map(g=>g.attendance));
+    // Require the whole available host season, not a filtered subset. Capacity claims do not use estimated seating.
+    if(seasons.length===1&&n>=5&&lo>0&&[0,1,2,3].includes(g.capacityClass)&&a.length===games.filter(x=>x.schoolId===g.schoolId&&x.season===g.season).length){
+      if(g.capacityClass===3)schoolFact("capacity",f,"week",`${name} sold out every reported home game.`,`The school confirmed sellouts across ${n} games, averaging ${fmt(p.avg)} spectators.`,30,n);
+      else if((hi-lo)/lo<.01)schoolFact("consistency",f,"week",`${name} drew remarkably consistent home crowds.`,`Attendance varied by less than 1% across ${n} games, averaging ${fmt(p.avg)}. That may suggest capacity crowds.`,20,n);
     }
     if(n>=6&&p.cv!=null){
-      if(p.cv<=3||p.cv>=25)schoolFact("spread",f,"distribution",
-        `${name}’s reported home crowds ${p.cv<=3?"varied little":"varied substantially"} across ${n} games, ranging from ${fmt(Math.min(...a.map(g=>g.attendance)))} to ${fmt(Math.max(...a.map(g=>g.attendance)))}. The average was ${fmt(p.avg)}.`,
-        p.cv<=3?30:p.cv,n);
+      if(p.cv>=25&&lo>0&&hi/lo>=2)schoolFact("spread",f,"distribution",
+        `${name}’s largest home crowd was ${(hi/lo).toFixed(1)} times its smallest.`,
+        `Crowds ranged from ${fmt(lo)} to ${fmt(hi)}, averaging ${fmt(p.avg)} across ${n} games.`,p.cv,n);
       if(n<=9&&seasons.length===1&&p.trim<.86*p.avg)schoolFact("concentration",f,"week",
-        `${name}’s two biggest crowds accounted for ${pct(p.share)} of reported attendance in ${n} home games. Without those two, the average drops from ${fmt(p.avg)} to ${fmt(p.trim)}.`,100*(1-p.trim/p.avg),n);
+        `${name}’s biggest games drove its home average.`,
+        `Two games accounted for ${pct(p.share)} of total attendance. Without them, the average falls from ${fmt(p.avg)} to ${fmt(p.trim)}.`,100*(1-p.trim/p.avg),n);
     }
     if(n>=6){
       const sorted=[...a].sort((x,y)=>y.attendance-x.attendance),best=sorted[0];
-      if(best.attendance>sorted[1].attendance*1.02&&best.attendance>1.2*p.avg)
-        schoolFact("peak",f,"season",`${name}’s largest reported crowd in ${n} qualifying home games was ${fmt(best.attendance)} against ${best.opponent} on ${best.date}, ${pct(change(p.avg,best.attendance))} above its average.`,change(p.avg,best.attendance),n);
+      if(best.attendance>sorted[1].attendance*1.10&&best.attendance>1.25*p.avg)
+        schoolFact("peak",f,"season",`${name} drew its biggest crowd against ${best.opponent}.`,
+          `${fmt(best.attendance)} spectators in ${best.season}, ${pct(change(p.avg,best.attendance))} above the ${n}-game average.`,change(p.avg,best.attendance),n);
     }
-    // Require repeated within-season contrasts in the same direction.
     for(const [cat,group,test,left,right] of [
       ["calendar","day",x=>x.day>0&&x.day<6,"on weekdays","on weekends"],
       ["opponents","kind",x=>x.kind==="Same conference","against conference members","against other opponents"],
@@ -255,7 +263,8 @@ export function discoveries(games,scope={},current=2026,through="",disruptions=[
       const both=seasons.filter(s=>s.some(test)&&s.some(x=>!test(x)));
       const agree=both.filter(s=>(average(s.filter(test))-average(s.filter(x=>!test(x))))*d>0);
       if(both.length>=3&&agree.length>=.75*both.length)
-        schoolFact(cat,f,group,`${name} averaged ${fmt(average(yes))} ${left} (${yes.length} games) and ${fmt(average(no))} ${right} (${no.length}). The gap ran the same way in ${agree.length} of ${both.length} seasons with both.`,d,n,agree.length/both.length);
+        schoolFact(cat,f,group,`${name} drew larger crowds ${d>0?left:right}.`,
+          `Average crowds were ${fmt(average(yes))} ${left} and ${fmt(average(no))} ${right}. The pattern held in ${agree.length} of ${both.length} comparable seasons.`,d,n,agree.length/both.length);
     }
     if(seasons.length<2||seasons.at(-1)[0].season===current)continue;
     const first=seasons[0],last=seasons.at(-1),y=first[0].season,z=last[0].season;
@@ -265,20 +274,19 @@ export function discoveries(games,scope={},current=2026,through="",disruptions=[
       const matched=[...early,...late].every(s=>s.length===first.length&&s.length>=6);
       const reduction=s=>s.map(drop).reduce((x,y)=>x+y,0)/s.length;
       if(matched&&Math.min(...late.map(drop))>Math.max(...early.map(drop))&&reduction(late)-reduction(early)>=7)
-        schoolFact("dependence",f,"season",`Removing the two biggest home crowds each year lowered ${name}’s average by ${pct(reduction(early))} in the first three seasons and ${pct(reduction(late))} in the last three, averaging each season’s percentage equally.`,reduction(late),6);
+        schoolFact("dependence",f,"season",`${name}’s biggest games became more important to its attendance average.`,
+          `Removing the two biggest games each year lowered the average by ${pct(reduction(early))} in the first three seasons and ${pct(reduction(late))} in the last three.`,reduction(late),6,1,[...early.flat(),...late.flat()]);
     }
     const d=change(average(first),average(last));
     if(Math.abs(d)>=15&&Math.min(first.length,last.length)>=6)
-      schoolFact("change",f,"season",`${name}’s reported home average ${movement(d)}, from ${fmt(average(first))} in ${y} (${first.length} games) to ${fmt(average(last))} in ${z} (${last.length}).`,d,first.length+last.length);
-    if(first[0].conference!==last[0].conference&&![first,last].some(s=>s[0].conference.includes("Independent"))){
-      const mix=s=>s.filter(x=>x.kind==="Same conference").length;
-      if(Math.abs(mix(first)/first.length-mix(last)/last.length)>=.2)
-        schoolFact("alignment",f,"kind",`${name} hosted fellow ${first[0].conference} members in ${mix(first)} of ${first.length} home games in ${y}. In ${z}, ${mix(last)} of ${last.length} were against fellow ${last[0].conference} members.`,25,first.length+last.length);
-    }
+      schoolFact("change",f,"season",`${name}’s home attendance ${movement(d)} from ${y} to ${z}.`,
+        `Average crowds went from ${fmt(average(first))} to ${fmt(average(last))}.`,d,first.length+last.length,1,[...first,...last]);
+    // Scheduling composition is useful context, but not itself an attendance discovery.
     const pre=a.filter(x=>x.season>=2017&&x.season<=2019),post=a.filter(x=>x.season>=2021&&x.season<=2023);
     if(pre.length>=15&&post.length>=15&&new Set([...pre,...post].map(x=>x.season)).size===6){
       const diff=change(average(pre),average(post));
-      if(Math.abs(diff)>=12)schoolFact("eras",f,"season",`${name} averaged ${fmt(average(post))} at home in 2021–23 (${post.length} games), ${pct(diff)} ${diff>0?"above":"below"} 2017–19 (${fmt(average(pre))} across ${pre.length} games).`,diff,pre.length+post.length);
+      if(Math.abs(diff)>=12)schoolFact("eras",f,"season",`${name}’s crowds were ${pct(diff)} ${diff>0?"larger":"smaller"} after 2020.`,
+        `Home crowds averaged ${fmt(average(post))} in 2021–23, compared with ${fmt(average(pre))} in 2017–19.`,diff,pre.length+post.length,1,[...pre,...post]);
     }
   }
   return result;
@@ -293,7 +301,7 @@ export function pickDiscovery(pool,recent=[],random=Math.random){
   const choices=variety.length?variety:options;
   const counts=new Map();
   for(const x of choices)counts.set(x.category,(counts.get(x.category)||0)+1);
-  const editorialWeight={rivalry:2.2,matchup:1.6,eras:1.6,change:1.5,calendar:1.3,concentration:1.3,spread:.3,peak:.7,alignment:.5};
+  const editorialWeight={rivalry:2.2,matchup:1.6,eras:1.6,change:1.5,calendar:1.3,concentration:1.3,spread:.7,peak:.5,consistency:.5,capacity:.7};
   const weights=choices.map(x=>x.score/counts.get(x.category)*(editorialWeight[x.category]??1)*(recent.at(-1)?.category===x.category?.15:1));
   let point=random()*weights.reduce((s,w)=>s+w,0);
   return choices.find((_,i)=>(point-=weights[i])<=0)??choices.at(-1);

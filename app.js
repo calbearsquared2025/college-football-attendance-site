@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=105d76aa7183";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=26eba23ff8d6";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -447,9 +447,10 @@ function syncMinimumAttendanceControls() {
   track.classList.toggle("lower-on-top",state.minimumAttendance===state.maximumAttendance&&state.maximumAttendance===ATTENDANCE_RANGE_MAX);
   $("resetMinimumAttendance").disabled=!attendanceRangeActive();
   const active=attendanceRangeActive();
-  $("attendanceFilterToggle").textContent=active
-    ?"Attendance: "+(state.minimumAttendance?attendanceFormat(state.minimumAttendance):"0")+"–"+(state.maximumAttendance===ATTENDANCE_RANGE_MAX?"no max":attendanceFormat(state.maximumAttendance))+" / game"
-    :"Filter attendance";
+  $("attendanceFilterLabel").textContent=active?"Filtered":"Filter";
+  $("attendanceFilterToggle").classList.toggle("filter-active",active);
+  $("attendanceFilterToggle").setAttribute("aria-label",active?"Filter attendance, range active":"Filter attendance");
+  $("attendanceFilterToggle").title=active?"Attendance: "+attendanceFormat(state.minimumAttendance)+"–"+(state.maximumAttendance===ATTENDANCE_RANGE_MAX?"no max":attendanceFormat(state.maximumAttendance))+" / game":"Filter attendance";
   $("attendanceFilterToggle").setAttribute("aria-expanded",String(!$("attendanceFilterPanel").hidden));
 }
 function setAttendanceBounds(low,high){
@@ -1132,9 +1133,7 @@ function renderMap() {
       : `${focusPoints.length} of ${plotting.length} mapped schools highlighted`;
   $("mapTitle").textContent = state.metric === "attendance" ? "Average reported attendance" : "Change in home attendance";
   $("mapRange").textContent = state.metric === "attendance" ?
-    state.target === 2026 ? "2026 (official reports)" : `${state.target} season` :
-    state.target===2026 ? `${state.baseline} → 2026 (provisional)` :
-      `${state.baseline} → ${state.target}`;
+    `${state.target} season` : `${state.baseline} → ${state.target}`;
   const riseLegend = $("riseLegendItem");
   riseLegend.lastElementChild.textContent = state.metric === "attendance" ? "Reported level" : "Increase";
   riseLegend.querySelector("i").classList.toggle("rise",state.metric!=="attendance");
@@ -1158,7 +1157,7 @@ function renderSchoolCard() {
   panel.hidden=!selected;
   if(!selected)return;
   const schoolGames=$("schoolGamesLink"),schoolRival=$("schoolRivalryLink");
-  schoolGames.href="./game-attendance.html?"+new URLSearchParams({host:String(state.schoolId),from:"2008",to:"2026",group:"season"});
+  schoolGames.href="./game-attendance.html?"+new URLSearchParams({host:String(state.schoolId),from:"2012",to:"2026",group:"season"});
   schoolRival.href="./game-attendance.html?"+new URLSearchParams({view:"rivalries",team:String(state.schoolId)});
   const palette=teamPalette(state.schoolId);
   panel.style.setProperty("--school-primary",palette.primary);
@@ -1333,7 +1332,7 @@ function renderFullRankings(){
     }
   }
   lastRankingScrollKey=scrollKey;
-  $("rankingsNote").textContent=(selected&&!selectedRow?"Selected school is outside the search results. ":"")+(query?visible.length+" of ":"")+rankingRows.length+" "+(conferences?"conferences":"schools")+" with reported ending-season attendance. "+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"")+(state.target===2026?"2026 figures are provisional pending NCAA annual reconciliation.":"");
+  $("rankingsNote").textContent=(selected&&!selectedRow?"Selected school is outside the search results. ":"")+(query?visible.length+" of ":"")+rankingRows.length+" "+(conferences?"conferences":"schools")+" with reported ending-season attendance. "+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"");
 }
 function renderMovers() {
   const section=$("moversSection");
@@ -1805,7 +1804,7 @@ function renderStats(allPoints) {
   $("schoolHistoryJump").hidden=state.schoolId===null;
   $("comparisonNotice").hidden=state.target!==2026;
   $("comparisonNotice").textContent=state.target===2026
-    ? "2026 figures provisional pending NCAA annual report."
+    ? "Provisional through "+(ytdDataThroughLabel()?.replace(/, 2026$/,"")||"date unavailable")
     : "";
   for (const button of document.querySelectorAll(".metric-button")) {
     const isChange = button.dataset.metric !== "attendance";
@@ -1818,8 +1817,8 @@ function renderStats(allPoints) {
   const takeaway=nationalTakeaway({from:state.baseline,to:state.target,level:levelMode,
     rows:allPoints.filter(p=>levelMode||p.comparison).map(p=>({before:p.baseline,after:p.target}))});
   nationalEditorialChange=takeaway?.metrics.delta??null;
-  const intro=$("nationalTakeaway"),cutoff=state.target===2026||state.baseline===2026?ytdDataThroughLabel():null;
-  const introText=takeaway?(cutoff?"2026 provisional through "+cutoff+" — ":"")+takeaway.text:"Is your school drawing bigger or smaller crowds?";
+  const intro=$("nationalTakeaway");
+  const introText=takeaway?takeaway.text.replace(/, with (\d+ of \d+ comparable schools) drawing /,". $1 drew ").replace(/, despite (\d+ of \d+ comparable schools) drawing /,". Despite that, $1 drew "):"Is your school drawing bigger or smaller crowds?";
   if(intro.textContent!==introText)intro.textContent=introText;
   renderConferenceTakeaway();
   renderMovers();
@@ -2049,7 +2048,7 @@ function renderTrendChart() {
   const coverageNote=(withheld.size ?
     [...withheld].sort().map(year=>year===2020?"2020 unavailable":year+" benchmark unavailable").join("; ")+"." : "")+
     (annotated?(withheld.size?" ":"")+"Amber rings mark documented attendance context.":"")+
-    " 2026 figures are provisional.";
+    "";
   $("trendCoverageNote").textContent=coverageNote;
   $("trendCoverageNote").hidden=!coverageNote;
   const svg=d3.select("#trendChart");svg.selectAll("*").remove();
@@ -2618,11 +2617,10 @@ async function renderCfbdGameDetails() {
     $("gameSourceNote").textContent="Individual-game coverage is available for 2026 only; historical comparisons use season averages.";
     const count=renderPublicOfficialGameBars(schoolId);
     section.querySelector(".game-table-wrap").hidden=count===0;
-    const dataThrough=ytdDataThroughLabel();
     $("gameDetailStatus").textContent=(count
       ? `${count} home games reported`
       : "No home games reported yet")+
-      ` (provisional${dataThrough?`; data through ${dataThrough}`:""})`;
+      "";
     renderPilotWeeklyChart(schoolId,2026);
     return;
   }
@@ -2652,12 +2650,12 @@ async function renderCfbdGameDetails() {
   officialLink.href=official.length?official[0].source_url:"https://collegefootballdata.com/";
   officialLink.textContent=official.length?(official[0].source_type==="official_school_2026"?"University game results":"Conference game reports"):"CFBD game data";
   sourceNote.textContent=official.length ?
-    "2026 provisional official game reports. CFBD regular-season home-game schedule; NCAA final annual may differ." :
+    "2026 provisional official game reports. CFBD schedule with credited home games; NCAA final annual may differ." :
     "CFBD game reports, separate from annual school totals.";
   renderPilotWeeklyChart(schoolId,year);
   const missing=rows.length-known.length;
   $("gameDetailStatus").textContent=rows.length ?
-    rows.length+(year===2026?" completed regular-season home games (provisional)":" completed home games")+"; "+known.length+" with reported attendance"+
+    rows.length+(year===2026?" completed regular-season home games":" completed home games")+"; "+known.length+" with reported attendance"+
       (missing?" ("+missing+" unavailable)":"") :
     "No completed non-neutral regular-season home games found.";
   if (!rows.length) return;
