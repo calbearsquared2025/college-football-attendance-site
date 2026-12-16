@@ -344,10 +344,10 @@ export function rankProgramInsights(items,ids,from,to){
     Number(x.period?.slice(0,4))>=from&&Number(x.period?.slice(-4))<=to;
   // Exclude redundant categories while favoring the selected period, high
   // evidence scores, and distinct comparison programs when present.
-  const priority=x=>x.score+(scope(x)?7:0)+(x.advanced?2:0)+(x.category==="comparison"?8:0)+(x.category==="matchup"?4:0)-(["spread","peak"].includes(x.category)?6:0);
+  const priority=x=>x.score+(x.category.startsWith("comparison_")?40:0)-(["expectation","visitor_model"].includes(x.category)?12:0)+(scope(x)?7:0)+(x.advanced?2:0)+(x.category==="comparison"?8:0)+(x.category==="matchup"?4:0)-(["spread","peak"].includes(x.category)?6:0);
   const sorted=[...items].sort((a,b)=>priority(b)-priority(a)||insightKey(a).localeCompare(insightKey(b)));
   for(const x of sorted){
-    const key=family(x);
+    const key=x.category==="comparison_near"?"comparison_fill":family(x);
     if(seen.has(key)||!x.headline||!x.detail)continue;
     seen.add(key);result.push(x);
   }
@@ -356,7 +356,7 @@ export function rankProgramInsights(items,ids,from,to){
   if(ids.length>1&&result.length>2){
     const first=result.slice(0,3);
     for(const id of ids.slice(1,2)){
-      if(first.some(x=>String(x.subject)===String(id)||x.category==="comparison"))continue;
+      if(first.some(x=>String(x.subject)===String(id)||x.category.startsWith("comparison")))continue;
       const other=result.findIndex((x,i)=>i>=3&&String(x.subject)===String(id));
       if(other>=3)[result[2],result[other]]=[result[other],result[2]];
     }

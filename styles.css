@@ -1024,3 +1024,10 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .program-scatter { margin: .45rem 0 .65rem; }
 .program-scatter figcaption { font-size: .75rem; color: var(--soft); }
 .program-scatter svg { display: block; width: 100%; height: auto; max-height: 180px; }
+
+.insight-data { overflow-x:auto; margin:.6rem 0; }
+.program-insight .insight-data summary { font-size:.82rem; }
+.insight-data table { width:100%; font-size:.8rem; font-variant-numeric:tabular-nums; border-collapse:collapse; }
+.insight-data td,.insight-data th { padding:.3rem; text-align:right; border-bottom:1px solid var(--rule); }
+.insight-data tr > :first-child { text-align:left; }
+#programInsightsStatus:empty { display:none; }

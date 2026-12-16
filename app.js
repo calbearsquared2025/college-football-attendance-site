@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=445247300ebe";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=01bf4647bda4";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -748,6 +748,7 @@ function removeComparisonSchool(id) {
 }
 
 function refreshSelectedSeriesCharts() {
+  void renderProgramInsights();
   renderTrendChart();
   if (PUBLIC_BUILD && state.schoolId!==null && !$('weeklyTrendWrap').hidden)
     renderPilotWeeklyChart(state.schoolId,2026);
@@ -2819,7 +2820,9 @@ let closeDiscovery;
 let programSummary,programKey="",programRequest=0;
 async function renderProgramInsights(){
   const section=$("programInsights"),items=$("programInsightsItems"),status=$("programInsightsStatus"),more=$("programInsightsMore");
-  if(!programSummary||state.schoolId===null){section.hidden=true;programKey="";programRequest++;return;}
+  if(!programSummary||state.schoolId===null){
+    if(programKey){const u=new URL(location.href);u.searchParams.delete("insight");history.replaceState(null,"",u);}
+    section.hidden=true;programKey="";programRequest++;return;}
   const ids=[state.schoolId,...state.comparisonSchoolIds],from=state.metric==="attendance"?state.target:state.baseline,to=state.target;
   const key=[...ids,from,to].join("/");
   if(key===programKey)return;
@@ -2831,13 +2834,14 @@ async function renderProgramInsights(){
     const findings=await module.programInsights(programSummary,ids,from,to);
     if(ticket!==programRequest)return;
     if(!findings.length){status.textContent="No strong findings for these programs. Try a wider historical period.";return;}
-    status.textContent="Findings ranked for relevance; historical evidence is labeled.";
+    status.textContent="";
     const wanted=new URL(location.href).searchParams.get("insight");
+    if(wanted&&!findings.some(x=>module.programInsightKey(x)===wanted))status.textContent="This shared finding has changed. Current findings appear below.";
     let limit=wanted?Math.max(3,findings.findIndex(x=>module.programInsightKey(x)===wanted)+1):3;
     function paint(){
       items.replaceChildren();
       for(const item of findings.slice(0,limit)){
-        const d=document.createElement("details");d.className="program-insight";
+        const d=document.createElement("details");d.className="program-insight";d.dataset.category=item.category;
         const h=document.createElement("summary"),headline=document.createElement("span"),period=document.createElement("small");
         headline.textContent=item.headline;period.textContent=[item.period,item.quality||(item.currentSample?"Provisional":"Descriptive")].filter(Boolean).join(" · ");
         h.append(headline,period);d.append(h);
@@ -2864,14 +2868,31 @@ async function renderProgramInsights(){
         if(item.advanced&&item.group==="annual")link.onclick=()=>{const toggle=$("performanceTrendToggle");if(item.category==="program_performance"&&!toggle.checked){toggle.checked=true;toggle.dispatchEvent(new Event("change"));}};
         const share=document.createElement("button");share.type="button";share.className="text-button";share.textContent="Share";
         share.onclick=async()=>{const url=new URL(location.href);url.searchParams.set("insight",module.programInsightKey(item));url.hash="programInsights";try{await navigator.clipboard.writeText(item.headline+" "+item.detail+" "+url.href);share.textContent="Copied";}catch{window.prompt("Copy finding and link",url.href);}};
-        controls.append(link,share);
+        if(item.evidence?.length){
+          const box=document.createElement("details"),title=document.createElement("summary");
+          title.textContent="View supporting data";box.className="insight-data";box.append(title);
+          const table=document.createElement("table");
+          for(const [i,row] of item.evidence.entries()){
+            const tr=table.insertRow();
+            for(const [j,value] of row.entries()){
+              const cell=document.createElement(i&&j?"td":"th");cell.textContent=value;tr.append(cell);
+            }
+          }
+          box.append(table);d.append(box);
+        }
+        if(!item.category.startsWith("comparison_")){
+          if(item.advanced)link.textContent=item.group==="annual"?"View trends":"Related games";
+          controls.append(link);
+        }
+        controls.append(share);
         if(item.advanced){const method=document.createElement("a");method.href="./methodology.html#advanced-analysis";method.textContent="Methodology";controls.append(method);}
         d.append(controls);d.open=module.programInsightKey(item)===wanted;items.append(d);
       }
       more.hidden=findings.length<=3;more.textContent=limit>=findings.length?"Fewer insights":"More insights";
     }
     more.onclick=()=>{limit=limit>=findings.length?3:findings.length;paint();};paint();
-  }catch(error){if(ticket===programRequest){status.textContent="Insights are temporarily unavailable.";programKey="";}console.error(error);}
+  }catch(error){if(ticket===programRequest){status.textContent="Insights are temporarily unavailable. ";
+    const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.onclick=()=>renderProgramInsights();status.append(retry);programKey="";}console.error(error);}
 }
 
 function render() {
@@ -2902,7 +2923,9 @@ function render() {
 
 async function bootPublic() {
   if (!d3) throw new Error("Visualization library did not load. Check the network.");
-  const data = await d3.json("./data/summary.json");
+  const mapRequest=d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json",{signal:AbortSignal.timeout(6000)}).catch(()=>null);
+  const summaryRequest=()=>d3.json("./data/summary.json",{signal:AbortSignal.timeout(15000)});
+  const data = await summaryRequest().catch(summaryRequest);
   if (data?.schema_version !== 1 || !Array.isArray(data.schools) ||
       data.schools.length < 2500 || !Array.isArray(data.memberships) ||
       !data.freshness?.data_through || data.freshness.status !== "provisional" ||
@@ -2916,7 +2939,7 @@ async function bootPublic() {
   teamPerformance = new Map((data.performance?.schools||[]).map(r=>[`${r.school_id}:${r.season}`,r]));
   enteringPerformance = new Map((data.performance?.current_home||[]).map(r=>[`${r.school_id}:${r.date}`,r]));
   performanceThrough=data.performance?.through||"";
-  const mapData = await d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-10m.json").catch(()=>null);
+  const mapData = await mapRequest;
   const discover=$("discover");
   async function mountMapDiscovery(){
     if(closeDiscovery)return closeDiscovery;
@@ -2976,9 +2999,12 @@ async function boot() {
   return PUBLIC_BUILD ? bootPublic() : bootPrivate();
 }
 
+window.addEventListener("pageshow",event=>{if(event.persisted)void renderProgramInsights()});
 boot().catch(error=>{
   console.error("Attendance visualization initialization failed",error);
   $("mapStatus").textContent = "Could not load the validated attendance summaries.";
-  $("comparisonNotice").textContent = "Required source-qualified annual attendance data are missing or invalid.";
+  const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";
+  retry.onclick=()=>location.reload();$("mapStatus").append(" ",retry);
+  $("comparisonNotice").textContent = "Attendance data unavailable.";
   $("selectedCoverage").textContent = "Data unavailable; no estimates displayed.";
 });

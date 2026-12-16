@@ -1,10 +1,15 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey} from "./editorial.mjs?v=445247300ebe";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey} from "./editorial.mjs?v=01bf4647bda4";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012];
-let archive;
+let archive,archiveRequest;
 async function loadArchive(){
-  return archive??=await fetch("./data/games.json?v=9e84fc58fbd3").then(r=>r.json());
+  if(archive)return archive;
+  archiveRequest??=fetch("./data/games.json?v=9e84fc58fbd3").then(r=>{
+    if(!r.ok)throw Error("Game history unavailable");
+    return r.json();
+  }).then(data=>archive=data).finally(()=>{archiveRequest=null});
+  return archiveRequest;
 }
 let track=()=>{};
 if(typeof document!=="undefined")import("./analytics.mjs?v=263dacc908df").then(m=>track=m.track).catch(()=>{});
@@ -939,23 +944,7 @@ export async function programInsights(summary,ids,from,to){
     }
     stories.push(...advancedDiscoveries(summary,{host:id,from,to,includeLonger:true}));
   }
-  // Compare directly only when the same reviewed seasons have complete,
-  // eligible capacity aggregates for both schools. No synthetic peer claims.
-  if(ids.length===2){
-    const by=(id,lo,hi)=>new Map((summary.historical_capacity?.schools||[]).filter(r=>String(r.school_id)===id&&r.season>=lo&&r.season<=hi&&r.season<CURRENT).map(r=>[r.season,r]));
-    let a=by(ids[0],from,to),b=by(ids[1],from,to),years=[...a.keys()].filter(y=>b.has(y)).sort();
-    if(years.length<3){a=by(ids[0],2012,2025);b=by(ids[1],2012,2025);years=[...a.keys()].filter(y=>b.has(y)).sort();}
-    if(years.length>=3){
-      const pool=m=>years.reduce((v,y)=>[v[0]+m.get(y).near_capacity_games,v[1]+m.get(y).games],[0,0]);
-      const [x,n]=pool(a),[z,k]=pool(b),d=100*(x/n-z/k);
-      const name=id=>summary.cohort.find(r=>String(r.school_id)===id)?.school_name;
-      const headline=Math.abs(d)>=10?name(d>0?ids[0]:ids[1])+" approached nominal capacity more frequently.":name(ids[0])+" and "+name(ids[1])+" had similar near-capacity rates.";
-      const detail=name(ids[0])+": "+x+" of "+n+" games; "+name(ids[1])+": "+z+" of "+k+" games at ≥98% of nominal capacity, across "+years.length+" matched seasons. Not confirmed sellouts.";
-      stories.push({category:"comparison",subject:ids[0],advanced:true,headline,detail,text:headline+" "+detail,
-        from_year:years[0],to_year:years.at(-1),period:years[0]+"–"+years.at(-1),score:14,
-        quality:"Matched seasons",group:"annual",filters:{host:ids[0]}});
-    }
-  }
+  if(ids.length>1)stories.push(...matchedComparisons(summary,ids,from,to));
   const seen=new Set();
   return rankProgramInsights(stories.filter(x=>{const k=insightKey(x);if(seen.has(k))return false;seen.add(k);return true}),ids,from,to);
 }
@@ -969,3 +958,39 @@ export function programInsightLink(item,from,to){
 }
 
 export {insightKey as programInsightKey};
+
+// Use the same reviewed games for attendance, utilization and near-capacity
+// frequency. Fall back to history only when the selected window is too short.
+export function matchedComparisons(summary,ids,from,to){
+  const names=new Map(summary.cohort.map(r=>[String(r.school_id),r.school_name]));
+  const groups=ids.map(id=>new Map((summary.historical_capacity?.schools||[])
+    .filter(r=>String(r.school_id)===String(id)&&r.season<CURRENT&&r.season!==2020&&r.games>=4&&r.capacity>0&&r.attendance>0&&
+      !summary.disruptions?.some(d=>String(d.school_id)===String(id)&&["attendance_restriction","temporary_venue","venue_transition"].includes(d.kind)&&r.season>=+d.from_year&&r.season<=+d.to_year))
+    .map(r=>[r.season,r])));
+  const common=[...groups[0].keys()].filter(y=>groups.every(m=>m.has(y))).sort((a,b)=>a-b);
+  const selected=common.filter(y=>y>=from&&y<=to);
+  const years=selected.length>=3?selected:common;
+  if(years.length<3)return [];
+  const rows=groups.map((m,i)=>{
+    const seasons=years.map(y=>m.get(y)),sum=k=>seasons.reduce((a,r)=>a+r[k],0);
+    return {name:names.get(String(ids[i])),seasons,avg:sum("attendance")/sum("games"),
+      fill:100*sum("attendance")/sum("capacity"),near:100*sum("near_capacity_games")/sum("games")};
+  });
+  const results=[];
+  function compare(key,label,min,format,cell,score){
+    const order=[...rows].sort((a,b)=>b[key]-a[key]),hi=order[0],lo=order.at(-1);
+    if(hi[key]-lo[key]<min)return;
+    const headline=hi.name+" "+label+" ("+format(hi[key])+" vs. "+format(lo[key])+" for "+lo.name+").";
+    const detail=rows.map(r=>r.name+" "+format(r[key])).join(" · ")+". Based on "+years.length+" common seasons."+ (key==="near"?" Near capacity means at least 98% of listed seats.":"");
+    const evidence=[["Season",...rows.map(r=>r.name)],...years.map((y,i)=>[y,...rows.map(r=>cell(r.seasons[i]))])];
+    results.push({category:"comparison_"+key,subject:ids[0],advanced:true,headline,detail,evidence,
+      text:headline+" "+detail+JSON.stringify(evidence),from_year:years[0],to_year:years.at(-1),
+      period:years[0]+"–"+years.at(-1),quality:selected.length<3?"Historical comparison":"Matched seasons",
+      score,group:"annual",filters:{host:ids[0]}});
+  }
+  const count=v=>fmt.format(v),pct=v=>v.toFixed(1)+"%";
+  compare("avg","drew larger home crowds per game",Math.max(1000,.05*Math.min(...rows.map(r=>r.avg))),count,r=>count(r.attendance/r.games),18);
+  compare("fill","filled a larger share of seats",3,pct,r=>pct(100*r.attendance/r.capacity),17);
+  compare("near","reached near capacity more often",10,pct,r=>r.near_capacity_games+"/"+r.games,16);
+  return results;
+}
