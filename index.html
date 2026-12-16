@@ -9,18 +9,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=e59dffe6576d">
+  <link rel="stylesheet" href="./styles.css?v=298baad69a66">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=1a850128bfab"></script>
+  <script type="module" src="./app.js?v=f4bf2fb7c9a9"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
 <main id="explore">
   <nav class="site-nav" aria-label="Site navigation"><span aria-current="page">Attendance Trends</span><a class="game-entry" href="./game-attendance.html">Game Attendance</a><a href="./game-attendance.html?view=rivalries">Rivalries</a><a href="./methodology.html">Methodology</a></nav>
-  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">Explore attendance since 2001, compare schools and conferences, and see how rivalries draw crowds.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=5d94db5ed020">Discover a finding</button></div>
+  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">Explore attendance since 2001, compare schools and conferences, and see how rivalries draw crowds.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=9e8b2c9bd5f9">Discover a finding</button></div>
   <section id="discovery" aria-label="Attendance discovery" hidden></section>
   <div class="analysis-panel explorer-panel">
   <section class="controls-bar" aria-label="Attendance explorer controls">
@@ -47,6 +47,8 @@
       <button type="button" class="metric-button active" data-metric="pct" aria-pressed="true">% change</button>
       <button type="button" class="metric-button" data-metric="absolute" aria-pressed="false">Change / game</button>
       <button type="button" class="metric-button" data-metric="attendance" aria-pressed="false">Attendance level</button>
+      <button type="button" class="metric-button" data-metric="capacityLevel" aria-pressed="false">% of capacity</button>
+      <button type="button" class="metric-button" data-metric="capacityChange" aria-pressed="false">Capacity Δ</button>
     </div>
   </section>
   <p id="mapFocusNote" class="context-note" role="status" hidden></p>
@@ -126,6 +128,7 @@
           </div>
           <div class="key-comparison-footnote">
             <span id="keyPopulationNote">Game-weighted averages</span>
+            <p id="capacityPopulationNote" class="context-note" hidden></p>
             <section class="school-card key-school-meta" id="selectedSchoolCard" aria-label="Selected school sources and context" hidden>
               <div class="key-source-line">
                 <button type="button" class="conference-link" id="selectedConference" title="Highlight this conference on the map"></button>
@@ -140,6 +143,8 @@
       <p id="quickTrendEmpty" hidden>Historical attendance unavailable for this school.</p>
       <svg id="quickTrendChart" viewBox="0 0 390 145" role="img" aria-label="Selected school's historical attendance trend" hidden></svg><div id="quickTrendTooltip" class="quick-trend-tooltip" role="status" hidden></div>
     </div>
+    <p id="performanceSchoolSummary" class="context-note performance-school-summary" hidden></p>
+    <p id="capacitySchoolSummary" class="context-note" hidden></p>
     <p id="disruptionNotice" class="disruption-notice" role="note" hidden></p>
     <p id="annualSpecialNote" class="source-exception" hidden></p>
     <div class="school-explore-links" aria-label="Explore this school"><a id="schoolGamesLink" href="./game-attendance.html">Game history</a><a id="schoolRivalryLink" href="./game-attendance.html?view=rivalries">Compare a rival</a><button id="schoolDiscover" type="button" class="text-button" hidden>Discover a finding</button></div><span id="selectedStadium" class="visually-hidden"></span>
@@ -169,7 +174,7 @@
       <div class="rankings-toolbar"><label class="field rankings-search-field"><span>Search</span><input type="search" id="rankingsSearch" placeholder="Search schools…" autocomplete="off"></label><button type="button" id="clearRankingsSearch" class="text-button">Clear search</button><span id="rankingsScope" class="rankings-scope"></span></div>
       <div class="rankings-scroll" role="region" tabindex="0" aria-label="Attendance rankings; scroll horizontally to see all columns">
         <table class="rankings-table" aria-label="Sortable attendance rankings">
-          <thead><tr><th scope="col" class="rank-position">#</th><th scope="col" data-ranking-column="name"><button type="button" data-ranking-sort="name"><span>School</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="before"><button type="button" data-ranking-sort="before"><span>2025</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="average"><button type="button" data-ranking-sort="average"><span>2026</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="difference"><button type="button" data-ranking-sort="difference"><span>Change / game</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="pct"><button type="button" data-ranking-sort="pct"><span>% change</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th></tr></thead>
+          <thead><tr><th scope="col" class="rank-position">#</th><th scope="col" data-ranking-column="name"><button type="button" data-ranking-sort="name"><span>School</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="before"><button type="button" data-ranking-sort="before"><span>2025</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="average"><button type="button" data-ranking-sort="average"><span>2026</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="difference"><button type="button" data-ranking-sort="difference"><span>Change / game</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="pct"><button type="button" data-ranking-sort="pct"><span>% change</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="utilization" hidden><button type="button" data-ranking-sort="utilization"><span>% of capacity</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="utilChange" hidden><button type="button" data-ranking-sort="utilChange"><span>Capacity change (pp)</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th></tr></thead>
           <tbody id="rankingsRows"></tbody>
         </table>
       </div>
@@ -177,11 +182,19 @@
     </details>
   </div>
   <div class="analysis-panel school-analysis-panel" id="schoolAnalysisPanel" hidden>
+  <section id="programInsights" class="program-insights" aria-labelledby="programInsightsTitle" hidden>
+    <div class="section-heading"><h2 id="programInsightsTitle">Program insights</h2></div>
+    <p id="programInsightsStatus" class="context-note" role="status"></p>
+    <div id="programInsightsItems" class="program-insights-items"></div>
+    <button id="programInsightsMore" class="text-button" type="button" hidden>More insights</button>
+  </section>
   <section class="trends-section" aria-labelledby="trendTitle" hidden>
     <div class="section-heading"><h2 id="trendTitle">Historical home attendance</h2></div><p class="explorer-hint">Add a school or benchmark to compare attendance over time.</p>
     <p id="historicalTakeaway" class="editorial-takeaway" aria-live="polite" hidden></p>
 
     <div class="trend-controls">
+      <label class="subtle-check" id="performanceTrendControl" hidden><input type="checkbox" id="performanceTrendToggle"><span>Show win percentage</span></label>
+      <label class="subtle-check" id="capacityOverlayControl" hidden><input type="checkbox" id="capacityOverlay"><span>Show stadium capacity</span></label>
       <div class="school-compare-control">
         <label class="field"><span>Add school</span><select id="schoolBFilter" aria-label="Add a comparison school"><option value="">Choose a school…</option></select></label>
       </div>
@@ -213,6 +226,12 @@
     <div class="chart-container">
       <svg id="trendChart" viewBox="0 0 1050 330" role="img" tabindex="0" aria-label="Historical attendance by school and conference; use arrow keys to inspect seasons"></svg>
       <div class="trend-tooltip" id="trendTooltip" role="status" aria-live="polite" hidden></div>
+    </div>
+    <div id="performanceTrendPanel" class="performance-trend-panel" hidden>
+      <div class="performance-trend-heading">Overall win percentage</div>
+      <svg id="performanceTrendChart" viewBox="0 0 1050 142" role="img" aria-label="Overall win percentage by season"></svg>
+      <p id="performanceTrendInsight" class="performance-insight" hidden></p>
+      <p class="trend-coverage-note" id="performanceTrendSource"></p>
     </div>
     <p id="trendCoverageNote" class="trend-coverage-note"></p>
     <div class="trend-stats-wrap">
@@ -252,6 +271,7 @@
           <option value="fixed">2026 membership</option>
         </select>
       </label>
+      <label class="subtle-check" id="conferenceCapacityControl"><input type="checkbox" id="conferenceCapacityMetric"><span>Show capacity utilization</span></label>
       <label class="field"><span>Compare conferences</span><select id="conferenceTrendAdd" aria-label="Add conference to trend chart"></select></label>
       <button type="button" class="text-button" id="conferenceTrendReset" aria-label="Reset conferences">Reset</button>
     </div>

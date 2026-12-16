@@ -306,3 +306,60 @@ export function pickDiscovery(pool,recent=[],random=Math.random){
   let point=random()*weights.reduce((s,w)=>s+w,0);
   return choices.find((_,i)=>(point-=weights[i])<=0)??choices.at(-1);
 }
+
+// Use the same discovery representation on the national and program surfaces.
+// Model results have an explicit, precomputed sample window; never relabel a
+// historical model as a result calculated on a narrow selected period.
+export function advancedDiscoveries(summary,{from=2001,to=2025,host=null,visitor=null,conference=null,postseason=null,includeLonger=false}={}){
+  if(conference||postseason==="postseason"||summary.advanced_insights?.version!==1)return [];
+  return (summary.advanced_insights.findings||[]).filter(x=>{
+    if(!includeLonger&&(x.from_year<from||x.to_year>to))return false;
+    if(postseason==="regular"&&x.group==="annual")return false;
+    if(host&&String(x.subject)!==String(host))return false;
+    if(visitor&&x.filters.visitor!==visitor)return false;
+    return true;
+  }).map(x=>({...x,advanced:true,subject:x.subject??"FBS",
+    period:x.from_year===x.to_year?String(x.from_year):x.from_year+"–"+x.to_year,
+    text:x.headline+" "+x.detail+" "+x.from_year+"–"+x.to_year}));
+}
+
+function family(x){
+  return ({capacity:"capacity",utilization:"capacity",capacity_change:"capacity",consistency:"capacity",
+    spread:"variability",peak:"variability",concentration:"variability",dependence:"variability",
+    change:"history",eras:"history",performance:"performance",program_performance:"performance",
+    resilience:"performance",form:"performance",rivalry_model:"matchup",rivalry:"matchup",
+    matchup:"matchup",visitor:"visitor",visitor_model:"visitor",expectation:"expectation"})[x.category]??x.category;
+}
+
+export function insightKey(x){
+  // Keep revision-sensitive links stable across unrelated builds.
+  let hash=2166136261;
+  for(const c of x.text)hash=Math.imul(hash^c.codePointAt(0),16777619);
+  return x.category+"-"+(hash>>>0).toString(36);
+}
+
+export function rankProgramInsights(items,ids,from,to){
+  const seen=new Set(), result=[];
+  const scope=x=>x.from_year!=null?x.from_year>=from&&x.to_year<=to:
+    Number(x.period?.slice(0,4))>=from&&Number(x.period?.slice(-4))<=to;
+  // Exclude redundant categories while favoring the selected period, high
+  // evidence scores, and distinct comparison programs when present.
+  const priority=x=>x.score+(scope(x)?7:0)+(x.advanced?2:0)+(x.category==="comparison"?8:0)+(x.category==="matchup"?4:0)-(["spread","peak"].includes(x.category)?6:0);
+  const sorted=[...items].sort((a,b)=>priority(b)-priority(a)||insightKey(a).localeCompare(insightKey(b)));
+  for(const x of sorted){
+    const key=family(x);
+    if(seen.has(key)||!x.headline||!x.detail)continue;
+    seen.add(key);result.push(x);
+  }
+  // If several schools are active, prefer representation over a single
+  // school's repeated stories, without inventing a comparison.
+  if(ids.length>1&&result.length>2){
+    const first=result.slice(0,3);
+    for(const id of ids.slice(1,2)){
+      if(first.some(x=>String(x.subject)===String(id)||x.category==="comparison"))continue;
+      const other=result.findIndex((x,i)=>i>=3&&String(x.subject)===String(id));
+      if(other>=3)[result[2],result[other]]=[result[other],result[2]];
+    }
+  }
+  return result;
+}

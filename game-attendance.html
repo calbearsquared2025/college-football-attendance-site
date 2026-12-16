@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=e59dffe6576d">
+  <link rel="stylesheet" href="./styles.css?v=298baad69a66">
   <link rel="stylesheet" href="./game-attendance.css?v=d06acf52ca21">
   <script src="./theme.js"></script>
   <script type="module" src="./analytics.mjs?v=263dacc908df"></script>
-  <script type="module" src="./game-attendance.mjs?v=5d94db5ed020"></script>
+  <script type="module" src="./game-attendance.mjs?v=9e8b2c9bd5f9"></script>
 </head>
 <body>
 <a class="skip-link" href="#game-content">Skip to game attendance</a>
@@ -50,6 +50,8 @@
           <label class="field"><span>Opponent</span><select id="game-kind"></select></label>
           <label class="field"><span>Day of week</span><select id="game-day"></select></label>
           <label class="field"><span>Month</span><select id="game-month"></select></label>
+          <label class="field"><span>Host record entering game</span><select id="game-record"></select></label>
+          <label class="field"><span>Capacity</span><select id="game-capacity"><option value="all">All games</option><option value="eligible">Eligible capacity</option><option value="near">98%+ of nominal capacity</option><option value="below">Below 98%</option><option value="unavailable">Capacity unavailable</option></select></label>
           <label class="field"><span>Home-game number</span><select id="game-homeNo"></select></label>
           <div class="game-range"><label class="field"><span>Min crowd</span><input id="game-min" type="number" min="0" max="999999" inputmode="numeric" placeholder="Any"></label><label class="field"><span>Max crowd</span><input id="game-max" type="number" min="0" max="999999" inputmode="numeric" placeholder="Any"></label></div>
         </div>
@@ -63,10 +65,11 @@
       <div><span>Average attendance</span><strong id="game-average">—</strong></div>
       <div><span>Total attendance</span><strong id="game-total">—</strong></div>
     </div>
+    <p class="game-muted" id="game-capacity-note" hidden></p>
     <section class="game-section" aria-labelledby="weekly-title">
       <div class="game-heading"><div><h2 id="weekly-title">Attendance by week</h2><p id="weekly-context" class="game-muted">All FBS home games</p></div>
-        <label class="field game-group-field"><span>Group by</span><select id="game-group"><option value="week">Week</option><option value="season">Season</option><option value="kind">Opponent conference</option><option value="day">Day of week</option><option value="conference">Host conference</option><option value="month">Month</option><option value="homeNo">Home-game number</option><option value="distribution">Crowd size</option></select></label>
-        <div class="metric-switch game-switch" id="game-chart-metric" role="group" aria-label="Chart metric"><button type="button" class="metric-button active" data-chart="absolute" aria-pressed="true">Average attendance</button><button type="button" class="metric-button" data-chart="relative" aria-pressed="false">vs. usual crowd</button></div>
+        <label class="field game-group-field"><span>Group by</span><select id="game-group"><option value="week">Week</option><option value="season">Season</option><option value="kind">Opponent conference</option><option value="day">Day of week</option><option value="conference">Host conference</option><option value="month">Month</option><option value="homeNo">Home-game number</option><option value="record">Host’s entering record</option><option value="distribution">Crowd size</option></select></label>
+        <div class="metric-switch game-switch" id="game-chart-metric" role="group" aria-label="Chart metric"><button type="button" class="metric-button active" data-chart="absolute" aria-pressed="true">Average attendance</button><button type="button" class="metric-button" data-chart="relative" aria-pressed="false">vs. usual crowd</button><button type="button" class="metric-button" data-chart="capacity" aria-pressed="false">% of capacity</button></div>
       </div>
       <div class="game-plot"><div id="game-axis" class="game-axis" aria-label="Vertical axis"></div><div id="weekly-chart" class="game-chart" aria-label="Select a group to filter games"></div></div>
       <p id="game-reference-key" class="game-muted game-reference-key" hidden></p>
@@ -82,7 +85,7 @@
     </div>
     <div class="game-columns">
       <section class="game-section" aria-labelledby="ranking-title">
-        <div class="game-heading"><h2 id="ranking-title">Game rankings</h2><label class="field"><span>Rank by</span><select id="game-rank"><option value="absolute">Largest crowd</option><option value="lowest">Smallest crowd</option><option value="above">Above usual (%)</option><option value="below">Below usual (%)</option><option value="extra">Above usual (fans)</option><option value="fewer">Below usual (fans)</option><option value="name">Home team A–Z</option><option value="nameDesc">Home team Z–A</option></select></label></div>
+        <div class="game-heading"><h2 id="ranking-title">Game rankings</h2><label class="field"><span>Rank by</span><select id="game-rank"><option value="absolute">Largest crowd</option><option value="lowest">Smallest crowd</option><option value="utilization">Highest % of capacity</option><option value="lowUtilization">Lowest % of capacity</option><option value="above">Above usual (%)</option><option value="below">Below usual (%)</option><option value="extra">Above usual (fans)</option><option value="fewer">Below usual (fans)</option><option value="name">Home team A–Z</option><option value="nameDesc">Home team Z–A</option></select></label></div>
         <p id="ranking-context" class="game-muted"></p>
         <div id="crowd-profile" class="game-muted"></div>
         <div class="game-table-wrap"><table class="game-table"><thead><tr><th scope="col" data-game-th="name"><button type="button" data-game-sort="name">Matchup</button></th><th scope="col" data-game-th="attendance"><button type="button" data-game-sort="attendance">Attendance</button></th><th scope="col" data-game-th="relative"><button type="button" data-game-sort="relative">vs. usual</button></th></tr></thead><tbody id="game-rows"></tbody></table></div>
