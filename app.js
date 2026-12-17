@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=fe2459c16ae7";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=e5e4ada677ad";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -399,6 +399,17 @@ function renderBenchmarkChips(school) {
   syncBenchmarkDraftControls();
 }
 
+function realignmentPreset(key){
+  const members=(name,year)=>membershipRows.filter(r=>Number(r.season)===year&&r.historical_conference===name).map(r=>Number(r.school_id));
+  const pac=members("Pac-12",2023),remaining=new Set(members("Pac-12",2024));
+  const ids=key==="pac-departed"?pac.filter(id=>!remaining.has(id)):key==="pac-2023"?pac:key==="big12-sec"?members("Big 12",2023).filter(id=>members("SEC",2024).includes(id)):[];
+  return [...new Set(ids)].filter(id=>cohort.some(s=>Number(s.school_id)===id));
+}
+const realignmentLabels={"pac-departed":"Former Pac-12 (2023 departing ten)","pac-2023":"Pac-12 (all 2023 members)","big12-sec":"Big 12 → SEC (2024 departures)"};
+function selectedRealignment(){
+  if(state.mapFocus!=="custom"||!state.groupIds.length)return null;
+  return Object.keys(realignmentLabels).find(key=>{const ids=realignmentPreset(key);return ids.length===state.groupIds.length&&ids.every(id=>state.groupIds.includes(id))})||null;
+}
 function activeFocusIds() {
   if (state.mapFocus === "all") return null;
   if (state.mapFocus === "school") return new Set(state.schoolId===null?[]:[state.schoolId]);
@@ -444,7 +455,7 @@ function syncMapFocusControls() {
     :state.mapFocus==="p4"
       ? `P4: ACC, Big Ten, Big 12 and SEC membership in ${state.target}; same schools tracked across selected years. The 2026 Pac-12 is separate.`
       :state.mapFocus==="custom"
-        ? `${state.groupIds.length} ${state.groupIds.length===1?"school":"schools"} in your custom group; add schools above.`
+        ? `${selectedRealignment()?realignmentLabels[selectedRealignment()]+" · ":""}${state.groupIds.length} ${state.groupIds.length===1?"school":"schools"} tracked in both seasons.`
         :state.mapFocus==="conference"
           ? `Conference: ${state.conference} (2026 membership), tracked across selected years.`
           :state.mapFocus==="school"&&state.schoolId===null?"Choose a school to highlight its attendance.":"";
@@ -626,6 +637,9 @@ function setupControls() {
   });
   $("mapFocusMode").addEventListener("change",()=>{
     const focus = $("mapFocusMode").value;
+    if(Object.hasOwn(realignmentLabels,focus)){
+      state.groupIds=realignmentPreset(focus);state.mapFocus="custom";state.schoolId=null;state.comparisonSchoolIds=[];state.baseline=2023;state.target=LAST_YEAR;state.metric="pct";state.mapCapacity=null;state.minimumAttendance=0;state.maximumAttendance=ATTENDANCE_RANGE_MAX;synchronizeYears();renderGroupChips();render();return;
+    }
     if (focus === "conference" && state.mapFocus !== focus) trackConference(state.conference, "focus_mode");
     state.mapFocus=focus;
     state.schoolId=null;state.comparisonSchoolIds=[];$("schoolBFilter").value="";
@@ -844,7 +858,7 @@ function initializeMap(geo) {
         .attr("transform",mapMarkerTransform);
     });
   svg.call(zoom);
-  svg.on("dblclick.zoom",null);
+  svg.on("dblclick.zoom",null).on("wheel.zoom",null);
   svg.on("click.clearSelection",event=>{
     // D3 suppresses the click after a drag; marker clicks select a school.
     if(event.defaultPrevented || event.target.closest(".map-marker")) return;
@@ -1471,6 +1485,7 @@ function renderMovers() {
     value.classList.toggle("conference-positive",!aLevel&&row.difference>0);
     value.classList.toggle("conference-negative",!aLevel&&row.difference<0);
     button.title=(conferences?"Highlight ":"Select ")+row.name+(context.length?"; Attendance context: "+contextSummary(context):"");
+    if(!conferences&&!aLevel){const h=schoolTrendSeries(row.school.school_id).filter(x=>x.year<=state.baseline&&!x.exception&&Number.isFinite(x.average));if(h.length>=5&&row.before!=null&&row.average!=null){const hi=Math.max(...h.map(x=>x.average)),lo=Math.min(...h.map(x=>x.average));if(row.difference<0&&row.before>=hi*.98&&row.average>lo)button.title+=`; Starting season was near its recorded high; historical low ${attendanceFormat(lo)}.`;}}
     button.onclick=()=>selectRankEntity(row,conferences);
   }
   $("moverEntityHeading").textContent=conferences?"Conference":"School";
@@ -1486,8 +1501,8 @@ function renderMovers() {
   }
   const scope=conferences
     ? state.keyStatsMembership==="historical"
-      ? "Actual conference members by year"
-      : "Fixed 2026 conference members"
+      ? "Members in each season · changes include membership changes"
+      : "Same 2026 member schools across seasons"
     : state.mapFocus==="bcs"?"Historical BCS AQ cohort"
     : state.mapFocus==="p5"?"Historical P5 cohort"
     : state.mapFocus==="p4"?"P4 cohort"
@@ -1794,7 +1809,7 @@ function renderConferenceTrend(){
     showYear(event.key==="Home"?FIRST_YEAR:event.key==="End"?LAST_YEAR:year+(event.key==="ArrowRight"?1:-1));
   }).on("focus",()=>{if(!conferenceTooltipPinned)showYear(year);}).on("blur",hide);
   $("conferenceTrendNote").textContent=(mode==="historical"?
-    "Actual members each season; conference names are historical.":"Fixed 2026 school cohorts tracked backward.")+
+    "Members in each season; changes can reflect schools joining or leaving, not just attendance changes.":"Same 2026 member schools tracked across seasons.")+
     (useCapacity?" Capacity ratios use summed crowds and nominal seats across all members; gaps mean incomplete eligible coverage.":" Gaps indicate unavailable attendance.")+" *2026 is provisional.";
 }
 
@@ -1821,7 +1836,7 @@ function selectionScope(){
   if(state.mapFocus==="bcs")return "BCS AQ";
   if(state.mapFocus==="p5")return "Historical P5";
   if(state.mapFocus==="p4")return "P4";
-  if(state.mapFocus==="custom")return "Custom group";
+  if(state.mapFocus==="custom")return realignmentLabels[selectedRealignment()]||"Custom group";
   return "All FBS";
 }
 function renderAveragesSummary(levelMode,allPoints) {
@@ -1936,11 +1951,13 @@ function renderStats(allPoints) {
     capacityNote.textContent="Capacity · "+percentCapacity(after.value)+(state.mapCapacity==="change"&&before.value!=null?" ("+ppCapacity(after.value-before.value)+")":"")+" · "+comparableIds.length+"/"+ids.length+" schools with eligible reviewed games"+(state.mapCapacity==="change"?" in both seasons":"")+". Attendance statistics above use their usual scope.";
   }
   const takeaway=nationalTakeaway({from:state.baseline,to:state.target,level:levelMode,
-    rows:allPoints.filter(p=>levelMode||p.comparison).map(p=>({before:p.baseline,after:p.target}))});
+    rows:allPoints.filter(p=>levelMode||p.comparison).map(p=>({name:p.school_name,before:p.baseline,after:p.target}))});
   nationalEditorialChange=takeaway?.metrics.delta??null;
   const intro=$("nationalTakeaway");
   const introText=takeaway?takeaway.text.replace(/, with (\d+ of \d+ comparable schools) drawing /,". $1 drew ").replace(/, despite (\d+ of \d+ comparable schools) drawing /,". Despite that, $1 drew "):"Is your school drawing bigger or smaller crowds?";
   if(intro.textContent!==introText)intro.textContent=introText;
+  const d=takeaway?.metrics.decomposition;
+  $("nationalDriversText").textContent=d?`Across ${takeaway.metrics.n} schools with qualifying data in both years: changes in each school’s average attendance contributed ${fansDelta(d.within)} per game; changes in the share of home games played by each school contributed ${fansDelta(d.mix)} per game. These add to ${fansDelta(d.total)} per game before rounding. This is an accounting breakdown, not a causal explanation.${d.largestDecrease?` Largest downward school-average contribution: ${d.largestDecrease.name} (${fansDelta(d.largestDecrease.effect)} per game).`:""}${d.largestIncrease?` Largest upward school-average contribution: ${d.largestIncrease.name} (${fansDelta(d.largestIncrease.effect)} per game).`:""}`:"Select two seasons with comparable school data to see the breakdown.";
   renderConferenceTakeaway();
   renderMovers();
 }
@@ -3051,6 +3068,8 @@ window.addEventListener("resize",()=>{
   },160);
 },{passive:true});
 async function boot() {
+  const finding=new URLSearchParams(location.search).get("finding");
+  if(PUBLIC_BUILD&&finding){const q=new URLSearchParams(finding);if(q.has("fact")&&q.has("rev")||q.has("pair")){location.replace("./game-attendance.html?"+q);return;}}
   return PUBLIC_BUILD ? bootPublic() : bootPrivate();
 }
 

@@ -32,13 +32,13 @@
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=decdc0a07892"></script>
+  <script type="module" src="./app.js?v=853987cc22c2"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
 <main id="explore">
   <nav class="site-nav" aria-label="Site navigation"><span aria-current="page">Explorer</span><a class="game-entry" href="./game-attendance.html">Game Attendance</a><a href="./game-attendance.html?view=rivalries">Rivalries</a><a href="./methodology.html">Methodology</a></nav>
-  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">College football attendance, stadium capacity and performance analytics.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=6fd78950bf9d">Discover a finding</button></div>
+  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">College football attendance, stadium capacity and performance analytics.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=c755c4c9cfb9">Discover a finding</button></div>
   <section id="discovery" aria-label="Attendance discovery" hidden></section>
   <div class="analysis-panel explorer-panel">
   <section class="controls-bar" aria-label="Attendance explorer controls">
@@ -53,6 +53,7 @@
       <option value="p5">Historical P5 (2014–2023)</option>
       <option value="p4">P4 (2024–present)</option>
       <option value="custom">Custom group</option>
+      <optgroup label="Realignment cohorts"><option value="pac-departed">Former Pac-12 (departing ten)</option><option value="pac-2023">All 2023 Pac-12 members</option><option value="big12-sec">Big 12 → SEC (2024 departures)</option></optgroup>
     </select></label>
     <label class="field conference-field" id="mapConferenceField" hidden><span>2026 conference</span><select id="conferenceFilter" aria-label="Highlight conference based on 2026 membership"><option value="All">Choose conference…</option></select></label>
     <label class="field school-field" id="mapSchoolField"><span>Find school</span><select id="schoolFilter" aria-label="Focus school"><option value="">Choose school…</option></select></label>
@@ -91,7 +92,7 @@
         <svg id="atlasMap" viewBox="0 0 960 585" role="group" aria-label="Map of FBS attendance changes at 2026 home stadium locations"></svg>
         <div id="mapTooltip" class="map-tooltip" role="tooltip" hidden></div>
         <div id="mapSchoolChooser" class="map-school-chooser" role="group" aria-label="Choose a school from overlapping arrows" hidden></div>
-        <div class="map-zoom" aria-label="Map zoom controls">
+        <div class="map-zoom" aria-label="Map zoom controls; use buttons or pinch; scroll moves the page">
           <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
           <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
           <button id="zoomReset" type="button" aria-label="Reset map zoom" title="Reset map zoom"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 1 2.64 6.36M3 5v7h7"/></svg></button>
@@ -121,8 +122,8 @@
             <button type="button" class="mover-type-button" data-mover-type="conference" aria-pressed="false">Conferences</button>
           </div>
           <label class="field" id="keyStatsMembershipField" hidden><span>Conference membership</span><select id="keyStatsMembership" aria-label="Conference membership basis for key stats">
-            <option value="fixed">2026 membership</option>
-            <option value="historical">Historical membership</option>
+            <option value="fixed">Same schools (2026 members)</option>
+            <option value="historical">Members in each season</option>
           </select></label>
         </div>
         <p id="moversSubtitle" hidden></p>
@@ -187,6 +188,7 @@
 
 
 
+    <details class="full-rankings" id="nationalDrivers"><summary class="rankings-summary">What contributes to the national change?</summary><p id="nationalDriversText" class="rankings-note">Comparable schools have qualifying home attendance in both selected seasons.</p></details>
     <details class="full-rankings" id="fullRankings">
       <summary class="rankings-summary"><span id="rankingsTitle">School Attendance Rankings</span><span class="rankings-summary-count" id="rankingsCount"></span><span id="selectedRankingPosition" class="selected-ranking-position" hidden></span></summary>
       <div class="rankings-toolbar"><label class="field rankings-search-field"><span>Search</span><input type="search" id="rankingsSearch" placeholder="Search schools…" autocomplete="off"></label><button type="button" id="clearRankingsSearch" class="text-button">Clear search</button><span id="rankingsScope" class="rankings-scope"></span></div>
@@ -291,8 +293,8 @@
     <div class="conference-trend-controls">
       <label class="field"><span>Conference membership</span>
         <select id="conferenceTrendMembership" aria-label="Conference trend membership basis">
-          <option value="historical">Historical membership</option>
-          <option value="fixed">2026 membership</option>
+          <option value="historical">Members in each season</option>
+          <option value="fixed">Same schools (2026 members)</option>
         </select>
       </label>
       <label class="subtle-check" id="conferenceCapacityControl"><input type="checkbox" id="conferenceCapacityMetric"><span>Show capacity utilization</span></label>

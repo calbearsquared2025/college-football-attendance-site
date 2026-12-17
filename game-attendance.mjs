@@ -1,4 +1,4 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=fe2459c16ae7";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=e5e4ada677ad";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012];
@@ -162,6 +162,7 @@ const DAY_NAMES=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Sa
 const CONFERENCE_SHORT={"American Athletic":"American","American":"American","Conference USA":"CUSA","Mid-American":"MAC","Mountain West":"MW","Sun Belt":"Sun Belt","FBS Independents":"Ind.","Independent":"Ind."};
 const GROUP_NAMES={season:"season",kind:"opponent conference",week:"week",day:"day of week",conference:"conference",month:"month",homeNo:"home-game number",record:"host’s record entering game",distribution:"crowd size"};
 async function boot(){
+  const finding=new URLSearchParams(location.search).get("finding");if(finding){const q=new URLSearchParams(finding);if(q.has("fact")&&q.has("rev")||q.has("pair")){location.replace("./game-attendance.html?"+q);return;}}
   const summary=await fetch("./data/summary.json").then(r=>r.json());
   const template=document.getElementById("game-dashboard").cloneNode(true);
   async function show(params){
@@ -271,7 +272,7 @@ async function boot(){
       $("game-postseason").checked=state.postseason!=="regular";
       const active=activeKeys(),extras=active.filter(k=>!(narrow.matches?["host","visitor","season"]:["week","conference","host","visitor","season"]).includes(k));
       $("game-more-count").textContent=extras.length?"("+extras.length+")":"";
-      $("game-reset").disabled=!active.length&&!sample;
+      $("game-reset").disabled=!active.length&&!sample&&start===CURRENT&&end===CURRENT;
       const chips=$("game-chips");chips.hidden=!active.length&&!sample;chips.replaceChildren();
       if(sample){
         const b=element("button","Comparable games only ×","game-chip");
@@ -371,7 +372,7 @@ async function boot(){
       body.replaceChildren(...ranked.slice(page*size,(page+1)*size).map(g=>{
         const row=element("tr"),match=element("td"),att=element("td"),rel=element("td",absoluteDelta?signed(g.delta,0):pct(g.relative),color(g.relative)),line=element("span",null,"game-matchup");
         line.append(teamButton(g.school,"host",g.schoolId),document.createTextNode(" vs. "),teamButton(g.opponent,"visitor",g.opponent));
-        match.append(line);if(g.enteringRecord)match.append(element("div","Host entering "+g.enteringRecord,"game-muted"));if(g.postseason)match.append(element("div",g.postseason,"game-postseason-label"));if(g.alternateVenue)match.append(element("div","Alternate home venue · "+g.alternateVenue,"game-muted"));match.append(crowdHistory(summary,g,state.postseason));att.append(sourceLink(g));if(g.utilization!=null){const cap=element("a",`${(g.utilization*100).toFixed(1)}% of capacity`,"game-muted");cap.href=g.capacitySource;cap.target="_blank";cap.rel="noopener";cap.title=fmt.format(g.nominalCapacity)+" nominal seats";att.append(element("br"),cap);}row.append(match,att,rel);return row;
+        match.append(line);if(g.enteringRecord)match.append(element("div","Host entering "+g.enteringRecord,"game-muted"));if(g.postseason)match.append(element("div",g.postseason,"game-postseason-label"));if(g.alternateVenue)match.append(element("div","Alternate home venue · "+g.alternateVenue,"game-muted"));match.append(crowdHistory(summary,g,state.postseason));att.append(sourceLink(g));if(g.utilization!=null){const cap=element("a",`${(g.utilization*100).toFixed(1)}% of capacity`,"game-muted");cap.href=g.capacitySource;cap.target="_blank";cap.rel="noopener";cap.title=fmt.format(g.nominalCapacity)+" nominal seats";att.append(element("br"),cap);if(g.utilization>1){cap.title+="; reported attendance may exceed nominal capacity (standing areas or reporting practices).";att.append(element("div","Above nominal capacity","game-muted"));}}else att.append(element("div","Capacity unavailable","game-muted"));row.append(match,att,rel);return row;
       }));
       if(!ranked.length)emptyRow(body,data.length?(["utilization","lowUtilization"].includes(rank.value)?"No eligible capacity data for these games. Rank by crowd size.":"No host baseline for these games. Rank by crowd size."):state.host==="2229"&&start===2021&&end===2021?"FIU did not report usable home attendance in 2021.":"No reported games match. Try a different season or clear filters.",3);
       const relHeader=document.querySelector('[data-game-sort="relative"]');relHeader.textContent=absoluteDelta?"Δ attendance":"vs. usual";
@@ -419,7 +420,9 @@ async function boot(){
       section.hidden=!data.length;
       section.parentElement.classList.toggle("game-columns-single",!data.length);
       if(!data.length)return;
-      $("visitor-context").textContent=describe(["visitor"])+" · At least four eligible visits. Results depend on the schedule and host mix, not just the visiting team.";
+      $("visitor-context").textContent=describe(["visitor"])+" · At least four eligible visits. Sorted by "+({name:"team name",count:"number of visits",delta:"absolute attendance difference / game",relative:"percentage difference"}[visitorSort])+". Results depend on the schedule and host mix, not just the visiting team.";
+       const absolute=rankVisitors(pool,"delta","desc")[0],relative=rankVisitors(pool,"relative","desc")[0];
+       if(absolute&&relative)$("visitor-context").textContent+=" "+absolute.name+" leads by absolute difference ("+signed(absolute.delta,0)+"/game)"+(absolute.name!==relative.name?"; "+relative.name+" leads by percentage ("+pct(relative.relative)+").": " and percentage ("+pct(relative.relative)+").");
       visitorPage=pagination("visitor",data.length,visitorPage);
       body.replaceChildren(...data.slice(visitorPage*size,(visitorPage+1)*size).map(g=>{const row=element("tr"),name=element("td");name.append(teamButton(g.name,"visitor",g.name));row.append(name,element("td",String(g.count)),element("td",signed(g.delta,0),color(g.delta)),element("td",pct(g.relative),color(g.relative)));return row}));
       if(!data.length)emptyRow(body,"No visiting teams have four eligible games with these filters.",4);
@@ -524,7 +527,7 @@ async function boot(){
     }
     $("game-postseason").addEventListener("change",e=>setFilters({postseason:e.target.checked?"all":"regular"}));
     $("game-capacity").addEventListener("change",e=>setFilters({capacity:e.target.value}));
-    $("game-reset").addEventListener("click",()=>sample?removeSample(true):setFilters({...EMPTY_FILTERS}));
+    $("game-reset").addEventListener("click",()=>{if(sample||start!==CURRENT||end!==CURRENT){location.search="";}else setFilters({...EMPTY_FILTERS});});
     $("game-share").addEventListener("click",async()=>{track("game_analysis",{view:"share_explorer"});try{await navigator.clipboard.writeText(location.href);$("game-share-status").textContent="Link copied";$("game-share").textContent="Copied";setTimeout(()=>$("game-share").textContent="Copy link",1600)}catch{$("game-share-status").textContent="Copy the address from your browser to share these filters.";window.prompt("Copy this link",location.href)}});
     group.addEventListener("change",()=>{track("game_group_changed",{group:group.value});chart();syncURL()});
     rank.addEventListener("change",()=>{page=0;ranking();syncURL()});
@@ -578,8 +581,8 @@ function mountDiscovery(summary,scope,params){
     toggle.hidden=false;
     toggle.textContent="Discover a finding";
     const u=new URL(location.href);
-    if(params&&u.searchParams.has("fact")){
-      u.searchParams.delete("fact");u.searchParams.delete("rev");
+    if(u.searchParams.has("finding")||params&&u.searchParams.has("fact")){
+      u.searchParams.delete("finding");if(params){u.searchParams.delete("fact");u.searchParams.delete("rev");}
       history.replaceState(null,"",u);
     }
   }
@@ -678,7 +681,8 @@ function mountDiscovery(summary,scope,params){
         explore.onclick=()=>track("discovery_explore",metrics);
         const share=action("Share",async()=>{
           track("discovery_share",metrics);
-          const text=item.text+"\n"+explore.href;
+          const text=item.text+"\n"+url.href;
+          const current=new URL(location.href);current.searchParams.set("finding",url.search.slice(1));history.replaceState(null,"",current);
           try{await navigator.clipboard.writeText(text);share.textContent="Copied"}
           catch{window.prompt("Copy finding and link",text)}
         });
@@ -806,7 +810,7 @@ function mountRivalry(summary){
   const initialTeam=initial.get("team");
   [left.value,right.value]=pair?.length===2&&pair.every(k=>Object.hasOwn(names,k))?pair:[Object.hasOwn(names,initialTeam)?initialTeam:"",""];
   start.value=+initial.get("since")===2008?"2012":years.includes(+initial.get("since"))?initial.get("since"):"2013";
-  end.value=years.includes(+initial.get("until"))?initial.get("until"):Math.max(...YEARS);
+  end.value=years.includes(+initial.get("until"))?initial.get("until"):CURRENT;
   let ticket=0,story=initial.get("story"),link;
   const main=id("game-content"),gameNav=id("game-nav"),rivalryNav=id("rivalry-nav");
   function view(rivalry){
@@ -841,7 +845,7 @@ function mountRivalry(summary){
     preset.value=named?named.slice(1).join("-"):"";
     link=null;copy.disabled=true;copy.textContent="Copy matchup link";
     if(!a||!b){root.replaceChildren(element("p","Choose two teams to compare their home crowds."));
-      if(!a&&!b){const example=element("a","Try the Big Game: California vs. Stanford","text-button");example.href="./game-attendance.html?view=rivalries&pair=25-24&since=2013&until=2025";root.append(example)}
+      if(!a&&!b){const example=element("a","Try the Big Game: California vs. Stanford","text-button");example.href="./game-attendance.html?view=rivalries&pair=25-24&since=2013&until="+CURRENT;root.append(example)}
       sync();return}
     if(a===b||from>to){root.textContent="Choose two different teams and a valid season range.";sync();return}
     root.textContent="Loading meetings…";
@@ -851,7 +855,7 @@ function mountRivalry(summary){
       const span=years.filter(y=>y>=from&&y<=to);
       const rows=span.flatMap(y=>y===CURRENT?prepareGames(summary):prepareHistory(y,archive[y])).filter(g=>postseason.checked||!g.postseason);
       const result=twoWay(rows,a,b,!postseason.checked),{meetings,trends,valid}=result;
-      const words=to===CURRENT&&from!==to?"":pairStory(result,named?.[0]||names[a]+" vs. "+names[b],a,b);
+      const words=pairStory(result,named?.[0]||names[a]+" vs. "+names[b],a,b);
       link=new URL(location.pathname,location.origin);
       link.search=new URLSearchParams({view:"rivalries",pair:a+"-"+b,since:from,until:to});
       if(!postseason.checked)link.searchParams.set("postseason","regular");
@@ -875,7 +879,8 @@ function mountRivalry(summary){
           const s=valid.filter(g=>!side||g.schoolId===side);
           return [side?names[side]:"Combined",s.length?pct(mean(s.map(g=>g.relative))):"—",s.length?signed(mean(s.map(g=>g.delta)),0):"—",s.length?s.filter(g=>g.delta>0).length+" of "+s.length:"—"];
         });
-        root.append(table(["Host","Avg. lift","Fans/game","Above usual"],summaries));
+        root.append(table(["Host","Avg. lift","Attendance / game","Above usual"],summaries));
+         const latest=[a,b].map(side=>trends.find(t=>t.host===side&&t.year===to&&t.baseline!=null));if(latest.every(Boolean)){const [x,y]=latest;root.append(element("p",`${to}${to===CURRENT?" (provisional)":""}: excluding games against each other, ${names[a]} averaged ${fmt.format(x.baseline)} and ${names[b]} averaged ${fmt.format(y.baseline)} per home game. This baseline excludes only the other team and alternate venues, not all exceptional crowds.`,"pair-story"));}
         const eligible=meetings.filter(g=>g.capacityLift!=null);
         if(eligible.length){
           const rows=[a,b,null].map(side=>{const s=eligible.filter(g=>!side||g.schoolId===side);return [side?names[side]:"Combined",s.length?(100*mean(s.map(g=>g.utilization))).toFixed(1)+"%":"—",s.length?signed(mean(s.map(g=>g.capacityLift)))+" pp":"—",String(s.length)];});
@@ -883,7 +888,7 @@ function mountRivalry(summary){
         }
       }
       if(meetings.length){
-        root.append(element("p","Each meeting counts equally. Usual is the host’s mean without this opponent (four other games required). A small lift can reflect limited space.","game-muted"));
+        root.append(element("p","Each meeting counts equally. Usual is the host’s mean without this opponent and alternate venues (four other games required); other panels may exclude a different set of games. A small lift can reflect limited space.","game-muted"));
         const scale=Math.max(.01,...valid.map(g=>Math.abs(g.relative)));
         const history=meetings.slice().reverse().map(g=>{
           const detail=element("details");
