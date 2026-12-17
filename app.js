@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=aaab2c9e41bf";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=fe2459c16ae7";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -185,8 +185,6 @@ function formattedChange(value,metric) {
   return changeFormat(value,metric);
 }
 function fansDelta(value) {
-  if(Number.isFinite(value) && value!==0 && Math.abs(value)<2 && !Number.isInteger(value))
-    return (value>0?"+":"−")+Math.abs(value).toFixed(2);
   return changeFormat(value,"absolute");
 }
 function mapGeometry(point) {
@@ -433,7 +431,7 @@ function syncMapFocusControls() {
   $("mapCustomGroupControls").hidden=state.mapFocus!=="custom";
   $("conferenceFilter").value=state.conference;
   $("schoolFilter").value=state.schoolId===null?"":String(state.schoolId);
-  $("clearMapSelection").hidden=["all","school"].includes(state.mapFocus) && state.schoolId===null;
+  $("clearMapSelection").hidden=(["all","school"].includes(state.mapFocus) && state.schoolId===null) || (state.mapFocus==="custom" && state.groupIds.length===0 && state.schoolId===null);
   const level=state.metric==="attendance";
   $("baselineYearField").hidden=level;
   $("comparisonDivider").hidden=level;
@@ -462,7 +460,7 @@ function syncMinimumAttendanceControls() {
   for(const [key,value] of [["minimum",state.minimumAttendance],["maximum",state.maximumAttendance]]){
     $(key+"AttendanceRange").value=String(value);
     $(key+"AttendanceNumber").value=String(value);
-    $(key+"AttendanceRange").setAttribute("aria-valuetext",key==="maximum"&&value===ATTENDANCE_RANGE_MAX?"No upper limit":attendanceFormat(value)+" spectators per home game");
+    $(key+"AttendanceRange").setAttribute("aria-valuetext",key==="maximum"&&value===ATTENDANCE_RANGE_MAX?"No upper limit":attendanceFormat(value)+" reported attendance per home game");
   }
   const track=$("attendanceRangeTrack");
   track.style.setProperty("--range-low",100*state.minimumAttendance/ATTENDANCE_RANGE_MAX+"%");
@@ -967,7 +965,7 @@ function showTooltip(event, point) {
   if(!event.selection)focusMapMarker(point);
   const tip=$("mapTooltip"), row=point.target;
   const level=state.metric==="attendance";
-  const metric=state.mapCapacity ? (point.value==null?"No eligible capacity data":mapValueLabel(point.value)+(state.mapCapacity==="level"?" of nominal capacity":" utilization change")) : level ? `${attendanceFormat(point.value)} spectators / game` :
+  const metric=state.mapCapacity ? (point.value==null?"No eligible capacity data":mapValueLabel(point.value)+(state.mapCapacity==="level"?" of nominal capacity":" utilization change")) : level ? `${attendanceFormat(point.value)} reported attendance / game` :
     point.comparison ? `${formattedChange(point.value,state.metric)} change` : "No comparable values";
   tip.replaceChildren();
   const name=document.createElement("b");name.textContent=point.school_name;
@@ -1187,8 +1185,8 @@ function renderMap() {
     ? (state.mapCapacity==="level"?"Circle size = percent of nominal capacity.":"Circle size = reported attendance per game.") : "";
   renderMagnitudeKey();
   svg.attr("aria-label",state.mapCapacity?$("mapTitle").textContent+" · "+$("mapRange").textContent:state.metric === "attendance"
-    ? `2026 stadium locations showing ${state.target} reported attendance level`
-    : `2026 stadium locations showing changes from ${state.baseline} to ${state.target}`);
+    ? `Stadium locations (2026) showing ${state.target} reported attendance level`
+    : `Stadium locations (2026) showing changes from ${state.baseline} to ${state.target}`);
 }
 
 function renderSchoolCard() {
@@ -1275,7 +1273,7 @@ function renderSchoolCard() {
   $("selectedStadium").textContent = locations.get(state.schoolId)?.stadium || "2026 stadium location unavailable";
   const cap = capacityFor(state.schoolId,state.target), capNote=$("capacitySchoolSummary");
   capNote.hidden=!cap;
-  capNote.textContent=cap ? `${state.target} · ${(100*cap.utilization).toFixed(1)}% of nominal capacity · ${attendanceFormat(cap.average_capacity)} seats/game · ${cap.near_capacity_games}/${cap.games} games at 98%+ (reviewed archive)` : "";
+  capNote.textContent=cap ? `${state.target} · ${(100*cap.utilization).toFixed(1)}% of nominal capacity · ${attendanceFormat(cap.average_capacity)} seats/game · ${cap.near_capacity_games}/${cap.games} games at 98%+ (reviewed archive)${cap.annual_totals_match===false?" · Annual and reviewed game totals differ; see methodology.":""}` : "";
   const targetRecord=recordFor(state.schoolId,state.target), baselineRecord=recordFor(state.schoolId,state.baseline);
   const performanceNote=$("performanceSchoolSummary");
   const showBaseline=state.metric!=="attendance"&&state.baseline!==state.target&&baselineRecord;
@@ -1323,7 +1321,7 @@ function renderFullRankings(){
   const details=$("fullRankings"),query=$("rankingsSearch").value.trim().toLocaleLowerCase();
   const from=state.baseline,to=state.target===2026?"2026":String(state.target);
   $("rankingsTitle").textContent=(conferences?"Conference":"School")+" Attendance Rankings";
-  $("rankingsCount").textContent=rankingRows.length+" "+(conferences?"conferences":"schools");
+  $("rankingsCount").textContent=rankingRows.length+" "+(conferences?(rankingRows.length===1?"conference":"conferences"):(rankingRows.length===1?"school":"schools"));
   $("rankingsSearch").placeholder="Search "+(conferences?"conferences":"schools")+"…";
   $("rankingsSearch").setAttribute("aria-label",$("rankingsSearch").placeholder.replace("…",""));
   $("clearRankingsSearch").disabled=!query;
@@ -1343,7 +1341,7 @@ function renderFullRankings(){
     const cmp=typeof x==="string"?x.localeCompare(y):x-y;
     return cmp*(rankingSort.desc?-1:1)||a.name.localeCompare(b.name);
   });
-  if(capacitySort)$("rankingsCount").textContent=sorted.length+" eligible "+(conferences?"conferences":"schools");
+  if(capacitySort)$("rankingsCount").textContent=sorted.length+" eligible "+(conferences?(sorted.length===1?"conference":"conferences"):(sorted.length===1?"school":"schools"));
   const selectedIndex=conferences||state.schoolId===null?-1:sorted.findIndex(row=>Number(row.school.school_id)===Number(state.schoolId));
   const selected=selectedIndex<0?null:sorted[selectedIndex];
   const rankLabel=$("selectedRankingPosition");
@@ -1389,7 +1387,7 @@ function renderFullRankings(){
     }
   }
   lastRankingScrollKey=scrollKey;
-  $("rankingsNote").textContent=(selected&&!selectedRow?"Selected school is outside the search results. ":"")+(query?visible.length+" of ":"")+sorted.length+" "+(conferences?"conferences":"schools")+(capacitySort?" with eligible capacity data. ":" with reported ending-season attendance. ")+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"")+(state.mapCapacity?" Capacity columns use eligible reviewed games; conference values require all members.":"");
+  $("rankingsNote").textContent=(selected&&!selectedRow?"Selected school is outside the search results. ":"")+(query?visible.length+" of ":"")+sorted.length+" "+(conferences?(sorted.length===1?"conference":"conferences"):(sorted.length===1?"school":"schools"))+(capacitySort?" with eligible capacity data. ":" with reported ending-season attendance. ")+(level?"":"— means no qualifying value or comparison. ")+(conferences?"Conference figures use entire conference memberships, not just the highlighted subset of schools. ":"")+(state.mapCapacity?" Capacity columns use eligible reviewed games; conference values require all members.":"");
 }
 function renderMovers() {
   const section=$("moversSection");
@@ -1580,8 +1578,8 @@ function renderConferenceComparison() {
     rows.append(tr);
   }
   $("conferenceComparisonSubtitle").textContent=level
-    ? label(toYear)+" (spectators/game)"
-    : label(fromYear)+" → "+label(toYear)+" (spectators/game)";
+    ? label(toYear)+" (reported attendance/game)"
+    : label(fromYear)+" → "+label(toYear)+" (reported attendance/game)";
   $("conferenceComparisonNote").textContent=
     (historical
       ? "Actual conference members each year (realignment included)."
@@ -1725,7 +1723,7 @@ function renderConferenceTrend(){
   const compact=narrowMapQuery.matches,w=compact?Math.max(300,svg.node().parentElement.clientWidth):1050,
     h=(compact?230:300)+Math.max(0,series.length-6)*18,margin=compact?{left:37,right:18,top:18,bottom:28}:{left:65,right:38,top:25,bottom:35};
   svg.attr("viewBox","0 0 "+w+" "+h);
-  svg.append("text").attr("class","conference-axis-unit").attr("x",margin.left).attr("y",11).text(useCapacity?"% of nominal capacity":"Average spectators / home game");
+  svg.append("text").attr("class","conference-axis-unit").attr("x",margin.left).attr("y",11).text(useCapacity?"% of nominal capacity":"Average reported attendance / home game");
   const x=d3.scaleLinear().domain([FIRST_YEAR,LAST_YEAR]).range([margin.left,w-margin.right]);
   const max=d3.max(series.flatMap(s=>s.data.map(d=>d.average).filter(Number.isFinite)))||(useCapacity?100:100000);
   const y=d3.scaleLinear().domain([0,max*1.08]).nice().range([h-margin.bottom,margin.top]);
@@ -1758,7 +1756,7 @@ function renderConferenceTrend(){
     tooltip.replaceChildren();
     const head=document.createElement("strong");head.textContent=year+(useCapacity?" capacity utilization":" attendance");tooltip.append(head);
     const metric=document.createElement("small");metric.className="tooltip-metric";
-    metric.textContent=useCapacity?"Percent of nominal capacity":"Average spectators per home game";tooltip.append(metric);
+    metric.textContent=useCapacity?"Percent of nominal capacity":"Average reported attendance per home game";tooltip.append(metric);
     const coverageNotes=[];
     for(const {item,d} of points){
       const row=document.createElement("div");row.className="tooltip-series";
@@ -1840,7 +1838,7 @@ function renderAveragesSummary(levelMode,allPoints) {
   $("keyPercentRow").hidden=levelMode;
   $("baselineAverageLabel").textContent=levelMode?"REPORTED HOME GAMES":beforeYear+" AVG / GAME";
   $("targetAverageLabel").textContent=afterLabel+" AVG / GAME";
-  $("overallChangeLabel").textContent=levelMode?afterLabel+" TOTAL SPECTATORS":"CHANGE / GAME";
+  $("overallChangeLabel").textContent=levelMode?afterLabel+" TOTAL REPORTED ATTENDANCE":"CHANGE / GAME";
   const fmt=v=>Number.isFinite(v)?attendanceFormat(v):"—";
   function populate(ids,p){
     const [from,to,delta,pct]=ids.map($);
@@ -1853,8 +1851,8 @@ function renderAveragesSummary(levelMode,allPoints) {
     const detail="Game-weighted across "+p.count+" "+(levelMode?"reporting":"comparable")+" schools.";
     from.title=detail+" "+(levelMode?p.toGames:p.fromGames)+" reported home games.";
     to.title=detail+" "+p.toGames+" reported home games.";
-    delta.title=levelMode?"Total reported spectators.":"Change in pooled spectators per home game.";
-    pct.title=state.target===2026?"2026 figures are provisional; compared with the selected earlier season.":"Percentage change in pooled spectators per home game.";
+    delta.title=levelMode?"Total reported attendance.":"Change in pooled reported attendance per home game.";
+    pct.title=state.target===2026?"2026 figures are provisional; compared with the selected earlier season.":"Percentage change in pooled reported attendance per home game.";
   }
   populate(["baselineAverage","targetAverage","overallChange","overallChangePercent"],national);
   if(groupSelected){
@@ -1869,6 +1867,7 @@ function renderAveragesSummary(levelMode,allPoints) {
   $("keyDistributionScope").textContent=(scope==="All FBS"&&filtered?"Filtered schools":scope+(filtered?" (filtered)":""));
   $("keyPopulationNote").hidden=false;
   $("keyPopulationNote").textContent=(levelMode?"Reporting schools":"Same schools in both seasons")+" · game-weighted averages"+(state.mapFocus==="conference"&&groupSelected?" · 2026 conference membership":"");
+  $("keyPopulationNote").title=levelMode?"All FBS reporting schools in the selected season, not a fixed cohort.":"Up/down counts use exact direction, not the map’s near-flat band.";
 }
 function renderStats(allPoints) {
   const levelMode = state.metric === "attendance" || state.target <= state.baseline;
@@ -1903,7 +1902,7 @@ function renderStats(allPoints) {
     $("lossCount").textContent=attendanceFormat(ordered[0]?.target.average_reported_attendance);
     $("highSchoolName").textContent=ordered.at(-1)?.school_name ?? "";
     $("lowSchoolName").textContent=ordered[0]?.school_name ?? "";
-    $("medianLabel").textContent=`Reported average spectators per home game (${state.target===2026?"2026, provisional":state.target})`;
+    $("medianLabel").textContent=`Average reported attendance per home game (${state.target===2026?"2026, provisional":state.target})`;
   } else {
     $("comparableCount").textContent=comparable.length;
     $("gainCount").textContent=changes.filter(v=>v>0).length;
@@ -2016,7 +2015,7 @@ function renderQuickTrend() {
     .attr("cx",d=>x(d.year)).attr("cy",d=>y(d.average))
     .attr("r",8).attr("fill","transparent").attr("tabindex",0)
     .attr("role","button")
-    .attr("aria-label",d=>`${d.year}: ${attendanceFormat(d.average)} spectators per home game`)
+    .attr("aria-label",d=>`${d.year}: ${attendanceFormat(d.average)} reported attendance per home game`)
     .on("mouseenter",showTrendTip).on("mousemove",showTrendTip)
     .on("mouseleave",hideTrendTip).on("focus",showTrendTip).on("blur",hideTrendTip);
   svg.selectAll(".quick-disruption").data(observed.filter(d=>
@@ -2316,7 +2315,7 @@ function renderTrendChart() {
     }
   }
   plot.append("text").attr("x",margin.left).attr("y",27).attr("fill",themeColor("--soft"))
-    .attr("font-size",10).text("REPORTED SPECTATORS / HOME GAME");
+    .attr("font-size",10).text("REPORTED ATTENDANCE / HOME GAME");
   const hover=plot.append("g").attr("class","trend-hover")
     .attr("pointer-events","none").style("display","none");
   const rule=hover.append("line").attr("class","chart-hover-rule")
@@ -2338,7 +2337,7 @@ function renderTrendChart() {
     head.textContent=hoverYear+" attendance";
     tooltip.append(head);
     const metric=document.createElement("small");metric.className="tooltip-metric";
-    metric.textContent="Average spectators per home game";
+    metric.textContent="Average reported attendance per home game";
     tooltip.append(metric);
     function displayName(item,d){
       if(!item.benchmark)return item.name;
@@ -2535,7 +2534,7 @@ function renderPilotWeeklyChart(schoolId,year) {
       .attr("r",item.primary?3.8:2.6)
       .attr("fill",item.color).append("title")
       .text(d=>item.name+", W"+d.week+": "+attendanceFormat(d.average)+
-        " fans/game (cumulative: "+d.reportedGames+" game"+
+        " reported / game (cumulative: "+d.reportedGames+" game"+
         (d.reportedGames===1?"":"s")+"; "+d.reportingSchools+" school"+
         (d.reportingSchools===1?"":"s")+" reporting)");
   }
@@ -2548,7 +2547,7 @@ function renderPilotWeeklyChart(schoolId,year) {
     .attr("cx",d=>x(d.index)).attr("cy",d=>y(d.attendance))
     .attr("r",4.6).attr("fill",palette.secondary).attr("stroke",themeColor("--paper"))
     .attr("stroke-width",1.5)
-    .append("title").text(d=>d.opponent+": "+attendanceFormat(d.attendance)+" fans");
+    .append("title").text(d=>d.opponent+": "+attendanceFormat(d.attendance)+" reported");
   const primary=visible.find(item=>item.primary);
   if(primary){
     const last=samples(primary).at(-1);
@@ -2789,7 +2788,7 @@ async function renderCfbdGameDetails() {
     $("gameDetailsSourceLink").href="./methodology.html#views";
     $("gameDetailsSourceLink").textContent="Methodology";
     $("gameSourceNote").hidden=state.target===2026;
-    $("gameSourceNote").textContent="Individual-game coverage is available for 2026 only; historical comparisons use season averages.";
+    $("gameSourceNote").textContent="This panel shows 2026 only. Use Game Attendance for historical game records.";
     const count=renderPublicOfficialGameBars(schoolId);
     section.querySelector(".game-table-wrap").hidden=count===0;
     $("gameDetailStatus").textContent=(count

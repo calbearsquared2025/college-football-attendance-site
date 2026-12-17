@@ -1,4 +1,4 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=aaab2c9e41bf";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=fe2459c16ae7";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012];
@@ -66,7 +66,7 @@ export function spread(games){
   return Math.sqrt(mean(games.map(g=>(g.attendance-avg)**2)));
 }
 const fmt = new Intl.NumberFormat("en-US",{maximumFractionDigits:0});
-const signed = (n,digits=1) => n == null ? "—" : (n>0?"+":n<0?"−":"")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
+const signed = (n,digits=1) => n == null ? "—" : (Math.abs(n)<0.5*10**(-digits)?"":n>0?"+":n<0?"−":"")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
 const pct = n => n == null?"—":signed(n*100)+"%";
 const utilizationLabel = n => n==null?"—":(n*100).toFixed(1)+"%";
 const mean = a => a.length ? a.reduce((s,x)=>s+x,0)/a.length : null;
@@ -315,7 +315,7 @@ async function boot(){
       const axis=$("game-axis");axis.replaceChildren();
       const formatTick=v=>relative||capacity?Math.round(v*100)+"%":distribution?fmt.format(v):v===0?"0":(v/1000).toLocaleString("en-US",{maximumFractionDigits:2})+"k";
       for(const tick of scale.ticks){const el=element("span",formatTick(tick),"game-axis-tick");el.style.top=pos(tick)+"%";axis.append(el)}
-      axis.setAttribute("aria-label",distribution?"Number of games":capacity?"Percent of nominal capacity":relative?"Percentage change from usual attendance":"Attendance (spectators)");
+      axis.setAttribute("aria-label",distribution?"Number of games":capacity?"Percent of nominal capacity":relative?"Percentage change from usual attendance":"Reported attendance");
       const refKey=$("game-reference-key");
       refKey.hidden=reference==null;
       refKey.textContent=reference==null?"":(teamRole==="home"?"Home average: ":"Away average (reported FBS hosts): ")+fmt.format(reference);
@@ -374,7 +374,7 @@ async function boot(){
         match.append(line);if(g.enteringRecord)match.append(element("div","Host entering "+g.enteringRecord,"game-muted"));if(g.postseason)match.append(element("div",g.postseason,"game-postseason-label"));if(g.alternateVenue)match.append(element("div","Alternate home venue · "+g.alternateVenue,"game-muted"));match.append(crowdHistory(summary,g,state.postseason));att.append(sourceLink(g));if(g.utilization!=null){const cap=element("a",`${(g.utilization*100).toFixed(1)}% of capacity`,"game-muted");cap.href=g.capacitySource;cap.target="_blank";cap.rel="noopener";cap.title=fmt.format(g.nominalCapacity)+" nominal seats";att.append(element("br"),cap);}row.append(match,att,rel);return row;
       }));
       if(!ranked.length)emptyRow(body,data.length?(["utilization","lowUtilization"].includes(rank.value)?"No eligible capacity data for these games. Rank by crowd size.":"No host baseline for these games. Rank by crowd size."):state.host==="2229"&&start===2021&&end===2021?"FIU did not report usable home attendance in 2021.":"No reported games match. Try a different season or clear filters.",3);
-      const relHeader=document.querySelector('[data-game-sort="relative"]');relHeader.textContent=absoluteDelta?"Δ fans":"vs. usual";
+      const relHeader=document.querySelector('[data-game-sort="relative"]');relHeader.textContent=absoluteDelta?"Δ attendance":"vs. usual";
       sortIndicators();
     }
     function visitors(){
@@ -410,7 +410,7 @@ async function boot(){
         }
         single.hidden=false;comparison.hidden=true;
         const delta=mean(eligible.map(g=>g.delta)),relative=mean(eligible.map(g=>g.relative));
-        single.replaceChildren(...[[signed(delta,0),"Spectators / game",delta],[pct(relative),"vs. hosts’ usual crowds",relative]].map(([value,label,n])=>{const cell=element("div");cell.append(element("strong",value,color(n)),element("span",label,"game-muted"));return cell}));
+        single.replaceChildren(...[[signed(delta,0),"Reported attendance / game",delta],[pct(relative),"vs. hosts’ usual crowds",relative]].map(([value,label,n])=>{const cell=element("div");cell.append(element("strong",value,color(n)),element("span",label,"game-muted"));return cell}));
         return;
       }
       single.hidden=true;comparison.hidden=false;
@@ -514,7 +514,7 @@ async function boot(){
     for(const key of Object.keys(values).filter(k=>ids[k]))$(ids[key]).addEventListener("change",e=>setFilters({[key]:e.target.value}));
     for(const key of ["min","max"])$(ids[key]).addEventListener("change",()=>{
       const a=$("game-min").value,b=$("game-max").value;
-      if((a!==""&&(!/^\d{1,6}$/.test(a)))||(b!==""&&(!/^\d{1,6}$/.test(b)))||(a!==""&&b!==""&&Number(a)>Number(b))){$("game-range-error").hidden=false;return}
+      if((a!==""&&(!/^\d{1,6}$/.test(a)))||(b!==""&&(!/^\d{1,6}$/.test(b)))||(a!==""&&b!==""&&Number(a)>Number(b))){setFilters({min:"",max:""});$("game-min").value=a;$("game-max").value=b;$("game-range-error").hidden=false;return}
       setFilters({min:a===""?"":String(Number(a)),max:b===""?"":String(Number(b))});
     });
     function removeSample(clear){
@@ -655,6 +655,7 @@ function mountDiscovery(summary,scope,params){
         const changed=restore&&params.get("rev")!==revision(item.text);
         body.replaceChildren(element("div",item.headline||item.text,"fact-headline"));
         if(item.detail)body.append(element("div",item.detail,"fact-detail"));
+        if(!item.advanced)body.append(element("small","Selected from many possible patterns; descriptive, not causal or significance-tested.","model-context-note"));
         if(item.evidence?.length){
           const details=element("details",null,"insight-data"),heading=element("summary","View supporting data");
           const table=element("table");
@@ -886,7 +887,7 @@ function mountRivalry(summary){
         const scale=Math.max(.01,...valid.map(g=>Math.abs(g.relative)));
         const history=meetings.slice().reverse().map(g=>{
           const detail=element("details");
-          detail.append(element("summary",g.date.slice(0,4)+" · "+g.school+(g.postseason?" · "+g.postseason:"")),element("div",dateLabel(g.date)+(g.season===2020?" · COVID-restricted season":"")+(g.alternateVenue?" · Alternate home venue: "+g.alternateVenue:"")+" · "+g.n+" other games · "+signed(g.delta,0)+" fans · "),contextLink(g));
+          detail.append(element("summary",g.date.slice(0,4)+" · "+g.school+(g.postseason?" · "+g.postseason:"")),element("div",dateLabel(g.date)+(g.season===2020?" · COVID-restricted season":"")+(g.alternateVenue?" · Alternate home venue: "+g.alternateVenue:"")+" · "+g.n+(g.n===1?" other game · ":" other games · ")+signed(g.delta,0)+" reported attendance · "),contextLink(g));
           const lift=element("span",pct(g.relative),color(g.relative)+" pair-lift");
           if(g.relative!=null){
             const bar=element("i");
