@@ -1,8 +1,10 @@
 # The United States of College Football
 
+College football attendance, stadium capacity and performance analytics.
+
 Public site: https://calbearsquared2025.github.io/college-football-attendance-site/
 
-This repository contains the **static visualization and a restricted set of derived chart data**, exported from a separately maintained private research and validation pipeline. It does not contain the source database, bulk CFBD game records, NCAA reports, private reconciliations, or API credentials.
+This repository contains the **static analytics website and a restricted set of derived chart data**, exported from a separately maintained private research and validation pipeline. It does not contain the source database, bulk CFBD game records, NCAA reports, private reconciliations, or API credentials.
 
 ## Data-use and redistribution notice
 
