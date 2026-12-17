@@ -1,4 +1,4 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=434dd50aef5b";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=d189727b5998";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012];
@@ -256,6 +256,7 @@ async function boot(){
       history.replaceState(null,"",url);
     }
     function setFilters(patch){
+      track("game_filters_changed",{filter_type:Object.keys(patch).length===1?Object.keys(patch)[0]:"multiple"});
       closeFact();
       state={...state,...patch};
       if(state.min!==""&&state.max!==""&&Number(state.min)>Number(state.max)){state.min="";state.max=""}
@@ -524,8 +525,8 @@ async function boot(){
     $("game-postseason").addEventListener("change",e=>setFilters({postseason:e.target.checked?"all":"regular"}));
     $("game-capacity").addEventListener("change",e=>setFilters({capacity:e.target.value}));
     $("game-reset").addEventListener("click",()=>sample?removeSample(true):setFilters({...EMPTY_FILTERS}));
-    $("game-share").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(location.href);$("game-share-status").textContent="Link copied";$("game-share").textContent="Copied";setTimeout(()=>$("game-share").textContent="Copy link",1600)}catch{$("game-share-status").textContent="Copy the address from your browser to share these filters.";window.prompt("Copy this link",location.href)}});
-    group.addEventListener("change",()=>{chart();syncURL()});
+    $("game-share").addEventListener("click",async()=>{track("game_analysis",{view:"share_explorer"});try{await navigator.clipboard.writeText(location.href);$("game-share-status").textContent="Link copied";$("game-share").textContent="Copied";setTimeout(()=>$("game-share").textContent="Copy link",1600)}catch{$("game-share-status").textContent="Copy the address from your browser to share these filters.";window.prompt("Copy this link",location.href)}});
+    group.addEventListener("change",()=>{track("game_group_changed",{group:group.value});chart();syncURL()});
     rank.addEventListener("change",()=>{page=0;ranking();syncURL()});
     $("game-prev").addEventListener("click",()=>{page--;ranking()});$("game-next").addEventListener("click",()=>{page++;ranking()});
     $("visitor-prev").addEventListener("click",()=>{visitorPage--;visitors()});$("visitor-next").addEventListener("click",()=>{visitorPage++;visitors()});
@@ -654,7 +655,17 @@ function mountDiscovery(summary,scope,params){
         const changed=restore&&params.get("rev")!==revision(item.text);
         body.replaceChildren(element("div",item.headline||item.text,"fact-headline"));
         if(item.detail)body.append(element("div",item.detail,"fact-detail"));
-        if(item.advanced)body.append(element("small","Related charts show contextual observations, not the exact fitted sample.","model-context-note"));
+        if(item.evidence?.length){
+          const details=element("details",null,"insight-data"),heading=element("summary","View supporting data");
+          const table=element("table");
+          for(const [i,row] of item.evidence.entries()){
+            const tr=table.insertRow();
+            for(const [j,value] of row.entries())tr.append(element(i&&j?"td":"th",String(value)));
+          }
+          details.append(heading,table);body.append(details);
+          details.addEventListener("toggle",()=>{if(details.open)track("discovery_evidence",metrics);});
+        }
+        if(item.advanced)body.append(element("small",item.evidence?.length?"Supporting data uses the finding’s sample. Related charts provide broader context.":"The estimate and sample size above describe the model; related charts show broader context.","model-context-note"));
         meta.textContent=[item.period,item.quality,item.context,changed?"Updated since sharing":""].filter(Boolean).join(" · ");
         const url=new URL("./game-attendance.html",location.href);
         url.search=item.pair?new URLSearchParams({pair:item.pair,since:from,until:to,story:revision(item.text)}):discoveryQuery(item,from,to);
@@ -662,7 +673,7 @@ function mountDiscovery(summary,scope,params){
         previous.push(item);
         if(previous.length>pool.length)previous.shift();
         track("discovery_impression",metrics);
-        const explore=element("a","Explore","text-button");explore.href=item.advanced&&item.group==="annual"?"./index.html?school="+encodeURIComponent(item.subject)+"#trendTitle":url.href;
+        const explore=element("a",item.advanced?"Explore context":"Explore","text-button");explore.href=item.advanced&&item.group==="annual"?"./index.html?school="+encodeURIComponent(item.subject)+"#trendTitle":url.href;
         explore.onclick=()=>track("discovery_explore",metrics);
         const share=action("Share",async()=>{
           track("discovery_share",metrics);
@@ -1081,4 +1092,10 @@ export function descriptiveInsights(summary,ids,from,to){
     }
   }
   return out;
+}
+
+// Exact displayed sample for the school-season scatter, rounded identically to its evidence table.
+export function performanceEvidencePoints(item){
+  if(item.category!=="program_performance"||item.evidence?.[0]?.join("|")!=="Season|Win %|Avg. crowd")return [];
+  return item.evidence.slice(1).map(([year,win,crowd])=>({year:Number(year),x:Number(String(win).replace("%",""))/100,y:Number(String(crowd).replaceAll(",",""))})).filter(p=>Number.isInteger(p.year)&&Number.isFinite(p.x)&&p.x>=0&&p.x<=1&&Number.isFinite(p.y)&&p.y>0);
 }

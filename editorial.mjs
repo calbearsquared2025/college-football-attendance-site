@@ -319,6 +319,8 @@ export function advancedDiscoveries(summary,{from=2001,to=2025,host=null,visitor
     if(visitor&&x.filters.visitor!==visitor)return false;
     return true;
   }).map(x=>({...x,advanced:true,subject:x.subject??"FBS",
+    headline:x.headline.replace(/\b([0-9.]+) points (higher|lower) stadium utilization/,"$1 percentage points $2 stadium utilization").replace("modeled utilization","expected stadium utilization"),
+    detail:x.detail.replace(/\bpp\b/g,"percentage points").replace(/≥3/g,"at least 3"),
     period:x.from_year===x.to_year?String(x.from_year):x.from_year+"–"+x.to_year,
     text:x.headline+" "+x.detail+" "+x.from_year+"–"+x.to_year}));
 }

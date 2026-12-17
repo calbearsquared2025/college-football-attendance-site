@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=434dd50aef5b";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=d189727b5998";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -263,7 +263,7 @@ function renderGroupChips() {
     button.setAttribute("aria-label", `Remove ${school.school_name} from custom group`);
     button.addEventListener("click", () => {
       state.groupIds = state.groupIds.filter(x => x !== id);
-      renderGroupChips(); render();
+      track("custom_group_changed",{action:"remove",school_count:state.groupIds.length});renderGroupChips(); render();
     });
     container.append(button);
   }
@@ -281,7 +281,7 @@ function renderGroupChips() {
       chip.type="button";chip.className="group-chip";
       chip.textContent=school.school_name+" ×";
       chip.setAttribute("aria-label","Remove "+school.school_name+" from map group");
-      chip.onclick=()=>{state.groupIds=state.groupIds.filter(x=>x!==id);renderGroupChips();render();};
+      chip.onclick=()=>{state.groupIds=state.groupIds.filter(x=>x!==id);track("custom_group_changed",{action:"remove",school_count:state.groupIds.length});renderGroupChips();render();};
       mapChips.append(chip);
     }
     if (!state.groupIds.length)mapChips.append(document.createTextNode("No schools added"));
@@ -647,7 +647,7 @@ function setupControls() {
   $("clearMapSelection").addEventListener("click",clearMapSelection);
   $("mapAddGroupSchool").addEventListener("click",()=>{
     const id=Number($("mapGroupSchoolFilter").value);
-    if(id&&!state.groupIds.includes(id))state.groupIds.push(id);
+    if(id&&!state.groupIds.includes(id)){state.groupIds.push(id);track("custom_group_changed",{action:"add",school_count:state.groupIds.length});}
     renderGroupChips();render();
   });
   $("selectedConference").addEventListener("click",()=>{
@@ -672,7 +672,7 @@ function setupControls() {
   $("additionalBenchmarkSelect").addEventListener("change",()=>addAnotherBenchmark($("additionalBenchmarkSelect").value));
   $("addGroupSchool").addEventListener("click", () => {
     const id = Number($("groupSchoolFilter").value);
-    if (id && !state.groupIds.includes(id)) state.groupIds.push(id);
+    if (id && !state.groupIds.includes(id)){state.groupIds.push(id);track("custom_group_changed",{action:"add",school_count:state.groupIds.length});}
     renderGroupChips(); render();
   });
   restoreShareState();
@@ -2057,7 +2057,7 @@ function renderPerformanceTrend(schoolVisuals,w,margin){
     })}));
   control.hidden=!schools.some(s=>s.points.some(p=>p.value!==null));
   panel.hidden=control.hidden||!toggle.checked;
-  toggle.onchange=renderTrendChart;
+  toggle.onchange=()=>{track("performance_chart_toggle",{enabled:toggle.checked});renderTrendChart();};
   if(panel.hidden)return;
   const svg=d3.select("#performanceTrendChart"),h=142,m={...margin,top:12,bottom:28};
   svg.selectAll("*").remove();svg.attr("viewBox",`0 0 ${w} ${h}`);
@@ -2620,11 +2620,11 @@ function renderPilotWeeklyChart(schoolId,year) {
   }).on("click",event=>{
     const [px]=d3.pointer(event,svg.node());
     if(px>=margin.left&&px<=width-margin.right){
-      weeklyTooltipPinned=true;showGame(nearestIndex(px));
+      weeklyTooltipPinned=true;showGame(nearestIndex(px));track("weekly_chart_inspect",{season:2026,method:"pointer"});
     }
   }).on("keydown",event=>{
     if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
-    event.preventDefault();weeklyTooltipPinned=true;
+    event.preventDefault();if(!weeklyTooltipPinned)track("weekly_chart_inspect",{season:2026,method:"keyboard"});weeklyTooltipPinned=true;
     showGame(event.key==="Home"?0:event.key==="End"?games.length-1:
       chosenIndex+(event.key==="ArrowRight"?1:-1));
   }).on("focus",()=>{if(!weeklyTooltipPinned)showGame(chosenIndex);})
@@ -2835,8 +2835,10 @@ async function renderProgramInsights(){
     if(ticket!==programRequest)return;
     if(!findings.length){status.textContent="No strong findings for these programs. Try a wider historical period.";return;}
     status.textContent="";
+    track("program_insights_loaded",{school_count:ids.length,finding_count:findings.length});
     const wanted=new URL(location.href).searchParams.get("insight");
     if(wanted&&!findings.some(x=>module.programInsightKey(x)===wanted))status.textContent="This shared finding has changed. Current findings appear below.";
+    if(wanted)track("program_insight_shared_open",{school_count:ids.length,found:findings.some(x=>module.programInsightKey(x)===wanted)});
     let limit=wanted?Math.max(3,findings.findIndex(x=>module.programInsightKey(x)===wanted)+1):3;
     function paint(){
       items.replaceChildren();
@@ -2846,14 +2848,16 @@ async function renderProgramInsights(){
         headline.textContent=item.headline;period.textContent=[item.period,item.quality||(item.currentSample?"Provisional":"Descriptive")].filter(Boolean).join(" · ");
         h.append(headline,period);d.append(h);
         const body=document.createElement("p");body.textContent=item.detail;d.append(body);
+        const metrics={category:item.category,school_count:ids.length};
+        d.addEventListener("toggle",()=>{if(d.open)track("program_insight_open",metrics);});
         if(item.category==="program_performance"){
           d.addEventListener("toggle",()=>{
             if(!d.open||d.querySelector("figure"))return;
-            const sid=String(item.subject),wins=new Map(programSummary.performance.schools.filter(r=>String(r.school_id)===sid).map(r=>[r.season,(r.wins+.5*r.ties)/(r.wins+r.losses+r.ties)]));
-            const points=programSummary.schools.filter(r=>String(r.school_id)===sid&&r.season>=item.from_year&&r.season<=item.to_year&&r.season!==2020&&!r.partial_season&&!r.covid_exception&&!r.missing_home_games&&r.reported_home_games>=4&&r.average_reported_attendance>0&&wins.has(r.season)&&!programSummary.disruptions.some(v=>String(v.school_id)===sid&&["attendance_restriction","temporary_venue","venue_transition"].includes(v.kind)&&r.season>=Number(v.from_year)&&r.season<=Number(v.to_year))).map(r=>({year:r.season,x:wins.get(r.season),y:r.average_reported_attendance}));
+            // Use the exact season rows exported by the analytical model, not a second set of filters.
+            const points=module.performanceEvidencePoints(item);
             if(points.length<10)return;
             const fig=document.createElement("figure");fig.className="program-scatter";
-            const caption=document.createElement("figcaption");caption.textContent="Season win percentage vs. average home crowd";
+            const caption=document.createElement("figcaption");caption.textContent="Win percentage vs. average home crowd · "+points.length+" model-sample seasons";
             const svg=d3.select(fig).append("svg").attr("viewBox","0 0 320 158").attr("role","img").attr("aria-label","Each dot is one qualifying school-season; higher marks represent larger crowds.");
             const x=d3.scaleLinear().domain([0,1]).range([46,308]),y=d3.scaleLinear().domain([0,d3.max(points,p=>p.y)*1.06]).nice().range([127,10]);
             svg.append("g").attr("class","quick-trend-axis").attr("transform","translate(0,127)").call(d3.axisBottom(x).tickValues([0,.5,1]).tickFormat(d3.format(".0%")));
@@ -2865,12 +2869,13 @@ async function renderProgramInsights(){
 
         const controls=document.createElement("div");controls.className="program-insight-actions";
         const link=document.createElement("a");link.textContent=item.advanced?"Explore context":"Explore games";link.href=module.programInsightLink(item,from,to);
-        if(item.advanced&&item.group==="annual")link.onclick=()=>{const toggle=$("performanceTrendToggle");if(item.category==="program_performance"&&!toggle.checked){toggle.checked=true;toggle.dispatchEvent(new Event("change"));}};
+        link.onclick=()=>{track("program_insight_explore",metrics);if(item.advanced&&item.group==="annual"){const toggle=$("performanceTrendToggle");if(item.category==="program_performance"&&!toggle.checked){toggle.checked=true;renderTrendChart();}}};
         const share=document.createElement("button");share.type="button";share.className="text-button";share.textContent="Share";
-        share.onclick=async()=>{const url=new URL(location.href);url.searchParams.set("insight",module.programInsightKey(item));url.hash="programInsights";try{await navigator.clipboard.writeText(item.headline+" "+item.detail+" "+url.href);share.textContent="Copied";}catch{window.prompt("Copy finding and link",url.href);}};
+        share.onclick=async()=>{track("program_insight_share",metrics);const url=new URL(location.href);url.searchParams.set("insight",module.programInsightKey(item));url.hash="programInsights";try{await navigator.clipboard.writeText(item.headline+" "+item.detail+" "+url.href);share.textContent="Copied";}catch{window.prompt("Copy finding and link",url.href);}};
         if(item.evidence?.length){
           const box=document.createElement("details"),title=document.createElement("summary");
           title.textContent="View supporting data";box.className="insight-data";box.append(title);
+          box.addEventListener("toggle",()=>{if(box.open)track("program_insight_evidence",metrics);});
           const table=document.createElement("table");
           for(const [i,row] of item.evidence.entries()){
             const tr=table.insertRow();
@@ -2883,6 +2888,7 @@ async function renderProgramInsights(){
         if(!item.category.startsWith("comparison_")){
           if(item.advanced)link.textContent=item.group==="annual"?"View trends":"Related games";
           controls.append(link);
+          if(item.advanced&&!item.descriptive){const note=document.createElement("small");note.className="trend-coverage-note";note.textContent="Related charts show context; supporting data reflects the finding’s sample.";d.append(note);}
         }
         controls.append(share);
         if(item.advanced){const method=document.createElement("a");method.href=item.descriptive?"./methodology.html#views":"./methodology.html#advanced-analysis";method.textContent="Methodology";controls.append(method);}
@@ -2890,7 +2896,7 @@ async function renderProgramInsights(){
       }
       more.hidden=findings.length<=3;more.textContent=limit>=findings.length?"Fewer insights":"More insights";
     }
-    more.onclick=()=>{limit=limit>=findings.length?3:findings.length;paint();};paint();
+    more.onclick=()=>{limit=limit>=findings.length?3:findings.length;track("program_insights_more",{expanded:limit>3,school_count:ids.length});paint();};paint();
   }catch(error){if(ticket===programRequest){status.textContent="Insights are temporarily unavailable. ";
     const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.onclick=()=>renderProgramInsights();status.append(retry);programKey="";}console.error(error);}
 }
