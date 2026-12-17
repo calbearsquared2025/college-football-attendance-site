@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=d189727b5998";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=aaab2c9e41bf";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -40,6 +40,7 @@ const topojson = window.topojson;
 const PUBLIC_BUILD = window.__PUBLIC_ATTENDANCE_BUILD__ === true;
 
 let historicalCapacity = new Map();
+let conferenceReportComparison="",conferenceReportKey="";
 let teamPerformance = new Map(), enteringPerformance = new Map(), performanceThrough="";
 const recordFor=(id,year)=>teamPerformance.get(`${id}:${year}`);
 const enteringFor=(id,date)=>enteringPerformance.get(`${id}:${date}`);
@@ -527,6 +528,7 @@ function restoreShareState() {
     if(names.length)selectedConferenceTrends=names;
   }
   if(["fixed","historical"].includes(p.get("membership")))$("conferenceTrendMembership").value=p.get("membership");
+  conferenceReportComparison=p.get("conferenceCompare")||"";
   synchronizeYears();syncPrimaryBenchmarkPicker();renderGroupChips();
 }
 function syncShareUrl(){
@@ -537,6 +539,7 @@ function syncShareUrl(){
   put("focus",state.mapFocus,"all");put("school",state.schoolId,null);
   put("compare",state.comparisonSchoolIds.join(","),"");put("group",state.groupIds.join(","),"");
   put("conference",state.mapFocus==="conference"?state.conference:null,null);
+  put("conferenceCompare",state.mapFocus==="conference"?conferenceReportComparison:"","");
   put("min",state.minimumAttendance,0);put("max",state.maximumAttendance,ATTENDANCE_RANGE_MAX);
   put("bench",state.benchmarks.map(b=>b.key).join(","),"historical");
   put("conferences",selectedConferenceTrends.join(","),defaultConferenceTrends.join(","));
@@ -694,7 +697,7 @@ function setupControls() {
     track("conference_membership_changed", {membership_mode: state.keyStatsMembership});
   });
   $("conferenceTrendMembership").addEventListener("change",()=>{
-    renderConferenceComparison();renderConferenceTrend();
+    renderConferenceComparison();renderConferenceTrend();renderConferenceInsights();syncShareUrl();
     track("conference_membership_changed", {membership_mode: $("conferenceTrendMembership").value});
   });
   $("conferenceTrendAdd").addEventListener("change",event=>{
@@ -1630,6 +1633,52 @@ function editorialSeries(series){
     }))};
   });
 }
+function renderConferenceInsights(){
+  const section=$("conferenceInsights"),picker=$("conferenceInsightCompare"),items=$("conferenceInsightsItems"),more=$("conferenceInsightsMore"),status=$("conferenceInsightsStatus");
+  if(!programSummary||state.mapFocus!=="conference"||state.conference==="All"){
+    section.hidden=true;conferenceReportKey="";return;
+  }
+  const mode=$("conferenceTrendMembership").value,name=state.conference,from=state.baseline,to=state.target,level=state.metric==="attendance";
+  const options=conferenceReportNames(programSummary,to,mode).filter(n=>n!==name);
+  if(!options.includes(conferenceReportComparison))conferenceReportComparison="";
+  const key=[name,from,to,mode,level,conferenceReportComparison].join("|");
+  if(key===conferenceReportKey)return;
+  conferenceReportKey=key;
+  section.hidden=false;$("conferenceInsightsTitle").textContent=name+" insights";
+  picker.replaceChildren(option("","No comparison"),...options.map(n=>option(n,n)));
+  picker.value=conferenceReportComparison;
+  picker.onchange=()=>{conferenceReportComparison=picker.value;track("conference_insight_compare",{conference:name,comparison:conferenceReportComparison||"none"});renderConferenceInsights();syncShareUrl();};
+  const findings=conferenceInsights(programSummary,name,from,to,mode,conferenceReportComparison||null,level);
+  status.textContent=(level?String(to):from+"–"+to)+" · "+(mode==="fixed"?"2026 membership":"Historical membership")+(findings.length===0?" · No qualifying findings for this selection.":"");
+  items.replaceChildren();more.hidden=findings.length<=3;
+  track("conference_insights_loaded",{conference:name,comparison:!!conferenceReportComparison,finding_count:findings.length,membership_mode:mode});
+  let limit=3;
+  function paint(){
+    items.replaceChildren();
+    for(const item of findings.slice(0,limit)){
+      const card=document.createElement("details");card.className="program-insight conference-insight";card.dataset.category=item.category;
+      const summary=document.createElement("summary"),headline=document.createElement("span"),period=document.createElement("small");
+      headline.textContent=item.headline;period.textContent=item.period+" · "+item.quality;summary.append(headline,period);card.append(summary);
+      const body=document.createElement("p");body.textContent=item.detail;card.append(body);
+      const metrics={conference:name,category:item.category,membership_mode:mode};
+      card.addEventListener("toggle",()=>{if(card.open)track("conference_insight_open",metrics);});
+      if(item.evidence?.length){
+        const box=document.createElement("details"),heading=document.createElement("summary");box.className="insight-data";heading.textContent="View supporting data";box.append(heading);
+        const table=document.createElement("table");
+        for(const [i,row] of item.evidence.entries()){const tr=table.insertRow();for(const [j,value] of row.entries()){const cell=document.createElement(i&&j?"td":"th");cell.textContent=String(value);tr.append(cell);}}
+        box.append(table);card.append(box);box.addEventListener("toggle",()=>{if(box.open)track("conference_insight_evidence",metrics);});
+      }
+      const controls=document.createElement("div");controls.className="program-insight-actions";
+      const share=document.createElement("button");share.type="button";share.className="text-button";share.textContent="Share";
+      share.onclick=async()=>{track("conference_insight_share",metrics);const url=new URL(location.href);url.hash="conferenceInsights";const message=item.headline+" "+item.detail+" "+url.href;try{await navigator.clipboard.writeText(message);share.textContent="Copied";}catch{window.prompt("Copy finding and link",message);}};
+      const method=document.createElement("a");method.href="./methodology.html#conference-insights-method";method.textContent="Methodology";controls.append(share,method);card.append(controls);items.append(card);
+    }
+    more.hidden=findings.length<=3;more.textContent=limit>=findings.length?"Fewer insights":"More insights";
+  }
+  more.onclick=()=>{limit=limit>=findings.length?3:findings.length;paint();track("conference_insights_more",{conference:name,expanded:limit>3});};
+  paint();
+}
+
 function renderConferenceTakeaway(){
   const result=$("conferenceCapacityMetric").checked?null:conferenceTakeaway({series:conferenceEditorialSeries,from:state.baseline,to:state.target,level:editorialLevel(),mode:$("conferenceTrendMembership").value});
   // The existing membership note directly beneath this chart identifies the basis.
@@ -2924,6 +2973,7 @@ function render() {
   renderMap();renderSchoolCard();renderStats(allMapPoints);renderConferenceComparison();renderQuickTrend();renderTrendChart();
   void renderCfbdGameDetails();
   void renderProgramInsights();
+  renderConferenceInsights();
   syncShareUrl();
 }
 

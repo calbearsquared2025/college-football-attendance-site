@@ -1031,3 +1031,8 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .insight-data td,.insight-data th { padding:.3rem; text-align:right; border-bottom:1px solid var(--rule); }
 .insight-data tr > :first-child { text-align:left; }
 #programInsightsStatus:empty { display:none; }
+
+.conference-insight-controls{display:flex;align-items:end;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:0 0 .6rem}
+.conference-insight-controls .context-note{margin:0}
+.conference-insight-controls .field{min-width:10rem;max-width:100%}
+@media(max-width:620px){.conference-insight-controls{align-items:start;flex-direction:column}.conference-insight-controls .field{width:100%}}

@@ -366,3 +366,172 @@ export function rankProgramInsights(items,ids,from,to){
   return result;
 }
 
+
+// Conference reports use the released attendance, membership and results
+// dimensions. No raw schedules or new data fetches required.
+const conferenceIndexCache=new WeakMap();
+function conferenceReportIndex(summary){
+  if(conferenceIndexCache.has(summary))return conferenceIndexCache.get(summary);
+  const key=(id,y)=>String(id)+"/"+Number(y),rows=new Map(),members=new Map(),caps=new Map(),records=new Map();
+  const names=new Map((summary.cohort||[]).map(r=>[String(r.school_id),r.school_name]));
+  names.set("70","Idaho");names.set("50","Florida A&M");
+  for(const r of summary.schools||[])if(qualified(r)&&r.reported_home_games>0&&r.average_reported_attendance>0)rows.set(key(r.school_id,r.season),r);
+  for(const r of summary.memberships||[]){
+    const y=+r.season,id=String(r.school_id);
+    for(const mode of ["historical","fixed"]){
+      const name=mode==="historical"?r.historical_conference:r.conference_2026;
+      if(!name)continue;
+      const k=mode+"/"+y+"/"+name;
+      if(!members.has(k))members.set(k,new Set());
+      members.get(k).add(id);
+    }
+  }
+  for(const r of summary.historical_capacity?.schools||[])if(r.games>0&&r.capacity>0&&r.attendance>=0)caps.set(key(r.school_id,r.season),r);
+  for(const r of summary.performance?.schools||[]){
+    const n=r.wins+r.losses+r.ties;
+    if(n>0)records.set(key(r.school_id,r.season),(r.wins+.5*r.ties)/n);
+  }
+  const interrupted=(id,y)=>(summary.disruptions||[]).some(d=>String(d.school_id)===id&&["attendance_restriction","temporary_venue","venue_transition"].includes(d.kind)&&y>=+d.from_year&&y<=+d.to_year);
+  const complete=(name,y,mode)=>{
+    const ids=[...(members.get(mode+"/"+y+"/"+name)||[])],valid=ids.filter(id=>rows.has(key(id,y)));
+    const games=valid.reduce((s,id)=>s+rows.get(key(id,y)).reported_home_games,0);
+    const total=valid.reduce((s,id)=>s+rows.get(key(id,y)).total_reported_attendance,0);
+    return {name,y,ids,valid,games,total,avg:games?total/games:null,complete:ids.length>0&&ids.length===valid.length};
+  };
+  const confNames=(y,mode)=>[...members.keys()].filter(k=>k.startsWith(mode+"/"+y+"/")).map(k=>k.slice((mode+"/"+y+"/").length));
+  const index={key,rows,members,caps,records,names,interrupted,complete,confNames};conferenceIndexCache.set(summary,index);return index;
+}
+export function conferenceReportNames(summary,year,mode="historical"){
+  return conferenceReportIndex(summary).confNames(year,mode).sort();
+}
+export function conferenceInsights(summary,name,from,to,mode="historical",other=null,level=false){
+  if(!summary||!name||name==="All")return [];
+  const ix=conferenceReportIndex(summary),{key,rows,caps,records,names,interrupted,complete,confNames}=ix;
+  const nfmt=x=>Math.round(x).toLocaleString("en-US"),pf=x=>Math.abs(x).toFixed(1)+"%",signed=x=>(x>0?"+":x<0?"−":"")+nfmt(Math.abs(x)),pctChange=(a,b)=>100*(b/a-1);
+  const label=["FBS Independents","Conference USA"].includes(name)?name:"The "+name;
+  const basis=mode==="fixed"?"2026 membership tracked backward":"actual membership in each season";
+  const before=complete(name,from,mode),after=complete(name,to,mode),out=[];
+  const schoolName=id=>names.get(id)||rows.get(key(id,to))?.school_name||rows.get(key(id,from))?.school_name||"School "+id;
+  const add=(category,headline,detail,evidence,year0,year1,score=10,quality="Descriptive")=>{
+    const provisional=year0===2026||year1===2026;
+    out.push({category,headline,detail:detail+(provisional?" 2026 figures are provisional.":""),evidence,period:year0===year1?String(year1):year0+"–"+year1,quality:quality+(provisional?" · provisional":""),score});
+  };
+  const pool=(ids,y)=>{
+    const games=ids.reduce((s,id)=>s+rows.get(key(id,y)).reported_home_games,0);
+    const total=ids.reduce((s,id)=>s+rows.get(key(id,y)).total_reported_attendance,0);
+    return {games,total,avg:total/games};
+  };
+  const currentGroups=confNames(to,mode).map(n=>complete(n,to,mode)).filter(r=>r.complete&&r.avg>0).sort((a,b)=>b.avg-a.avg||a.name.localeCompare(b.name));
+  const others=currentGroups.filter(r=>r.name!==name);
+  if(after.complete&&after.avg>0){
+    const rank=1+others.filter(r=>r.avg>after.avg).length;
+    add("conference_level",label+" averaged "+nfmt(after.avg)+" per home game"+(currentGroups.length>=3?", ranking No. "+rank+" of "+currentGroups.length+" fully covered groups":"")+".",
+      after.valid.length+" members and "+after.games+" reported home games; game-weighted average, "+basis+".",
+      [["Conference / group","Schools","Home games","Avg. crowd"],...currentGroups.map(r=>[r.name,r.valid.length,r.games,nfmt(r.avg)])],to,to,12);
+  }else if(after.valid.length){
+    add("conference_level",label+" averaged "+nfmt(after.avg)+" among "+after.valid.length+" reporting members.",
+      "Partial coverage ("+after.valid.length+" of "+after.ids.length+" qualifying members); not ranked against complete conferences. "+basis+".",
+      [["Reporting member","Avg. crowd"],...after.valid.map(id=>[schoolName(id),nfmt(rows.get(key(id,to)).average_reported_attendance)])],to,to,12,"Partial coverage");
+  }
+  if(!level&&before.complete&&after.complete&&before.avg>0&&after.avg>0&&from<to){
+    const delta=pctChange(before.avg,after.avg),shared=before.ids.filter(id=>after.ids.includes(id)&&rows.has(key(id,from))&&rows.has(key(id,to)));
+    const comparable=confNames(to,mode).map(n=>[complete(n,from,mode),complete(n,to,mode)]).filter(([a,b])=>a.complete&&b.complete&&a.avg>0&&b.avg>0).map(([a,b])=>[a.name,a.avg,b.avg,pctChange(a.avg,b.avg)]).sort((a,b)=>b[3]-a[3]);
+    const rank=1+comparable.filter(r=>r[3]>delta).length;
+    add("conference_growth",possessive(label)+" average home attendance "+movement(delta)+" from "+from+" to "+to+".",
+      nfmt(before.avg)+" to "+nfmt(after.avg)+" per game"+(comparable.length>=3?"; ranked No. "+rank+" of "+comparable.length+" groups by percentage change":"")+". Game-weighted, "+basis+". Membership and schedule mix can change.",
+      [["Conference / group",String(from),String(to),"Change"],...comparable.map(([n,a,b,d])=>[n,nfmt(a),nfmt(b),(d>0?"+":d<0?"−":"")+pf(d)])],from,to,18);
+    if(shared.length>=2){
+      const a=pool(shared,from),b=pool(shared,to);
+      let crowdEffect=0,mixEffect=0;
+      const contributions=shared.map(id=>{
+        const x=rows.get(key(id,from)),y=rows.get(key(id,to)),w0=x.reported_home_games/a.games,w1=y.reported_home_games/b.games;
+        const effect=(w0+w1)/2*(y.average_reported_attendance-x.average_reported_attendance);
+        const mix=(x.average_reported_attendance+y.average_reported_attendance)/2*(w1-w0);
+        crowdEffect+=effect;mixEffect+=mix;
+        return {id,x,y,effect,mix};
+      }).sort((x,y)=>Math.abs(y.effect)-Math.abs(x.effect));
+      const entering=after.ids.filter(id=>!before.ids.includes(id)),leaving=before.ids.filter(id=>!after.ids.includes(id));
+      const memberEffect=(after.avg-before.avg)-(b.avg-a.avg);
+      if(mode==="historical"&&(entering.length||leaving.length)){
+        add("conference_composition",possessive(label)+" average crowd changed by "+signed(after.avg-before.avg)+" overall, versus "+signed(b.avg-a.avg)+" among continuing members.",
+          shared.length+" continuing members, "+entering.length+" entering and "+leaving.length+" leaving. The difference ("+signed(memberEffect)+" per game) reflects membership composition relative to the continuing-member comparison, not a causal estimate of realignment.",
+          [["Measure","Change per game"],["Full conference",signed(after.avg-before.avg)],["Continuing members",signed(b.avg-a.avg)],["Difference in composition",signed(memberEffect)],["Added",entering.map(schoolName).join(", ")||"None"],["Departed",leaving.map(schoolName).join(", ")||"None"]],from,to,20);
+      }
+      const best=contributions[0];
+      if(Math.abs(best.effect)>=25){
+        add("conference_contribution",schoolName(best.id)+"’s change in home crowds "+(best.effect>0?"added ":"subtracted ")+nfmt(Math.abs(best.effect))+" per game "+(best.effect>0?"to":"from")+" the continuing-member average—the largest contribution.",
+          "Its change in average crowd contributed "+signed(best.effect)+" to the game-weighted conference average using midpoint game weights. Across all "+shared.length+" continuing schools, crowd changes contributed "+signed(crowdEffect)+" and changes in home-game weights "+signed(mixEffect)+" per game. This is an accounting decomposition, not causal attribution.",
+          [["Continuing member",String(from),String(to),"Crowd contribution","Game-weight contribution"],...contributions.map(({id,x,y,effect,mix})=>[schoolName(id),nfmt(x.average_reported_attendance),nfmt(y.average_reported_attendance),signed(effect),signed(mix)])],from,to,16);
+      }
+    }
+  }
+  if(after.valid.length>=3){
+    const ordered=after.valid.map(id=>[id,rows.get(key(id,to)).average_reported_attendance]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    const hi=ordered[0],lo=ordered.at(-1),sorted=ordered.map(x=>x[1]).reverse(),med=(sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.floor(sorted.length/2)])/2;
+    add("conference_outliers",schoolName(hi[0])+" led "+(after.complete?"the conference":"reporting members")+" in average crowds ("+nfmt(hi[1])+").",
+      schoolName(lo[0])+" averaged "+nfmt(lo[1])+"; the median among "+ordered.length+" qualifying members was "+nfmt(med)+". Rankings use per-game averages, not capacity.",
+      [["Member","Avg. crowd"],...ordered.map(([id,v])=>[schoolName(id),nfmt(v)])],to,to,10);
+  }
+  function capacityGroup(g){
+    const rs=g.ids.flatMap(id=>{const c=caps.get(key(id,g.y));return c&&!interrupted(id,g.y)?[c]:[]});
+    const seats=rs.reduce((s,r)=>s+r.capacity,0),crowd=rs.reduce((s,r)=>s+r.attendance,0),games=rs.reduce((s,r)=>s+r.games,0),near=rs.reduce((s,r)=>s+r.near_capacity_games,0);
+    return {rs,seats,crowd,games,near,util:seats?100*crowd/seats:null,full:rs.length===g.ids.length&&g.ids.length>0};
+  }
+  const cap=capacityGroup(after);
+  if(cap.rs.length>=Math.min(3,after.ids.length)&&cap.rs.length>=Math.ceil(after.ids.length*.6)&&cap.seats>0){
+    add("conference_capacity",label+" filled "+cap.util.toFixed(1)+"% of nominal seats across "+cap.games+" reviewed home games.",
+      "Coverage: "+cap.rs.length+" of "+after.ids.length+" member school-seasons; "+cap.near+" games reached at least 98% of nominal capacity. Near capacity does not establish a sellout; reviewed game archive scope can differ from annual credit.",
+      [["Member","Reviewed games","Utilization","Near capacity"],...cap.rs.sort((a,b)=>b.utilization-a.utilization).map(r=>[schoolName(String(r.school_id)),r.games,(100*r.utilization).toFixed(1)+"%",r.near_capacity_games])],to,to,15,cap.full?"Descriptive":"Partial coverage");
+  }
+  // Within-school year-to-year changes: avoid interpreting cross-sectional
+  // school size differences as an effect of winning. Use completed seasons only.
+  function association(start,end){
+    const sample=[];
+    for(let y=Math.max(2013,start+1);y<=Math.min(2025,end);y++){
+      if(y===2020||y===2021)continue;
+      const a=complete(name,y-1,mode),b=complete(name,y,mode);
+      for(const id of a.valid.filter(v=>b.valid.includes(v))){
+        const p=records.get(key(id,y-1)),q=records.get(key(id,y));
+        if(p==null||q==null||interrupted(id,y-1)||interrupted(id,y))continue;
+        const x=rows.get(key(id,y-1)),z=rows.get(key(id,y));
+        if(x.reported_home_games<4||z.reported_home_games<4)continue;
+        sample.push({year:y,id,x:q-p,y:Math.log(z.average_reported_attendance/x.average_reported_attendance)});
+      }
+    }
+    const corr=rs=>{if(rs.length<3)return null;const mx=rs.reduce((s,r)=>s+r.x,0)/rs.length,my=rs.reduce((s,r)=>s+r.y,0)/rs.length;let xy=0,xx=0,yy=0;for(const r of rs){xy+=(r.x-mx)*(r.y-my);xx+=(r.x-mx)**2;yy+=(r.y-my)**2}return xx>0&&yy>0?xy/Math.sqrt(xx*yy):null};
+    return {sample,corr,r:corr(sample),years:[...new Set(sample.map(r=>r.year))].sort((a,b)=>a-b),schools:new Set(sample.map(r=>r.id)).size};
+  }
+  const eligible=a=>a.sample.length>=20&&a.schools>=4&&a.years.length>=4&&a.r!==null;
+  let assoc=association(from,to),longer=false;
+  if(!eligible(assoc)){assoc=association(2012,Math.min(to,2025));longer=true;}
+  if(eligible(assoc)){
+    const r=assoc.r,desc=Math.abs(r)<.25?"showed a weak relationship":r>0?"tended to move in the same direction":"tended to move in opposite directions";
+    add("conference_performance","Changes in win percentage and attendance "+desc+" among "+name+" members.",
+      "Correlation "+r.toFixed(2)+" across "+assoc.sample.length+" adjacent-season school comparisons ("+assoc.schools+" schools); compares changes in win percentage with log changes in average home attendance. Excludes restrictions and temporary/transition venues; no causal claim or significance test."+(longer?" Longer completed-season context.":""),
+      [["Ending season","School comparisons","Correlation"],...assoc.years.map(y=>{const a=assoc.sample.filter(r=>r.year===y),v=assoc.corr(a);return [y,a.length,v===null?"—":v.toFixed(2)]}),["All eligible transitions",assoc.sample.length,r.toFixed(2)]],assoc.years[0]-1,assoc.years.at(-1),Math.abs(r)>=.25?14:7,"Exploratory");
+  }
+  if(other&&other!==name){
+    const oa=complete(other,from,mode),ob=complete(other,to,mode);
+    if(after.complete&&ob.complete&&after.avg>0&&ob.avg>0){
+      const high=after.avg>=ob.avg?after:ob,low=high===after?ob:after;
+      add("conference_compare_crowd",Math.round(high.avg)===Math.round(low.avg)?name+" and "+other+" drew nearly identical average crowds.":high.name+" drew larger average crowds than "+low.name+" ("+nfmt(high.avg)+" vs. "+nfmt(low.avg)+").",
+        "Both conferences have complete qualifying member coverage; "+basis+". A larger crowd does not imply higher stadium utilization.",
+        [["Conference","Members","Games","Avg. crowd"],...[after,ob].map(g=>[g.name,g.ids.length,g.games,nfmt(g.avg)])],to,to,40);
+    }
+    if(!level&&from<to&&[before,after,oa,ob].every(g=>g.complete&&g.avg>0)){
+      const a=pctChange(before.avg,after.avg),b=pctChange(oa.avg,ob.avg);
+      const high=a>=b?name:other,low=high===name?other:name;
+      add("conference_compare_growth",Math.abs(a-b)<.05?name+" and "+other+" experienced essentially the same growth.":high+" outpaced "+low+" by "+Math.abs(a-b).toFixed(1)+" percentage points in attendance growth.",
+        name+" "+movement(a)+"; "+other+" "+movement(b)+". Game-weighted conference averages, "+basis+".",
+        [["Conference",String(from),String(to),"Change"],[name,nfmt(before.avg),nfmt(after.avg),(a>0?"+":a<0?"−":"")+pf(a)],[other,nfmt(oa.avg),nfmt(ob.avg),(b>0?"+":b<0?"−":"")+pf(b)]],from,to,41);
+    }
+    const cb=capacityGroup(ob);
+    if(cap.full&&cb.full&&cap.util!==null&&cb.util!==null){
+      const high=cap.util>=cb.util?name:other,low=high===name?other:name;
+      add("conference_compare_capacity",Math.abs(cap.util-cb.util)<.05?name+" and "+other+" filled essentially the same share of seats.":high+" filled "+Math.abs(cap.util-cb.util).toFixed(1)+" percentage points more nominal capacity than "+low+".",
+        "Both groups have reviewed capacity coverage for every member. Utilization is total reported crowds divided by total nominal seats, not a sellout rate.",
+        [["Conference","Reviewed games","Utilization"],[name,cap.games,cap.util.toFixed(1)+"%"],[other,cb.games,cb.util.toFixed(1)+"%"]],to,to,39);
+    }
+  }
+  return out.sort((a,b)=>b.score-a.score||a.category.localeCompare(b.category));
+}

@@ -5,22 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f6">
   <meta name="description" content="The United States of College Football. Explore reported FBS home attendance since 2001, by school and conference.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CFB Attendance Trends">
+  <meta property="og:title" content="The United States of College Football">
+  <meta property="og:description" content="Explore college football attendance since 2001. Compare schools, conferences, stadium capacity, rivalries and historical trends.">
+  <meta property="og:url" content="https://calbearsquared2025.github.io/college-football-attendance-site/">
+  <meta property="og:image" content="https://calbearsquared2025.github.io/college-football-attendance-site/share-preview.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="628">
+  <meta property="og:image:alt" content="The United States of College Football: illustrated stadium lights and a map of the country">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The United States of College Football">
+  <meta name="twitter:description" content="Explore college football attendance since 2001. Compare schools, conferences, stadium capacity, rivalries and historical trends.">
+  <meta name="twitter:image" content="https://calbearsquared2025.github.io/college-football-attendance-site/share-preview.jpg">
   <title>The United States of College Football</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=5be0ba219db9">
+  <link rel="stylesheet" href="./styles.css?v=d0321bfb024e">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=f33af75a1ff9"></script>
+  <script type="module" src="./app.js?v=ae0e43795d36"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
 <main id="explore">
   <nav class="site-nav" aria-label="Site navigation"><span aria-current="page">Attendance Trends</span><a class="game-entry" href="./game-attendance.html">Game Attendance</a><a href="./game-attendance.html?view=rivalries">Rivalries</a><a href="./methodology.html">Methodology</a></nav>
-  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">Explore attendance since 2001, compare schools and conferences, and see how rivalries draw crowds.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=657cf771e885">Discover a finding</button></div>
+  <div class="page-intro"><h1>The United States of College Football</h1><p class="product-deck">Explore attendance since 2001, compare schools and conferences, and see how rivalries draw crowds.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=efc9cf161a92">Discover a finding</button></div>
   <section id="discovery" aria-label="Attendance discovery" hidden></section>
   <div class="analysis-panel explorer-panel">
   <section class="controls-bar" aria-label="Attendance explorer controls">
@@ -261,6 +275,12 @@
 
 
   <div class="analysis-panel conference-analysis-panel">
+  <section id="conferenceInsights" class="program-insights" aria-labelledby="conferenceInsightsTitle" hidden>
+    <div class="section-heading"><h2 id="conferenceInsightsTitle">Conference insights</h2></div>
+    <div class="conference-insight-controls"><p id="conferenceInsightsStatus" class="context-note" role="status"></p><label class="field"><span>Compare with</span><select id="conferenceInsightCompare" aria-label="Compare conference insights"><option value="">No comparison</option></select></label></div>
+    <div id="conferenceInsightsItems" class="program-insights-items"></div>
+    <button id="conferenceInsightsMore" class="text-button" type="button" hidden>More insights</button>
+  </section>
   <section class="conference-trend-section" aria-labelledby="conferenceTrendTitle">
     <div class="section-heading"><h2 id="conferenceTrendTitle">Conference Attendance Trends</h2></div>
     <p id="conferenceTakeaway" class="editorial-takeaway" aria-live="polite" hidden></p>
