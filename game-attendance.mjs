@@ -1,4 +1,4 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey} from "./editorial.mjs?v=01bf4647bda4";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=434dd50aef5b";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012];
@@ -945,6 +945,7 @@ export async function programInsights(summary,ids,from,to){
     stories.push(...advancedDiscoveries(summary,{host:id,from,to,includeLonger:true}));
   }
   if(ids.length>1)stories.push(...matchedComparisons(summary,ids,from,to));
+  stories.push(...ids.flatMap(id=>descriptiveInsights(summary,[id],from,to)),...descriptiveInsights(summary,ids.length>1?ids:[],from,to).filter(x=>x.category!=="comparison_snapshot"||!stories.some(v=>v.category.startsWith("comparison_"))));
   const seen=new Set();
   return rankProgramInsights(stories.filter(x=>{const k=insightKey(x);if(seen.has(k))return false;seen.add(k);return true}),ids,from,to);
 }
@@ -993,4 +994,91 @@ export function matchedComparisons(summary,ids,from,to){
   compare("fill","filled a larger share of seats",3,pct,r=>pct(100*r.attendance/r.capacity),17);
   compare("near","reached near capacity more often",10,pct,r=>r.near_capacity_games+"/"+r.games,16);
   return results;
+}
+
+// Descriptive observations use eligible annual records, not the fitted-model sample.
+const descriptiveCache=new WeakMap();
+function descriptiveIndex(summary){
+  if(descriptiveCache.has(summary))return descriptiveCache.get(summary);
+  const names=new Map(summary.cohort.map(r=>[String(r.school_id),r.school_name]));
+  const disrupted=r=>summary.disruptions?.some(d=>String(d.school_id)===String(r.school_id)&&["attendance_restriction","temporary_venue","venue_transition"].includes(d.kind)&&r.season>=+d.from_year&&r.season<=+d.to_year);
+  const rows=(summary.schools||[]).filter(r=>r.season!==2020&&qualified(r)&&r.reported_home_games>=4&&r.average_reported_attendance>0&&!disrupted(r));
+  const byYear=new Map(),byId=new Map(),cap=new Map();
+  const membership=new Map((summary.memberships||[]).map(r=>[String(r.school_id)+"/"+r.season,r.historical_conference]));
+  const conference=r=>membership.get(String(r.school_id)+"/"+r.season)||r.historical_conference;
+  for(const r of rows){
+    const id=String(r.school_id);
+    if(!byYear.has(r.season))byYear.set(r.season,[]);
+    if(!byId.has(id))byId.set(id,new Map());
+    byYear.get(r.season).push(r);byId.get(id).set(r.season,r);
+  }
+  for(const r of summary.historical_capacity?.schools||[]){
+    if(r.games>=4&&r.capacity>0&&r.attendance>0&&r.annual_totals_match&&!disrupted(r))cap.set(String(r.school_id)+"/"+r.season,r);
+  }
+  const index={names,byYear,byId,cap,conference};descriptiveCache.set(summary,index);return index;
+}
+export function descriptiveInsights(summary,ids,from,to){
+  ids=ids.map(String);
+  const {names,byYear,byId,cap,conference}=descriptiveIndex(summary);
+  const out=[],num=v=>fmt.format(v),idOf=r=>String(r.school_id);
+  const value=r=>r.average_reported_attendance;
+  const median=a=>{const b=[...a].sort((x,y)=>x-y);return (b[Math.floor((b.length-1)/2)]+b[Math.floor(b.length/2)])/2};
+  const period=ys=>ys.length===1?String(ys[0]):ys[0]+"–"+ys.at(-1);
+  const add=(category,headline,detail,evidence,years,subject,score=8)=>{
+    const currentSample=years.includes(CURRENT);
+    if(currentSample)detail+=" Current-season totals are provisional.";
+    out.push({category,headline,detail,evidence,subject,score,descriptive:true,advanced:true,group:"annual",filters:{host:subject},quality:currentSample?"Provisional · descriptive":"Descriptive",currentSample,from_year:years[0],to_year:years.at(-1),period:period(years),text:headline+" "+detail+JSON.stringify(evidence)});
+  };
+  if(ids.length===1){
+    const id=ids[0],name=names.get(id),all=[...(byId.get(id)?.values()||[])].filter(r=>r.season<=to).sort((a,b)=>a.season-b.season);
+    const latest=all.at(-1);if(!latest)return out;
+    const y=latest.season,v=value(latest),peers=byYear.get(y);
+    if(peers.length>=20){
+      const rank=1+peers.filter(r=>value(r)>v).length;
+      const benchmark=median(peers.map(value));
+      add("national_standing",name+" ranked No. "+rank+" of "+peers.length+" qualifying FBS programs in "+y+".",
+        "Average reported home crowd: "+num(v)+"; median qualifying program: "+num(benchmark)+". Ties share rank; only eligible records are included.",
+        [["Measure","Value"],["School average",num(v)],["National median",num(benchmark)],["Rank",rank+" / "+peers.length]],[y],id,rank<=10?14:8);
+    }
+    const leagueName=conference(latest),league=peers.filter(r=>conference(r)===leagueName);
+    if(leagueName&&league.length>=4&&!/independent/i.test(leagueName)){
+      const m=median(league.map(value)),d=100*(v/m-1);
+      const headline=Math.abs(d)<1?name+" drew crowds close to the "+leagueName+" median in "+y+".":name+" drew "+Math.abs(d).toFixed(1)+"% "+(d>0?"above":"below")+" the "+leagueName+" median in "+y+".";
+      add("conference_standing",headline,"Median of "+league.length+" qualifying members in "+y+" (historical membership, each school equally weighted).",
+        [["Program","Average crowd"],...league.sort((a,b)=>value(b)-value(a)).map(r=>[names.get(idOf(r))||r.school_name||idOf(r),num(value(r))])],[y],id,9);
+    }
+    const c=cap.get(id+"/"+y);
+    if(c){
+      const fill=100*c.attendance/c.capacity;
+      add("capacity_snapshot",c.near_capacity_games===0?name+" did not reach 98% of nominal capacity in any of its "+c.games+" reviewed home games in "+y+".":name+" reached at least 98% of nominal capacity in "+c.near_capacity_games+" of "+c.games+" home games in "+y+".",
+        "Overall utilization: "+fill.toFixed(1)+"%. Nominal capacity is not a confirmed sellout.",
+        [["Reviewed games","Near capacity","Reported crowd","Nominal seats"],[c.games,c.near_capacity_games,num(c.attendance),num(c.capacity)]],[y],id,9);
+    }
+    const history=all.filter(r=>r.season<CURRENT&&r.season>=y-9);
+    if(history.length>=3){
+      const best=[...history].sort((a,b)=>value(b)-value(a)||b.season-a.season)[0];
+      add("historical_milestone",name+"'s highest qualifying home average in "+period(history.map(r=>r.season))+" was "+num(value(best))+" in "+best.season+".",
+        "Among "+history.length+" eligible completed seasons; missing and disrupted seasons are excluded.",
+        [["Season","Average crowd"],...history.map(r=>[r.season,num(value(r))])],history.map(r=>r.season),id,7);
+    }
+    if(c){
+      const similar=peers.map(r=>[r,cap.get(idOf(r)+"/"+y)]).filter(([r,p])=>idOf(r)!==id&&p&&Math.abs(p.average_capacity/c.average_capacity-1)<=.25);
+      if(similar.length>=5){
+        const m=median(similar.map(([r,p])=>100*p.attendance/p.capacity)),fill=100*c.attendance/c.capacity,d=fill-m;
+        add("venue_peers",Math.abs(d)<1?name+"'s utilization was close to similarly sized venues in "+y+".":name+" filled "+Math.abs(d).toFixed(1)+" percentage points "+(d>0?"more":"less")+" of nominal capacity than the median stadium-size peer in "+y+".",
+          "Compared with "+similar.length+" qualifying FBS hosts whose average nominal capacity was within 25% of "+name+"'s.",
+          [["Program","Avg. capacity","Utilization"],[name,num(c.average_capacity),fill.toFixed(1)+"%"],...similar.map(([r,p])=>[names.get(idOf(r))||idOf(r),num(p.average_capacity),(100*p.attendance/p.capacity).toFixed(1)+"%"])],[y],id,8);
+      }
+    }
+  }else if(ids.length>1){
+    const years=[...byYear.keys()].filter(y=>y<=to&&ids.every(id=>byId.get(id)?.has(y))).sort((a,b)=>a-b);
+    const y=years.at(-1);
+    if(y!=null){
+      const sample=ids.map(id=>byId.get(id).get(y)),sorted=[...sample].sort((a,b)=>value(b)-value(a)),hi=sorted[0],lo=sorted.at(-1),gap=value(hi)-value(lo);
+      const headline=gap<=.05*value(lo)?(ids.length===2?names.get(idOf(hi))+" and "+names.get(idOf(lo)):"The selected programs")+" had similar average crowds in "+y+".":names.get(idOf(hi))+" averaged "+num(gap)+" more per home game than "+names.get(idOf(lo))+" in "+y+".";
+      add("comparison_snapshot",headline,"Latest shared eligible season; averages may reflect different venue sizes. This is not a historical trend.",
+        [["Program","Average crowd","Reported home games"],...sample.map(r=>[names.get(idOf(r)),num(value(r)),r.reported_home_games])],[y],ids[0],6);
+    }
+  }
+  return out;
 }

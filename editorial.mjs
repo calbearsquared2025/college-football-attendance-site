@@ -324,9 +324,9 @@ export function advancedDiscoveries(summary,{from=2001,to=2025,host=null,visitor
 }
 
 function family(x){
-  return ({capacity:"capacity",utilization:"capacity",capacity_change:"capacity",consistency:"capacity",
+  return ({capacity:"capacity",capacity_snapshot:"capacity",utilization:"capacity",capacity_change:"capacity",consistency:"capacity",
     spread:"variability",peak:"variability",concentration:"variability",dependence:"variability",
-    change:"history",eras:"history",performance:"performance",program_performance:"performance",
+    historical_milestone:"history",change:"history",eras:"history",performance:"performance",program_performance:"performance",
     resilience:"performance",form:"performance",rivalry_model:"matchup",rivalry:"matchup",
     matchup:"matchup",visitor:"visitor",visitor_model:"visitor",expectation:"expectation"})[x.category]??x.category;
 }
@@ -344,7 +344,7 @@ export function rankProgramInsights(items,ids,from,to){
     Number(x.period?.slice(0,4))>=from&&Number(x.period?.slice(-4))<=to;
   // Exclude redundant categories while favoring the selected period, high
   // evidence scores, and distinct comparison programs when present.
-  const priority=x=>x.score+(x.category.startsWith("comparison_")?40:0)-(["expectation","visitor_model"].includes(x.category)?12:0)+(scope(x)?7:0)+(x.advanced?2:0)+(x.category==="comparison"?8:0)+(x.category==="matchup"?4:0)-(["spread","peak"].includes(x.category)?6:0);
+  const priority=x=>x.score-(x.descriptive?8:0)+(x.category.startsWith("comparison_")?40:0)-(["expectation","visitor_model"].includes(x.category)?12:0)+(scope(x)?7:0)+(x.advanced?2:0)+(x.category==="comparison"?8:0)+(x.category==="matchup"?4:0)-(["spread","peak"].includes(x.category)?6:0);
   const sorted=[...items].sort((a,b)=>priority(b)-priority(a)||insightKey(a).localeCompare(insightKey(b)));
   for(const x of sorted){
     const key=x.category==="comparison_near"?"comparison_fill":family(x);
@@ -363,3 +363,4 @@ export function rankProgramInsights(items,ids,from,to){
   }
   return result;
 }
+

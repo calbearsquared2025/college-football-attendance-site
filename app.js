@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=01bf4647bda4";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway} from "./editorial.mjs?v=434dd50aef5b";
 
 import {track} from "./analytics.mjs?v=263dacc908df";
 
@@ -2885,7 +2885,7 @@ async function renderProgramInsights(){
           controls.append(link);
         }
         controls.append(share);
-        if(item.advanced){const method=document.createElement("a");method.href="./methodology.html#advanced-analysis";method.textContent="Methodology";controls.append(method);}
+        if(item.advanced){const method=document.createElement("a");method.href=item.descriptive?"./methodology.html#views":"./methodology.html#advanced-analysis";method.textContent="Methodology";controls.append(method);}
         d.append(controls);d.open=module.programInsightKey(item)===wanted;items.append(d);
       }
       more.hidden=findings.length<=3;more.textContent=limit>=findings.length?"Fewer insights":"More insights";
