@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<title>CFB Crowds</title>
+<rect width="64" height="64" rx="13" fill="#04112a"/>
+<path stroke="#53677c" stroke-width="1.6" opacity=".73" d="M12 0v64M32 0v64M52 0v64"/>
+<path stroke="#53677c" stroke-width="1.6" d="M17 6v4m5-4v4m5-4v4m10-4v4m5-4v4m5-4v4M17 54v4m5-4v4m5-4v4m10-4v4m5-4v4m5-4v4"/>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="6.5">
+<path stroke="#5acdb7" d="M10 32 40 11M25 12 40 11 34 25"/>
+<path stroke="#f29a87" d="M24 32 54 53M39 52 54 53 48 39"/>
+</g></svg>
