@@ -2,7 +2,7 @@
 
 College football attendance, stadium capacity and performance analytics.
 
-Public site: https://calbearsquared2025.github.io/college-football-attendance-site/
+Public site: https://cfbcrowds.com/
 
 This repository contains the **static analytics website and a restricted set of derived chart data**, exported from a separately maintained private research and validation pipeline. It does not contain the source database, bulk CFBD game records, NCAA reports, private reconciliations, or API credentials.
 
@@ -14,7 +14,7 @@ The 2026 weekly charts show cumulative averages computed from reported home game
 
 Original data come from the NCAA, CollegeFootballData (CFBD), conference and university publications, and attributed historical sources. Their respective terms and rights continue to apply. This notice does not alter any third-party rights, create an exclusive claim to public facts, or imply that redistribution is risk-free.
 
-See the [site methodology](https://calbearsquared2025.github.io/college-football-attendance-site/methodology.html) for sources, limitations, calculations, and known discrepancies. This is an independent research project, not an NCAA- or CFBD-endorsed publication.
+See the [site methodology](https://cfbcrowds.com/methodology.html) for sources, limitations, calculations, and known discrepancies. This is an independent research project, not an NCAA- or CFBD-endorsed publication.
 
 ## Project maintenance
 
