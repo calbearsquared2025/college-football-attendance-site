@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://calbearsquared2025.github.io/college-football-attendance-site/sitemap.xml

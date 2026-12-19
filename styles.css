@@ -1036,3 +1036,14 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .conference-insight-controls .context-note{margin:0}
 .conference-insight-controls .field{min-width:10rem;max-width:100%}
 @media(max-width:620px){.conference-insight-controls{align-items:start;flex-direction:column}.conference-insight-controls .field{width:100%}}
+
+/* Audit remediation: avoid clipping labels on narrow displays. */
+.headline-note{font-size:11px;line-height:1.4;color:var(--soft);margin:3px 0 6px}
+.mover-context{display:block;flex-basis:100%;font-size:10px;color:var(--soft);font-weight:400;line-height:1.2}
+.site-nav>a.game-entry{color:var(--soft);font-weight:500}
+.site-nav>a.game-entry:hover{color:var(--ink)}
+.site-footer-actions,.benchmark-chips{min-width:0;max-width:100%;flex-wrap:wrap}
+.benchmark-chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+
+/* Reserve the initial contextual ranking row while the national data is loading. */
+#moversSection[aria-busy=true] #largestFall{height:70px}

@@ -1,4 +1,4 @@
-import {isFullyComparable} from "./model.mjs";
+import {isFullyComparable} from "./model.mjs?v=c66f5f7aef80";
 // Deterministic editorial candidate selection; no DOM or network.
 function finite(x){return typeof x==="number"&&Number.isFinite(x)}
 
