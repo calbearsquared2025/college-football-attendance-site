@@ -1,4 +1,4 @@
-# The United States of College Football
+# CFB Crowds
 
 College football attendance, stadium capacity and performance analytics.
 

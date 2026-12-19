@@ -839,7 +839,7 @@ function mountRivalry(summary){
     main.classList.toggle("rivalry-view",rivalry);
     id("game-page-title").textContent=rivalry?"Rivalries":"Game Attendance";
     id("game-deck").textContent=rivalry?"Compare rivalry crowds across both hosts, seasons and venues.":"Explore individual games, compare crowds with usual home attendance, or filter by team and season.";
-    document.title=(rivalry?"Rivalries":"Game Attendance")+" | The United States of College Football";
+    document.title=(rivalry?"Rivalries":"Game Attendance")+" | CFB Crowds";
     for(const [nav,active] of [[gameNav,!rivalry],[rivalryNav,rivalry]]){if(active)nav.setAttribute("aria-current","page");else nav.removeAttribute("aria-current")}
     const u=new URL(location.href);for(const k of ["pair","since","until","story","view","team"])u.searchParams.delete(k);
     gameNav.href=u.href;
