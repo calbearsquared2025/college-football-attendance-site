@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=74d8704ccf3c";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=9902ff5df852";
 
 import {track} from "./analytics.mjs?v=ff37c3610746";
 
@@ -1674,6 +1674,11 @@ function renderConferenceInsights(){
       const summary=document.createElement("summary"),headline=document.createElement("span"),period=document.createElement("small");
       headline.textContent=item.headline;period.textContent=item.period+" · "+item.quality;summary.append(headline,period);card.append(summary);
       const body=document.createElement("p");body.textContent=item.detail;card.append(body);
+        if(item.analysis){
+          const notes=document.createElement("details"),title=document.createElement("summary"),copy=document.createElement("p");
+          title.textContent="How we calculated this";copy.textContent=item.analysis;
+          notes.append(title,copy);d.append(notes);
+        }
       const metrics={conference:name,category:item.category,membership_mode:mode};
       card.addEventListener("toggle",()=>{if(card.open)track("conference_insight_open",metrics);});
       if(item.evidence?.length){

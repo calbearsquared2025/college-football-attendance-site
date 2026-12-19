@@ -1,4 +1,4 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=74d8704ccf3c";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=9902ff5df852";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012];
@@ -679,7 +679,9 @@ function mountDiscovery(summary,scope,params){
         const changed=restore&&params.get("rev")!==revision(item.text);
         body.replaceChildren(element("div",item.headline||item.text,"fact-headline"));
         if(item.detail)body.append(element("div",item.detail,"fact-detail"));
-        if(!item.advanced)body.append(element("small","Selected from many possible patterns; descriptive, not causal or significance-tested.","model-context-note"));
+        const notes=element("details",null,"insight-data");
+        notes.append(element("summary","How we calculated this"),element("p",item.analysis||"Discover selects unusual patterns from many comparisons. Opponents, schedules and venue changes can also affect crowds. Related charts may cover a broader sample."));
+        body.append(notes);
         if(item.evidence?.length){
           const details=element("details",null,"insight-data"),heading=element("summary","View supporting data");
           const table=element("table");
@@ -690,7 +692,7 @@ function mountDiscovery(summary,scope,params){
           details.append(heading,table);body.append(details);
           details.addEventListener("toggle",()=>{if(details.open)track("discovery_evidence",metrics);});
         }
-        if(item.advanced)body.append(element("small",item.evidence?.length?"Supporting data uses the finding’s sample. Related charts provide broader context.":"The estimate and sample size above describe the model; related charts show broader context.","model-context-note"));
+
         meta.textContent=[item.period,item.quality,item.context,changed?"Updated since sharing":""].filter(Boolean).join(" · ");
         const url=new URL("./game-attendance.html",location.href);
         url.search=item.pair?new URLSearchParams({pair:item.pair,since:from,until:to,story:revision(item.text)}):discoveryQuery(item,from,to);
@@ -703,7 +705,7 @@ function mountDiscovery(summary,scope,params){
         explore.onclick=()=>track("discovery_explore",metrics);
         const share=action("Share",async()=>{
           track("discovery_share",metrics);
-          const text=item.text+"\n"+url.href;
+          const text=(item.analysis?item.headline+" "+item.detail+" ("+item.period+")":item.text)+"\n"+url.href;
           setFindingAddress(url);
           try{await navigator.clipboard.writeText(text);share.textContent="Copied"}
           catch{window.prompt("Copy finding and link",text)}

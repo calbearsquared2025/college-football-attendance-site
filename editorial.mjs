@@ -307,7 +307,7 @@ export function pickDiscovery(pool,recent=[],random=Math.random){
   const choices=variety.length?variety:options;
   const counts=new Map();
   for(const x of choices)counts.set(x.category,(counts.get(x.category)||0)+1);
-  const editorialWeight={rivalry:2.2,matchup:1.6,eras:1.6,change:.45,calendar:1.3,concentration:1.3,spread:.7,peak:.5,consistency:.5,capacity:1.4};
+  const editorialWeight={resilience:1.5,capacity_change:1.5,rivalry:2.2,matchup:1.6,eras:1.6,change:.45,calendar:1.3,concentration:1.3,spread:.7,peak:.5,consistency:.5,capacity:1.4};
   const weights=choices.map(x=>x.score/counts.get(x.category)*(editorialWeight[x.category]??1)*(recent.at(-1)?.category===x.category?.15:1));
   let point=random()*weights.reduce((s,w)=>s+w,0);
   return choices.find((_,i)=>(point-=weights[i])<=0)??choices.at(-1);
@@ -328,7 +328,7 @@ export function advancedDiscoveries(summary,{from=2001,to=2025,host=null,visitor
     headline:x.headline.replace(/\b([0-9.]+) points (higher|lower) stadium utilization/,"$1 percentage points $2 stadium utilization").replace("modeled utilization","expected stadium utilization"),
     detail:x.detail.replace(/\bpp\b/g,"percentage points").replace(/≥3/g,"at least 3"),
     period:x.from_year===x.to_year?String(x.from_year):x.from_year+"–"+x.to_year,
-    text:x.headline+" "+x.detail+" "+x.from_year+"–"+x.to_year}));
+    text:x.headline+" "+x.detail+" "+x.from_year+"–"+x.to_year})).map(x=>tellStory(x,summary));
 }
 
 function family(x){
@@ -540,4 +540,91 @@ export function conferenceInsights(summary,name,from,to,mode="historical",other=
     }
   }
   return out.sort((a,b)=>b.score-a.score||a.category.localeCompare(b.category));
+}
+
+// Preserve the original revision key for links to the same statistical sample.
+function tellStory(x,summary){
+  const n=v=>Math.round(v).toLocaleString("en-US");
+  const story=(headline,detail,extra="",boost=0)=>({...x,headline,detail,score:x.score+boost,
+    analysis:[extra,x.detail,"Discover highlights selected patterns across programs. Unusually large differences may be less pronounced in other seasons. These comparisons cannot establish cause."].filter(Boolean).join(" ")});
+  const d=x.detail,h=x.headline;
+  if(x.category==="program_performance"){
+    const name=h.split("’s attendance")[0];
+    const points=(x.evidence||[]).slice(1).map(([year,win,crowd])=>{
+      const row=summary.schools?.find(r=>r.school_id==x.subject&&r.season==year);
+      return {year:+year,w:parseFloat(win),a:row?.average_reported_attendance??Number(String(crowd).replaceAll(",",""))};
+    });
+    const avg=a=>a.reduce((t,r)=>t+r.a,0)/a.length;
+    function compare(rows,min=3){
+      const a=rows.filter(r=>r.w>50),b=rows.filter(r=>r.w<50);
+      if(Math.min(a.length,b.length)<min)return null;
+      return {win:avg(a),loss:avg(b),gap:100*(avg(a)/avg(b)-1),w:a.length,l:b.length};
+    }
+    const full=compare(points),last=points.at(-1)?.year;
+    if(!full)return story(h,"Too few winning or losing seasons for a reliable comparison of the two groups. The table shows how crowds varied with each season’s final record.");
+    const {win,loss,gap,w,l}=full;
+    const label=g=>Math.abs(g)<.5?"about the same size":n(Math.abs(g))+"% "+(g>0?"larger":"smaller");
+    const headline=name+"’s home crowds were "+label(gap)+" in winning seasons"+(Math.abs(gap)<.5?" and losing seasons.":".");
+    let detail="From "+points[0].year+" to "+last+", "+name+" averaged "+n(win)+" fans per home game in "+w+" winning seasons and "+n(loss)+" in "+l+" losing seasons.";
+    let extra="Each season counts equally. Seasons at .500 are excluded from the two averages. The full model includes them and uses final records, including games played after the home crowds were counted.";
+    const recent=compare(points.filter(p=>p.year>=last-10));
+    let best=null,single=null;
+    for(const p of points){
+      for(const size of [1,3,4,5]){
+        const end=p.year+size-1,block=points.filter(q=>q.year>=p.year&&q.year<=end);
+        if(block.length!==size||block.some(q=>q.w===50||Math.sign(q.w-50)!==Math.sign(p.w-50)))continue;
+        const rest=compare(points.filter(q=>!block.includes(q)));
+        if(!rest)continue;
+        const shift=Math.abs(gap-rest.gap),test={start:p.year,end,shift,gap:rest.gap,block};
+        if(size===1){if(!single||shift>single.shift)single=test;}
+        else if(!best||shift>best.shift)best=test;
+      }
+    }
+    const major=t=>t&&t.shift>=Math.max(5,.4*Math.abs(gap));
+    let boost=0;
+    if(major(single)){
+      detail+=" Without "+single.start+", crowds in winning seasons were "+label(single.gap)+" compared with losing seasons.";
+    }else if(major(best)){
+      const records=best.block.map(p=>summary.performance?.schools?.find(r=>r.school_id==x.subject&&r.season===p.year));
+      const same=records.every(r=>r&&!r.ties&&r.wins===records[0].wins&&r.losses===records[0].losses);
+      detail+=" In the "+(best.block[0].w>50?"winning":"losing")+" seasons from "+best.start+" to "+best.end+", "+name+" averaged "+n(avg(best.block))+" per game"+(same?" while finishing "+records[0].wins+"–"+records[0].losses+" each year":"")+".";
+      extra+=" Omitting "+best.start+"–"+best.end+", winning seasons drew crowds "+label(best.gap)+" compared with losing seasons.";
+      boost=2;
+    }
+    if(recent&&Math.abs(recent.gap-gap)>=5){
+      detail+=" Since "+(last-10)+", home crowds were "+label(recent.gap)+" in winning seasons than in losing seasons.";
+      detail=detail.replace("about the same size in winning seasons than in losing seasons","about the same size in both groups");
+      extra+=" Recent comparison covers "+recent.w+" winning and "+recent.l+" losing seasons.";
+      boost=3;
+    }
+    const caps=(summary.historical_capacity?.schools||[]).filter(r=>r.school_id==x.subject&&r.annual_totals_match&&points.some(p=>p.year===r.season));
+    if(caps.length>=5&&caps.filter(r=>r.utilization>=.95).length>=caps.length/2)
+      detail+=" Crowds averaged at least 95% of capacity in "+caps.filter(r=>r.utilization>=.95).length+" of "+caps.length+" seasons with matching capacity data.";
+    const lag=compare(points.map(p=>({...p,w:points.find(q=>q.year===p.year-1)?.w})));
+    if(lag)extra+=" After "+lag.w+" winning seasons, crowds averaged "+n(lag.win)+", compared with "+n(lag.loss)+" after "+lag.l+" losing seasons. Only consecutive years are paired.";
+    return story(headline,detail,extra,boost);
+  }
+  const amount=h.match(/([\d.]+)% (higher|lower)/);
+  if(x.category==="performance"&&amount){
+    const previous=h.startsWith("Previous");
+    return story(previous?"How did crowds compare after a better season?":"How did crowds compare in better seasons?",
+      "A winning percentage 10 points higher in "+(previous?"the previous season":"the same season")+" corresponded to "+amount[1]+"% "+amount[2]+" home attendance. "+(previous?"The comparison accounts for the current season’s record.":"Final records include games played after fans went to the stadium."));
+  }
+  const effect=h.match(/([\d.]+) percentage points (higher|lower)/);
+  if(effect&&["form","rivalry_model"].includes(x.category)){
+    const rivalry=x.category==="rivalry_model";
+    return story(rivalry?"How much fuller were stadiums for rivalry games?":"Did the "+(h.startsWith("Host")?"home team’s":"visiting team’s")+" record matter on game day?",
+      "Crowds filled "+effect[1]+" percentage points "+(effect[2]==="higher"?"more":"less")+" of stadium capacity "+(rivalry?"for listed rivalries than for other matchups.":"when the "+(h.startsWith("Host")?"home":"visiting")+" team entered with a winning percentage 10 points higher.")+" The model compares games at the same school in the same season.");
+  }
+  const m=d.match(/([\d.]+) percentage points (above|below).*?same direction in (\d+) of (\d+)/);
+  if(m&&["visitor_model","expectation"].includes(x.category)){
+    const visits=d.match(/Across (\d+) forward-tested visits to (\d+)/);
+    if(!visits)return story(h,"The gap ran in the same direction in "+m[3]+" of "+m[4]+" seasons. The estimate accounts for past crowds, team records, rivalries and scheduling.");
+    return story(h,(visits?"Across "+visits[1]+" visits to "+visits[2]+" schools, crowds filled ":"On average, crowds filled ")+m[1]+" percentage points "+(m[2]==="above"?"more":"less")+" of capacity than expected. That pattern held in "+m[3]+" of "+m[4]+" seasons.");
+  }
+  const seats=d.match(/^([\d.]+)% of nominal seats across (\d+).*?; (\d+) reached/);
+  if(seats)return story(h.replace("nominal seating","stadium capacity"),"Crowds averaged "+seats[1]+"% of capacity across "+seats[2]+" regular-season games. "+(+seats[3]?"Attendance reached at least 98% of capacity in "+seats[3]+" of those games.":"No game reached 98% of capacity."));
+  if(x.category==="resilience")return story(h,"The comparison starts after the home team has played three games. Games at .500 are excluded.");
+  if(x.category==="capacity_change")return story(h,d.split("; utilization")[0].replace(/^(.*?) versus (.*?): /,"Between $1 and $2, ").replace("nominal seats per eligible regular home game","average capacity").replace("; reported crowds from", ". Average crowds changed from")+".");
+  return story(h,d);
 }
