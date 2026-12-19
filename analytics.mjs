@@ -1,6 +1,6 @@
 const measurementId = "G-BTJ12NF0D6";
-const productionOrigin = "https://calbearsquared2025.github.io";
-const productionPath = "/college-football-attendance-site/";
+const productionOrigin = "https://cfbcrowds.com";
+const productionPath = "/";
 const preferenceKey = "attendance-atlas-analytics";
 const consent = {
   ad_storage: "denied",

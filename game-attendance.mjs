@@ -12,7 +12,7 @@ async function loadArchive(){
   return archiveRequest;
 }
 let track=()=>{};
-if(typeof document!=="undefined")import("./analytics.mjs?v=263dacc908df").then(m=>track=m.track).catch(()=>{});
+if(typeof document!=="undefined")import("./analytics.mjs?v=ff37c3610746").then(m=>track=m.track).catch(()=>{});
 
 // The public build embeds reviewed classifications and independently sourced additions.
 export function postseasonLabel(schoolId,date,context=CONTEXT){
