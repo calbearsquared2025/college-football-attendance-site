@@ -28,51 +28,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1b4a131a3dcc">
+  <link rel="stylesheet" href="./styles.css?v=e238e458d576">
   <script src="./theme.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=e755b94424bc"></script>
+  <script type="module" src="./app.js?v=b60aaad1a664"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to explorer</a>
 <main id="explore">
   <nav class="site-nav" aria-label="Site navigation"><span aria-current="page">Explorer</span><a class="game-entry" href="./game-attendance.html">Game Attendance</a><a href="./game-attendance.html?view=rivalries">Rivalries</a><a href="./methodology.html">About &amp; Methodology</a></nav>
-  <div class="page-intro"><h1>CFB Crowds</h1><p class="product-deck">College football attendance, stadium capacity and performance analytics.</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><p id="comparableDefinition" class="headline-note">Comparable schools have qualifying reported home attendance in both selected seasons.</p><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=ba4d9c46b033">Discover a finding</button></div>
-  <section id="discovery" aria-label="Attendance discovery" hidden></section>
+  <header class="page-intro explorer-intro"><div class="brand-heading"><h1>CFB Crowds</h1><p class="product-deck">College football attendance, stadium capacity and performance analytics.</p></div><div class="national-brief"><p class="brief-label">National attendance</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><p id="comparableDefinition" class="headline-note">Comparable schools have qualifying attendance in both seasons.</p></div><div class="discovery-slot"><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=4e7b057eacbb">Discover a crowd trend</button><section id="discovery" aria-label="Attendance discovery" hidden></section></div></header>
   <div class="analysis-panel explorer-panel">
-  <section class="controls-bar" aria-label="Attendance explorer controls">
-    <label class="field" id="baselineYearField"><span>From</span><select id="baselineYear" aria-label="Starting season"></select></label>
-    <span class="comparison-divider" id="comparisonDivider" aria-hidden="true">→</span>
-    <label class="field"><span id="targetYearLabel">To</span><select id="targetYear" aria-label="Ending season"></select></label>
-    <label class="field focus-field"><span>Highlight</span><select id="mapFocusMode" aria-label="Choose school or conference group to highlight">
-      <option value="all">All FBS</option>
-      <option value="conference">Conference</option>
-      <option value="school">School</option>
-      <option value="bcs">Historical BCS AQ (2001–2013)</option>
-      <option value="p5">Historical P5 (2014–2023)</option>
-      <option value="p4">P4 (2024–present)</option>
-      <option value="custom">Custom group</option>
-      <optgroup label="Realignment cohorts"><option value="pac-departed">Former Pac-12 (departing ten)</option><option value="pac-2023">All 2023 Pac-12 members</option><option value="big12-sec">Big 12 → SEC (2024 departures)</option></optgroup>
-    </select></label>
-    <label class="field conference-field" id="mapConferenceField" hidden><span>2026 conference</span><select id="conferenceFilter" aria-label="Highlight conference based on 2026 membership"><option value="All">Choose conference…</option></select></label>
-    <label class="field school-field" id="mapSchoolField"><span>Find school</span><select id="schoolFilter" aria-label="Focus school"><option value="">Choose school…</option></select></label>
-    <div class="map-custom-group" id="mapCustomGroupControls" hidden>
-      <label class="field"><span>Add school</span><select id="mapGroupSchoolFilter" aria-label="Add school to map group"></select></label>
-      <button id="mapAddGroupSchool" type="button" class="text-button">Add</button>
-      <span id="mapGroupChips" class="group-chips" aria-live="polite"></span>
-    </div>
-    <div class="metric-switch" role="group" aria-label="Map metric">
-      <button type="button" class="metric-button active" data-metric="pct" aria-pressed="true">% change</button>
-      <button type="button" class="metric-button" data-metric="absolute" aria-pressed="false">Change / game</button>
-      <button type="button" class="metric-button" data-metric="attendance" aria-pressed="false">Attendance level</button>
-      <button type="button" class="metric-button" data-metric="capacityLevel" aria-pressed="false">% of capacity</button>
-      <button type="button" class="metric-button" data-metric="capacityChange" aria-pressed="false">Capacity Δ</button>
-    </div>
-  </section>
-  <p id="mapFocusNote" class="context-note" role="status" hidden></p>
-
   <section class="map-layout" aria-label="Geographic attendance explorer">
     <div class="map-card">
       <div class="map-topline"><h2 id="mapTitle">Change in home attendance</h2><button type="button" class="text-button attendance-filter-toggle" id="attendanceFilterToggle" aria-label="Filter attendance" aria-expanded="false" aria-controls="attendanceFilterPanel"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg><span id="attendanceFilterLabel">Filter</span></button><div class="map-topline-tools"><span id="mapRange">2025 → 2026</span><span id="comparisonNotice" role="status">2026 provisional</span><button id="clearMapSelection" type="button" class="clear-map-selection" hidden>Clear selection</button></div></div>
@@ -113,6 +81,39 @@
         <div class="map-length-samples" id="mapLengthSamples"></div>
       </div>
       <p class="legend-explainer" id="markerScaleLegend" hidden></p>
+    <div class="map-control-panel"><h3 class="map-control-title">Explore the map</h3>
+  <section class="controls-bar" aria-label="Attendance explorer controls">
+    <label class="field" id="baselineYearField"><span>From</span><select id="baselineYear" aria-label="Starting season"></select></label>
+    <span class="comparison-divider" id="comparisonDivider" aria-hidden="true">→</span>
+    <label class="field"><span id="targetYearLabel">To</span><select id="targetYear" aria-label="Ending season"></select></label>
+    <label class="field focus-field"><span>Highlight</span><select id="mapFocusMode" aria-label="Choose school or conference group to highlight">
+      <option value="all">All FBS</option>
+      <option value="conference">Conference</option>
+      <option value="school">School</option>
+      <option value="bcs">Historical BCS AQ (2001–2013)</option>
+      <option value="p5">Historical P5 (2014–2023)</option>
+      <option value="p4">P4 (2024–present)</option>
+      <option value="custom">Custom group</option>
+      <optgroup label="Realignment cohorts"><option value="pac-departed">Former Pac-12 (departing ten)</option><option value="pac-2023">All 2023 Pac-12 members</option><option value="big12-sec">Big 12 → SEC (2024 departures)</option></optgroup>
+    </select></label>
+    <label class="field conference-field" id="mapConferenceField" hidden><span>2026 conference</span><select id="conferenceFilter" aria-label="Highlight conference based on 2026 membership"><option value="All">Choose conference…</option></select></label>
+    <label class="field school-field" id="mapSchoolField"><span>Find school</span><select id="schoolFilter" aria-label="Focus school"><option value="">Choose school…</option></select></label>
+    <div class="map-custom-group" id="mapCustomGroupControls" hidden>
+      <label class="field"><span>Add school</span><select id="mapGroupSchoolFilter" aria-label="Add school to map group"></select></label>
+      <button id="mapAddGroupSchool" type="button" class="text-button">Add</button>
+      <span id="mapGroupChips" class="group-chips" aria-live="polite"></span>
+    </div>
+    <div class="metric-switch" role="group" aria-label="Map metric">
+      <button type="button" class="metric-button active" data-metric="pct" aria-pressed="true">% change</button>
+      <button type="button" class="metric-button" data-metric="absolute" aria-pressed="false">Change / game</button>
+      <button type="button" class="metric-button" data-metric="attendance" aria-pressed="false">Attendance level</button>
+      <button type="button" class="metric-button" data-metric="capacityLevel" aria-pressed="false">% of capacity</button>
+      <button type="button" class="metric-button" data-metric="capacityChange" aria-pressed="false">Capacity Δ</button>
+    </div>
+  </section>
+  <p id="mapFocusNote" class="context-note" role="status" hidden></p>
+
+  </div>
     </div>
     <aside class="map-sidebar" aria-label="Key attendance statistics">
       <section class="movers-section" id="moversSection" aria-labelledby="moversTitle" aria-busy="true">
@@ -167,7 +168,7 @@
     <p id="capacitySchoolSummary" class="context-note" hidden></p>
     <p id="disruptionNotice" class="disruption-notice" role="note" hidden></p>
     <p id="annualSpecialNote" class="source-exception" hidden></p>
-    <div class="school-explore-links" aria-label="Explore this school"><a id="schoolGamesLink" href="./game-attendance.html">Game history</a><a id="schoolRivalryLink" href="./game-attendance.html?view=rivalries">Compare a rival</a><button id="schoolDiscover" type="button" class="text-button" hidden>Discover a finding</button></div><span id="selectedStadium" class="visually-hidden"></span>
+    <div class="school-explore-links" aria-label="Explore this school"><a id="schoolGamesLink" href="./game-attendance.html">Game history</a><a id="schoolRivalryLink" href="./game-attendance.html?view=rivalries">Compare a rival</a><button id="schoolDiscover" type="button" class="text-button" hidden>Discover a crowd trend</button></div><span id="selectedStadium" class="visually-hidden"></span>
             </section>
           </div>
           <span class="visually-hidden" id="medianLabel"></span>

@@ -1689,7 +1689,7 @@ function renderConferenceInsights(){
       }
       const controls=document.createElement("div");controls.className="program-insight-actions";
       const share=document.createElement("button");share.type="button";share.className="text-button";share.textContent="Share";
-      share.onclick=async()=>{track("conference_insight_share",metrics);const url=new URL(location.href);url.hash="conferenceInsights";const message=item.headline+" "+item.detail+" "+url.href;try{await navigator.clipboard.writeText(message);share.textContent="Copied";}catch{window.prompt("Copy finding and link",message);}};
+      share.onclick=async()=>{track("conference_insight_share",metrics);const url=new URL(location.href);url.hash="conferenceInsights";await shareFinding(item.headline+" "+item.detail+"\n\nVia CFB Crowds",url.href,share);};
       const method=document.createElement("a");method.href="./methodology.html#conference-insights-method";method.textContent="Methodology";controls.append(share,method);card.append(controls);items.append(card);
     }
     more.hidden=findings.length<=3;more.textContent=limit>=findings.length?"Fewer insights":"More insights";
@@ -2943,7 +2943,7 @@ async function renderProgramInsights(){
         const link=document.createElement("a");link.textContent=item.advanced?"Explore context":"Explore games";link.href=module.programInsightLink(item,from,to);
         link.onclick=()=>{track("program_insight_explore",metrics);if(item.advanced&&item.group==="annual"){const toggle=$("performanceTrendToggle");if(item.category==="program_performance"&&!toggle.checked){toggle.checked=true;renderTrendChart();}}};
         const share=document.createElement("button");share.type="button";share.className="text-button";share.textContent="Share";
-        share.onclick=async()=>{track("program_insight_share",metrics);const url=new URL(location.href);url.searchParams.set("insight",module.programInsightKey(item));url.hash="programInsights";try{await navigator.clipboard.writeText(item.headline+" "+item.detail+" "+url.href);share.textContent="Copied";}catch{window.prompt("Copy finding and link",url.href);}};
+        share.onclick=async()=>{track("program_insight_share",metrics);const url=new URL(location.href);url.searchParams.set("insight",module.programInsightKey(item));url.hash="programInsights";await shareFinding(item.headline+" "+item.detail+"\n\nVia CFB Crowds",url.href,share);};
         if(item.evidence?.length){
           const box=document.createElement("details"),title=document.createElement("summary");
           title.textContent="View supporting data";box.className="insight-data";box.append(title);
@@ -3089,3 +3089,13 @@ boot().catch(error=>{
   $("comparisonNotice").textContent = "Attendance data unavailable.";
   $("selectedCoverage").textContent = "Data unavailable; no estimates displayed.";
 });
+
+async function shareFinding(text,url,button){
+  if(typeof navigator.share==="function"){
+    try{await navigator.share({title:"CFB Crowds",text,url});return;}
+    catch(error){if(error?.name==="AbortError")return;}
+  }
+  const message=text+"\n"+url;
+  try{await navigator.clipboard.writeText(message);button.textContent="Copied";}
+  catch{window.prompt("Copy finding and link",message);}
+}

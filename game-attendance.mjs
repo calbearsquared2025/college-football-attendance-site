@@ -595,7 +595,7 @@ function mountDiscovery(summary,scope,params){
     box.hidden=true;
     toggle.setAttribute("aria-expanded","false");
     toggle.hidden=false;
-    toggle.textContent="Discover a finding";
+    toggle.textContent="Discover a crowd trend";
     const u=new URL(location.href);
     if(u.searchParams.has("finding")||params&&u.searchParams.has("fact")){
       u.searchParams.delete("finding");if(params){u.searchParams.delete("fact");u.searchParams.delete("rev");}
@@ -633,7 +633,7 @@ function mountDiscovery(summary,scope,params){
     note.hidden=true;
     footer.append(note);
     body.setAttribute("role","status");
-    box.replaceChildren(closeButton,body,meta,actions,footer);
+    box.replaceChildren(closeButton,element("div","Crowd trends","fact-kicker"),meta,body,actions,footer);
     if(document.activeElement===toggle)closeButton.focus({preventScroll:true});
     try{
       if(years.some(y=>y!==CURRENT))await loadArchive();
@@ -680,19 +680,17 @@ function mountDiscovery(summary,scope,params){
         body.replaceChildren(element("div",item.headline||item.text,"fact-headline"));
         if(item.detail)body.append(element("div",item.detail,"fact-detail"));
         const notes=element("details",null,"insight-data");
-        notes.append(element("summary","How we calculated this"),element("p",item.analysis||"Discover selects unusual patterns from many comparisons. Opponents, schedules and venue changes can also affect crowds. Related charts may cover a broader sample."));
-        body.append(notes);
+        notes.append(element("summary",item.evidence?.length?"Data & methodology":"How we calculated this"),element("p",item.analysis||"Discover selects unusual patterns from many comparisons. Opponents, schedules and venue changes can also affect crowds. Related charts may cover a broader sample."));
         if(item.evidence?.length){
-          const details=element("details",null,"insight-data"),heading=element("summary","View supporting data");
           const table=element("table");
           for(const [i,row] of item.evidence.entries()){
             const tr=table.insertRow();
             for(const [j,value] of row.entries())tr.append(element(i&&j?"td":"th",String(value)));
           }
-          details.append(heading,table);body.append(details);
-          details.addEventListener("toggle",()=>{if(details.open)track("discovery_evidence",metrics);});
+          notes.append(table);
+          notes.addEventListener("toggle",()=>{if(notes.open)track("discovery_evidence",metrics);});
         }
-
+        body.append(notes);
         meta.textContent=[item.period,item.quality,item.context,changed?"Updated since sharing":""].filter(Boolean).join(" · ");
         const url=new URL("./game-attendance.html",location.href);
         url.search=item.pair?new URLSearchParams({pair:item.pair,since:from,until:to,story:revision(item.text)}):discoveryQuery(item,from,to);
@@ -701,22 +699,22 @@ function mountDiscovery(summary,scope,params){
         previous.push(item);
         if(previous.length>pool.length)previous.shift();
         track("discovery_impression",metrics);
-        const explore=element("a",item.advanced?"Explore context":"Explore","text-button");explore.href=item.advanced&&item.group==="annual"?"./index.html?school="+encodeURIComponent(item.subject)+"#trendTitle":url.href;
+        const explore=element("a","View context","text-button");explore.href=item.advanced&&item.group==="annual"?"./index.html?school="+encodeURIComponent(item.subject)+"#trendTitle":url.href;
         explore.onclick=()=>track("discovery_explore",metrics);
         const share=action("Share",async()=>{
           track("discovery_share",metrics);
-          const text=(item.analysis?item.headline+" "+item.detail+" ("+item.period+")":item.text)+"\n"+url.href;
+          const text=(item.analysis?item.headline+" "+item.detail+" ("+item.period+")":item.text)+"\n\nVia CFB Crowds";
           setFindingAddress(url);
-          try{await navigator.clipboard.writeText(text);share.textContent="Copied"}
-          catch{window.prompt("Copy finding and link",text)}
+          await shareFinding(text,url.href,share);
         });
         actions.replaceChildren();
-        if(pool.length>1)actions.append(action("Another finding",()=>{
+        if(pool.length>1)actions.append(action("Next insight",()=>{
           track("discovery_next",metrics);
           restore=false;
           display(pickDiscovery(pool,previous));
           actions.firstChild.focus({preventScroll:true});
         }));
+        if(pool.length>1)actions.firstChild.classList.add("fact-next");
         actions.append(explore,share);
 
         if(restore){
@@ -1129,4 +1127,14 @@ export function descriptiveInsights(summary,ids,from,to){
 export function performanceEvidencePoints(item){
   if(item.category!=="program_performance"||item.evidence?.[0]?.join("|")!=="Season|Win %|Avg. crowd")return [];
   return item.evidence.slice(1).map(([year,win,crowd])=>({year:Number(year),x:Number(String(win).replace("%",""))/100,y:Number(String(crowd).replaceAll(",",""))})).filter(p=>Number.isInteger(p.year)&&Number.isFinite(p.x)&&p.x>=0&&p.x<=1&&Number.isFinite(p.y)&&p.y>0);
+}
+
+async function shareFinding(text,url,button){
+  if(typeof navigator.share==="function"){
+    try{await navigator.share({title:"CFB Crowds",text,url});return;}
+    catch(error){if(error?.name==="AbortError")return;}
+  }
+  const message=text+"\n"+url;
+  try{await navigator.clipboard.writeText(message);button.textContent="Copied";}
+  catch{window.prompt("Copy finding and link",message);}
 }
