@@ -1960,6 +1960,8 @@ function renderStats(allPoints) {
     rows:allPoints.filter(p=>levelMode||p.comparison).map(p=>({name:p.school_name,before:p.baseline,after:p.target}))});
   nationalEditorialChange=takeaway?.metrics.delta??null;
   const intro=$("nationalTakeaway");
+  // Match the editorial headline’s one-decimal precision; level and unavailable views are neutral.
+  intro.closest(".national-brief").dataset.direction=Number.isFinite(nationalEditorialChange)&&Math.abs(nationalEditorialChange)>=.05?(nationalEditorialChange>0?"rise":"fall"):"neutral";
   const introText=takeaway?takeaway.text.replace(/, with (\d+ of \d+ comparable schools) drawing /,". $1 drew ").replace(/, despite (\d+ of \d+ comparable schools) drawing /,". Despite that, $1 drew "):"Is your school drawing bigger or smaller crowds?";
   if(intro.textContent!==introText)intro.textContent=introText;
   $("comparableDefinition").hidden=levelMode||!takeaway;

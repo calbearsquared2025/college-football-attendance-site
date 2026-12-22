@@ -681,6 +681,7 @@ function mountDiscovery(summary,scope,params){
         if(item.detail)body.append(element("div",item.detail,"fact-detail"));
         const notes=element("details",null,"insight-data");
         notes.append(element("summary",item.evidence?.length?"Data & methodology":"How we calculated this"),element("p",item.analysis||"Discover selects unusual patterns from many comparisons. Opponents, schedules and venue changes can also affect crowds. Related charts may cover a broader sample."));
+        if(item.quality)notes.append(element("p","Finding type: "+item.quality));
         if(item.evidence?.length){
           const table=element("table");
           for(const [i,row] of item.evidence.entries()){
@@ -691,7 +692,7 @@ function mountDiscovery(summary,scope,params){
           notes.addEventListener("toggle",()=>{if(notes.open)track("discovery_evidence",metrics);});
         }
         body.append(notes);
-        meta.textContent=[item.period,item.quality,item.context,changed?"Updated since sharing":""].filter(Boolean).join(" · ");
+        meta.textContent=[item.period,/provisional/i.test(item.quality||"")?"Provisional":"",item.context,changed?"Updated since sharing":""].filter(Boolean).join(" · ");
         const url=new URL("./game-attendance.html",location.href);
         url.search=item.pair?new URLSearchParams({pair:item.pair,since:from,until:to,story:revision(item.text)}):discoveryQuery(item,from,to);
         if(s.postseason==="regular")url.searchParams.set("postseason","regular");
