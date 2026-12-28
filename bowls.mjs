@@ -74,7 +74,7 @@ export function mount(data){
     if(bowl.value==="all"||bowl.value==="cfp-first-round"){
       const tbl=node("table","bowl-table");tbl.style.minWidth="600px";const thead=node("thead"), tr=node("tr");
       for(const label of ["Season","Reported / scheduled","Average non-CFP bowl","Average CFP game","Total reported attendance"]){const th=node("th",null,label);th.scope="col";tr.append(th)}thead.append(tr);tbl.append(thead);
-      const body=node("tbody");for(const y of seasons){let all=games.filter(g=>g.season===y&&(bowl.value==="all"||g.bowl_id==="cfp-first-round"));let actual=reported(all);const row=node("tr");for(const [i,val] of [String(y)+"–"+String(y+1).slice(-2)+(all.some(g=>!g.completed)?" · In progress":""),actual.length+" / "+all.length,n(average(actual.filter(g=>!g.stage))),n(average(actual.filter(g=>g.stage))),n(sum(actual))].entries())row.append(node("td",i>0?"num":null,val));body.append(row)}tbl.append(body);
+      const body=node("tbody");for(const y of seasons){let all=games.filter(g=>g.season===y&&(bowl.value==="all"||g.bowl_id==="cfp-first-round"));let actual=reported(all);const row=node("tr");for(const [i,val] of [String(y)+"–"+String(y+1).slice(-2)+(all.some(g=>!g.completed)?" · In progress":""),actual.length+" / "+all.length,n(average(actual.filter(g=>!g.stage))),n(average(actual.filter(g=>g.stage))),actual.length?n(sum(actual)):"—"].entries())row.append(node("td",i>0?"num":null,val));body.append(row)}tbl.append(body);
       const wrap=node("div","bowl-table-wrap");wrap.append(tbl);host.append(wrap,node("p","bowl-history-note","The current season is incomplete. Season totals and averages describe games played so far, not like-for-like full-season changes."));return;
     }
     const rows=games.filter(g=>g.bowl_id===bowl.value).sort((a,b)=>a.season-b.season||a.date.localeCompare(b.date));
@@ -90,15 +90,15 @@ export function mount(data){
   function render(){
     const y=Number(season.value), prior=Number(baseline.value), base=games.filter(g=>g.season===prior);
     let rows=filterGames(games,y,type.value,search.value);const complete=reported(rows), allSeason=games.filter(g=>g.season===y);const completedSeason=allSeason.filter(g=>g.completed);const matches=matchedSummary(complete,base);
-    const metrics=byId("metrics");clear(metrics);metric(metrics,"Reported attendance",n(sum(complete)),complete.length+" games with reported crowds");metric(metrics,"Average crowd",n(average(complete)),rows.filter(g=>g.completed).length+" completed of "+rows.length+" shown");
+    const metrics=byId("metrics");clear(metrics);metric(metrics,"Reported attendance",complete.length?n(sum(complete)):"—",complete.length+(complete.length===1?" game with reported attendance":" games with reported attendance"));metric(metrics,"Average crowd",n(average(complete)),rows.filter(g=>g.completed).length+" completed of "+rows.length+" shown");
     const withCap=complete.filter(g=>g.capacity>0);const capSum=withCap.reduce((s,g)=>s+g.capacity,0);
     metric(metrics,"Nominal capacity filled",capSum?pct(sum(withCap)/capSum):"—",withCap.length+" of "+complete.length+" crowds with capacity");
-    metric(metrics,"Matched-bowl change",signed(matches.change),matches.count+" comparable bowls"+(base.length?" vs. "+prior:""),deltaClass(matches.change));
+    metric(metrics,"Matched-bowl change",signed(matches.change),matches.count+(matches.count===1?" comparable bowl":" comparable bowls")+(base.length?" vs. "+prior:""),deltaClass(matches.change));
     byId("coverage").textContent=y===seasons[0]?("Current season: "+reported(allSeason).length+" of "+completedSeason.length+" completed games reported; "+allSeason.length+" scheduled. Results checked through "+data.data_through+"."):(reported(allSeason).length+" of "+completedSeason.length+" completed games with reported crowds.");
     byId("baselineHeading").textContent=base.length?String(prior)+" attendance":"Comparison";
     const value=g=>sort.value==="change"?matchGame(g,base)?.delta:sort.value==="occupancy"?(g.attendance!==null&&g.capacity?g.attendance/g.capacity:null):g.attendance;
     rows.sort((a,b)=>sort.value==="date"?a.date.localeCompare(b.date):sort.value==="name"?a.bowl.localeCompare(b.bowl)||a.date.localeCompare(b.date):(Number.isFinite(value(b))?value(b):-Infinity)-(Number.isFinite(value(a))?value(a):-Infinity)||a.date.localeCompare(b.date));
-    byId("tableSummary").textContent=rows.length+" games · "+complete.length+" with reported attendance"+(rows.length===complete.length?"": " · pending or unreported shown separately");
+    byId("tableSummary").textContent=rows.length+(rows.length===1?" game · ":" games · ")+complete.length+" with reported attendance"+(rows.length===complete.length?"": " · pending or unreported shown separately");
     const tb=byId("gameRows");clear(tb);
     for(const g of rows){
       const tr=node("tr"),name=node("td"),btn=node("button","bowl-name",g.bowl);btn.type="button";btn.addEventListener("click",()=>{bowl.value=g.bowl_id;renderHistory();persist();byId("historyTitle").scrollIntoView({block:"start",behavior:"smooth"})});name.append(btn);if(g.stage)name.append(node("small","bowl-stage","CFP "+g.stage.toLowerCase()));name.append(node("small","bowl-team",g.teams.join(" vs. ")));tr.append(name);
