@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf9f6">
+<title>Bowl Attendance | CFB Crowds</title>
+<meta name="description" content="Compare college football bowl and CFP attendance, nominal stadium capacity and year-over-year crowds.">
+<link rel="canonical" href="https://cfbcrowds.com/bowls.html">
+<meta property="og:title" content="Bowl Attendance | CFB Crowds"><meta property="og:description" content="Compare college football bowl and CFP crowds across seasons."><meta property="og:url" content="https://cfbcrowds.com/bowls.html"><meta property="og:image" content="https://cfbcrowds.com/share-preview.jpg?v=8d10db7af7c2">
+<link rel="icon" href="./favicon.ico"><link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=optional" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css?v=dbc6af0d2cd0"><link rel="stylesheet" href="./bowls.css?v=1">
+<script src="./theme.js"></script><script type="module" src="./bowls-analytics.mjs?v=1"></script><script type="module" src="./bowls.mjs?v=1"></script>
+</head>
+<body><a class="skip-link" href="#bowls">Skip to bowl attendance</a><main id="bowls">
+<nav class="site-nav" aria-label="Site navigation"><a href="./index.html">Explorer</a><a href="./game-attendance.html">Game Attendance</a><a href="./game-attendance.html?view=rivalries">Rivalries</a><span aria-current="page">Bowls</span><a href="./methodology.html">About &amp; Methodology</a></nav>
+<header class="page-intro"><h1>Bowl Attendance</h1><p>Compare reported crowds at FBS bowl games and the College Football Playoff, separately from regular-season home attendance.</p></header>
+<div id="loadStatus" role="status">Loading postseason data…</div>
+<div id="bowlContent" hidden>
+<section aria-label="Postseason filters" class="controls-bar bowl-controls">
+<label class="field"><span>Season</span><select id="season"></select></label>
+<label class="field"><span>Compare with</span><select id="baseline"></select></label>
+<label class="field"><span>Game type</span><select id="type"><option value="all">All postseason</option><option value="traditional">Non-CFP bowls</option><option value="cfp">CFP games</option></select></label>
+<label class="field bowl-search"><span>Search bowl, school or venue</span><input id="search" type="search" placeholder="e.g., Rose Bowl" autocomplete="off"></label>
+<label class="field"><span>Sort by</span><select id="sort"><option value="attendance">Attendance</option><option value="change">Change (%)</option><option value="occupancy">Capacity (%)</option><option value="date">Game date</option><option value="name">Bowl name</option></select></label>
+</section>
+<section class="bowl-metrics" aria-label="Postseason summary" id="metrics" aria-live="polite"></section>
+<p id="coverage" class="bowl-note"></p>
+<section class="bowl-panel" aria-labelledby="historyTitle">
+<div class="bowl-panel-head"><div><h2 id="historyTitle">Bowl history</h2><p>Compare editions of the same event, including changes in venue and CFP role.</p></div><label class="field"><span>Bowl</span><select id="historyBowl"></select></label></div>
+<div id="history" aria-live="polite"></div>
+</section>
+<section class="bowl-panel" aria-labelledby="gamesTitle">
+<div class="bowl-panel-head"><div><h2 id="gamesTitle">Postseason games</h2><p id="tableSummary" aria-live="polite"></p></div></div>
+<div class="bowl-table-wrap" tabindex="0" aria-label="Postseason attendance table"><table class="bowl-table"><thead><tr><th scope="col">Bowl / matchup</th><th scope="col">Date / venue</th><th scope="col" class="num">Attendance</th><th scope="col" class="num" id="baselineHeading">Prior season</th><th scope="col" class="num">Change</th><th scope="col" class="num">Nominal capacity</th><th scope="col">Source</th></tr></thead><tbody id="gameRows"></tbody></table></div>
+</section>
+<section class="bowl-panel bowl-method">
+<h2>How to read these figures</h2><p>Coverage starts in 2023. A season includes games played in the following January. Each FBS bowl or CFP game is counted once; conference championship games, FCS bowls and all-star contests are excluded. An unplayed game or unavailable crowd is never counted as zero.</p>
+<p>The matched-bowl comparison uses only events with one reported edition in both selected seasons, and excludes games whose CFP stage changed. Individual CFP first-round games have no persistent bowl identity; their crowds are included in the CFP summary but not in same-bowl changes. A bowl’s venue or participating schools may change between seasons.</p>
+<p>Nominal seating is displayed only where a source is available for the relevant season; event layouts and crowd-reporting practices may differ. Values above 100% are shown as reported. Historical crowds come from the private CFBD archive, with official corrections; 2026 is based on official game reports and Bowl Season results. <a href="https://media.bowlseason.com/2026-27/">Bowl Season schedule</a> · <a href="https://collegefootballdata.com/">CollegeFootballData</a> · <a href="./methodology.html">Site methodology</a>.</p>
+</section>
+</div>
+<footer class="bowl-footer"><span>CFB Crowds · Reported attendance, not turnstile counts.</span><label>Appearance <select id="themeMode"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label></footer>
+</main></body></html>
