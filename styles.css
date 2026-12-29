@@ -959,7 +959,7 @@ button.weekly-series-item:focus-visible{outline:2px solid var(--accent,#177e7a);
 .explorer-hint{font-size:12px;color:var(--soft);line-height:1.45;margin:2px 0 9px}
 .school-explore-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:8px;padding-top:6px;border-top:1px solid var(--rule);font-size:12px}
 .school-explore-links a,.school-explore-links .text-button{color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:12px;padding:4px 0;line-height:1.4}
-@media(max-width:620px){.site-nav{grid-template-columns:repeat(4,minmax(0,1fr));font-size:11px}.site-nav>a,.site-nav>span{padding:8px 2px}.page-intro .product-deck{font-size:12px}.school-explore-links a,.school-explore-links .text-button{min-height:32px;display:inline-flex;align-items:center}}
+@media(max-width:620px){.site-nav{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) minmax(0,.9fr) minmax(0,.65fr) minmax(0,1.45fr);font-size:11px}.site-nav>a,.site-nav>span{padding:8px 2px}.page-intro .product-deck{font-size:12px}.school-explore-links a,.school-explore-links .text-button{min-height:32px;display:inline-flex;align-items:center}}
 @media(max-width:380px){.map-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}}
 
 /* Discovery: editorial hierarchy, compact dates and short actions. */
