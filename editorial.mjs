@@ -230,11 +230,25 @@ export function discoveries(games,scope={},current=2026,through="",disruptions=[
       }
     }
   }
+  // Benchmark extreme attendance patterns against comparable schedules, not against
+  // their own mechanically lower trimmed average. Require complete eligible samples.
+  const affected=(id,year)=>disruptions.some(d=>String(d.school_id)===String(id)&&
+    ["temporary_venue","venue_transition","capacity_change","attendance_restriction"].includes(d.kind)&&year>=Number(d.from_year)&&year<=Number(d.to_year));
+  const peerProfiles=new Map();
+  for(const sample of groups(games,g=>g.schoolId+"/"+g.season)){
+    const n=sample.length,g=sample[0];
+    if(n<6||n>9||affected(g.schoolId,g.season)||sample.some(x=>!finite(x.relative)||!finite(x.attendance)||x.attendance<=0))continue;
+    const sorted=[...sample].sort((a,b)=>b.attendance-a.attendance),top=average(sorted.slice(0,2)),rest=average(sorted.slice(2)),other=average(sorted.slice(1));
+    const key=g.season+"/"+n;
+    if(!peerProfiles.has(key))peerProfiles.set(key,[]);
+    peerProfiles.get(key).push({id:g.schoolId,top,rest,other,sorted,concentration:top/rest,peak:sorted[0].attendance/other,spread:sorted[0].attendance/sorted.at(-1).attendance});
+  }
+  const rankText=(rank,total,n)=>`This ratio ranked No. ${rank} of ${total} eligible FBS hosts with ${words(n)} reported home games that season.`;
   for(const a of groups(rows,g=>g.schoolId)){
     const g=a[0],name=g.school,f={host:g.schoolId},n=a.length;
     const venueContext=disruptions.some(d=>String(d.school_id)===String(g.schoolId)&&["temporary_venue","venue_transition","capacity_change"].includes(d.kind)&&a.some(x=>x.season>=Number(d.from_year)&&x.season<=Number(d.to_year)));
     const schoolFact=(category,filters,group,headline,detail,magnitude,count,consistency=1,sample=a)=>{
-      if(venueContext&&["concentration","dependence","capacity","consistency","spread"].includes(category))return;
+      if(venueContext&&["concentration","dependence","capacity","consistency","spread","peak"].includes(category))return;
       add(category,filters,group,headline,detail+(venueContext?" This period includes documented stadium or capacity changes.":""),magnitude,count,consistency,false,sample);
     };
     const seasons=groups(a,g=>g.season).sort((a,b)=>a[0].season-b[0].season);
@@ -244,19 +258,25 @@ export function discoveries(games,scope={},current=2026,through="",disruptions=[
       if(g.capacityClass===3)schoolFact("capacity",f,"week",`${name} sold out every reported home game.`,`The school confirmed sellouts across ${n} games, averaging ${fmt(p.avg)} in reported attendance.`,30,n);
       else if((hi-lo)/lo<.01)schoolFact("consistency",f,"week",`${name} reported remarkably consistent home crowds.`,`Attendance varied by less than 1% across ${n} games, averaging ${fmt(p.avg)}. That may suggest capacity crowds, but can also reflect reporting conventions; it is not proof of sellouts.`,20,n);
     }
-    if(n>=6&&p.cv!=null){
-      if(p.cv>=25&&lo>0&&hi/lo>=2)schoolFact("spread",f,"distribution",
-        `${name}’s largest home crowd was ${(hi/lo).toFixed(1)} times its smallest.`,
-        `Crowds ranged from ${fmt(lo)} to ${fmt(hi)}, averaging ${fmt(p.avg)} across ${n} games.`,p.cv,n);
-      if(n<=9&&seasons.length===1&&p.trim<.86*p.avg)schoolFact("concentration",f,"week",
-        `${name}’s biggest games drove its home average.`,
-        `Two games accounted for ${pct(p.share)} of total attendance. Without them, the average falls from ${fmt(p.avg)} to ${fmt(p.trim)}.`,100*(1-p.trim/p.avg),n);
-    }
-    if(n>=6){
-      const sorted=[...a].sort((x,y)=>y.attendance-x.attendance),best=sorted[0];
-      if(best.attendance>sorted[1].attendance*1.10&&best.attendance>1.25*p.avg)
-        schoolFact("peak",f,"season",`${name} drew its biggest crowd against ${best.opponent}.`,
-          `${fmt(best.attendance)} in reported attendance in ${best.season}, ${pct(change(p.avg,best.attendance))} above the ${n}-game average.`,change(p.avg,best.attendance),n);
+    // One variability story per eligible host-season, only when notably extreme
+    // relative to other FBS hosts playing the same number of reported games.
+    if(seasons.length===1&&!venueContext){
+      const peers=peerProfiles.get(g.season+"/"+n)||[],sample=peers.find(x=>x.id===g.schoolId);
+      if(sample&&peers.length>=20){
+        const rank=key=>1+peers.filter(x=>x[key]>sample[key]+1e-9).length;
+        const extreme=key=>rank(key)<=Math.floor(peers.length*.15);
+        const [best,second]=sample.sorted,worst=sample.sorted.at(-1);
+        if(sample.concentration>=1.5&&extreme("concentration")){
+          schoolFact("concentration",f,"week",`${name} averaged ${pct(100*(sample.concentration-1))} larger crowds against ${best.opponent} and ${second.opponent} than at its other home games.`,
+            `Those two games averaged ${fmt(sample.top)} (${fmt(best.attendance)} and ${fmt(second.attendance)}), compared with ${fmt(sample.rest)} across the other ${words(n-2)} home games. ${rankText(rank("concentration"),peers.length,n)}`,100*(sample.concentration-1),n);
+        }else if(sample.peak>=1.5&&best.attendance>=1.1*second.attendance&&extreme("peak")){
+          schoolFact("peak",f,"season",`${name} drew ${pct(100*(sample.peak-1))} more against ${best.opponent} than at its other home games.`,
+            `The ${fmt(best.attendance)} crowd compared with ${fmt(sample.other)} per game at the other ${words(n-1)} reported home games. ${rankText(rank("peak"),peers.length,n)}`,100*(sample.peak-1),n);
+        }else if(sample.spread>=2&&p.cv>=25&&extreme("spread")){
+          schoolFact("spread",f,"distribution",`${name} had one of the widest home-crowd ranges in ${g.season}.`,
+            `The crowd against ${best.opponent} (${fmt(best.attendance)}) was ${sample.spread.toFixed(1)} times the crowd against ${worst.opponent} (${fmt(worst.attendance)}). ${rankText(rank("spread"),peers.length,n)}`,p.cv,n);
+        }
+      }
     }
     for(const [cat,group,test,left,right] of [
       ["calendar","day",x=>x.day>0&&x.day<6,"on weekdays","on weekends"],
@@ -280,8 +300,8 @@ export function discoveries(games,scope={},current=2026,through="",disruptions=[
       const matched=[...early,...late].every(s=>s.length===first.length&&s.length>=6);
       const reduction=s=>s.map(drop).reduce((x,y)=>x+y,0)/s.length;
       if(matched&&Math.min(...late.map(drop))>Math.max(...early.map(drop))&&reduction(late)-reduction(early)>=7)
-        schoolFact("dependence",f,"season",`${name}’s biggest games became more important to its attendance average.`,
-          `Removing the two biggest games each year lowered the average by ${pct(reduction(early))} in the first three seasons and ${pct(reduction(late))} in the last three.`,reduction(late),6,1,[...early.flat(),...late.flat()]);
+        schoolFact("dependence",f,"season",`The attendance gap between ${name}’s two biggest games and its other home games widened.`,
+          `The difference between the season average and the average of the other games grew from ${pct(reduction(early))} in the first three seasons to ${pct(reduction(late))} in the last three, after excluding the two best-attended games each year.`,reduction(late),6,1,[...early.flat(),...late.flat()]);
     }
     const d=change(average(first),average(last));
     if(Math.abs(d)>=15&&Math.min(first.length,last.length)>=6)
@@ -316,6 +336,10 @@ export function pickDiscovery(pool,recent=[],random=Math.random){
 // Use the same discovery representation on the national and program surfaces.
 // Model results have an explicit, precomputed sample window; never relabel a
 // historical model as a result calculated on a narrow selected period.
+function plainCapacity(value){
+  return typeof value!=="string"?value:value.replace(/stadium utilization/g,"share of stadium capacity filled").replace(/expected utilization/g,"expected share of capacity filled").replace(/\bUtilization\b/g,"Capacity filled").replace(/\butilization\b/g,"share of capacity filled").replace(/\bpp\b/g,"percentage points");
+}
+
 export function advancedDiscoveries(summary,{from=2001,to=2025,host=null,visitor=null,conference=null,postseason=null,includeLonger=false}={}){
   if(conference||postseason==="postseason"||summary.advanced_insights?.version!==1)return [];
   return (summary.advanced_insights.findings||[]).filter(x=>{
@@ -328,7 +352,7 @@ export function advancedDiscoveries(summary,{from=2001,to=2025,host=null,visitor
     headline:x.headline.replace(/\b([0-9.]+) points (higher|lower) stadium utilization/,"$1 percentage points $2 stadium utilization").replace("modeled utilization","expected stadium utilization"),
     detail:x.detail.replace(/\bpp\b/g,"percentage points").replace(/≥3/g,"at least 3"),
     period:x.from_year===x.to_year?String(x.from_year):x.from_year+"–"+x.to_year,
-    text:x.headline+" "+x.detail+" "+x.from_year+"–"+x.to_year})).map(x=>tellStory(x,summary));
+    text:x.headline+" "+x.detail+" "+x.from_year+"–"+x.to_year})).map(x=>tellStory(x,summary)).map(x=>({...x,headline:plainCapacity(x.headline),detail:plainCapacity(x.detail),evidence:Array.isArray(x.evidence)?x.evidence.map(row=>Array.isArray(row)?row.map(plainCapacity):row):x.evidence}));
 }
 
 function family(x){
@@ -432,7 +456,7 @@ export function conferenceInsights(summary,name,from,to,mode="historical",other=
   if(after.complete&&after.avg>0){
     const rank=1+others.filter(r=>r.avg>after.avg).length;
     add("conference_level",label+" averaged "+nfmt(after.avg)+" per home game"+(currentGroups.length>=3?", ranking No. "+rank+" of "+currentGroups.length+" fully covered groups":"")+".",
-      after.valid.length+" members and "+after.games+" reported home games; game-weighted average, "+basis+".",
+      after.valid.length+" members and "+after.games+" reported home games; each reported game counts equally, "+basis+".",
       [["Conference / group","Schools","Home games","Avg. crowd"],...currentGroups.map(r=>[r.name,r.valid.length,r.games,nfmt(r.avg)])],to,to,12);
   }else if(after.valid.length){
     add("conference_level",label+" averaged "+nfmt(after.avg)+" among "+after.valid.length+" reporting members.",
@@ -466,7 +490,7 @@ export function conferenceInsights(summary,name,from,to,mode="historical",other=
       const best=contributions[0];
       if(Math.abs(best.effect)>=25){
         add("conference_contribution",schoolName(best.id)+"’s change in home crowds "+(best.effect>0?"added ":"subtracted ")+nfmt(Math.abs(best.effect))+" per game "+(best.effect>0?"to":"from")+" the continuing-member average—the largest contribution.",
-          "Its change in average crowd contributed "+signed(best.effect)+" to the game-weighted conference average using midpoint game weights. Across all "+shared.length+" continuing schools, crowd changes contributed "+signed(crowdEffect)+" and changes in home-game weights "+signed(mixEffect)+" per game. This is an accounting decomposition, not causal attribution.",
+          "Its change in average crowd accounted for "+signed(best.effect)+" of the change in the conference average, holding its share of home games at the average of the two seasons. Across all "+shared.length+" schools in both seasons, crowd changes accounted for "+signed(crowdEffect)+" and changes in the mix of home games accounted for "+signed(mixEffect)+" per game. These figures separate the two parts of the change; they do not explain why crowds changed.",
           [["Continuing member",String(from),String(to),"Crowd contribution","Game-weight contribution"],...contributions.map(({id,x,y,effect,mix})=>[schoolName(id),nfmt(x.average_reported_attendance),nfmt(y.average_reported_attendance),signed(effect),signed(mix)])],from,to,16);
       }
     }
@@ -485,9 +509,9 @@ export function conferenceInsights(summary,name,from,to,mode="historical",other=
   }
   const cap=capacityGroup(after);
   if(cap.rs.length>=Math.min(3,after.ids.length)&&cap.rs.length>=Math.ceil(after.ids.length*.6)&&cap.seats>0){
-    add("conference_capacity",label+" filled "+cap.util.toFixed(1)+"% of nominal seats across "+cap.games+" reviewed home games.",
+    add("conference_capacity",label+" filled "+cap.util.toFixed(1)+"% of listed seats across "+cap.games+" reviewed home games.",
       "Coverage: "+cap.rs.length+" of "+after.ids.length+" member school-seasons; "+cap.near+" games reached at least 98% of nominal capacity. Near capacity does not establish a sellout; reviewed game archive scope can differ from annual credit.",
-      [["Member","Reviewed games","Utilization","Near capacity"],...cap.rs.sort((a,b)=>b.utilization-a.utilization).map(r=>[schoolName(String(r.school_id)),r.games,(100*r.utilization).toFixed(1)+"%",r.near_capacity_games])],to,to,15,cap.full?"Descriptive":"Partial coverage");
+      [["Member","Reviewed games","Capacity filled","Near capacity"],...cap.rs.sort((a,b)=>b.utilization-a.utilization).map(r=>[schoolName(String(r.school_id)),r.games,(100*r.utilization).toFixed(1)+"%",r.near_capacity_games])],to,to,15,cap.full?"Descriptive":"Partial coverage");
   }
   // Within-school year-to-year changes: avoid interpreting cross-sectional
   // school size differences as an effect of winning. Use completed seasons only.
@@ -521,7 +545,7 @@ export function conferenceInsights(summary,name,from,to,mode="historical",other=
     if(after.complete&&ob.complete&&after.avg>0&&ob.avg>0){
       const high=after.avg>=ob.avg?after:ob,low=high===after?ob:after;
       add("conference_compare_crowd",Math.round(high.avg)===Math.round(low.avg)?name+" and "+other+" drew nearly identical average crowds.":high.name+" drew larger average crowds than "+low.name+" ("+nfmt(high.avg)+" vs. "+nfmt(low.avg)+").",
-        "Both conferences have complete qualifying member coverage; "+basis+". A larger crowd does not imply higher stadium utilization.",
+        "Both conferences have complete qualifying member coverage; "+basis+". A larger crowd does not imply a larger share of stadium capacity filled.",
         [["Conference","Members","Games","Avg. crowd"],...[after,ob].map(g=>[g.name,g.ids.length,g.games,nfmt(g.avg)])],to,to,40);
     }
     if(!level&&from<to&&[before,after,oa,ob].every(g=>g.complete&&g.avg>0)){
@@ -535,8 +559,8 @@ export function conferenceInsights(summary,name,from,to,mode="historical",other=
     if(cap.full&&cb.full&&cap.util!==null&&cb.util!==null){
       const high=cap.util>=cb.util?name:other,low=high===name?other:name;
       add("conference_compare_capacity",Math.abs(cap.util-cb.util)<.05?name+" and "+other+" filled essentially the same share of seats.":high+" filled "+Math.abs(cap.util-cb.util).toFixed(1)+" percentage points more nominal capacity than "+low+".",
-        "Both groups have reviewed capacity coverage for every member. Utilization is total reported crowds divided by total nominal seats, not a sellout rate.",
-        [["Conference","Reviewed games","Utilization"],[name,cap.games,cap.util.toFixed(1)+"%"],[other,cb.games,cb.util.toFixed(1)+"%"]],to,to,39);
+        "Both groups have reviewed capacity coverage for every member. Capacity filled is total reported attendance divided by total listed seating capacity, not a sellout rate.",
+        [["Conference","Reviewed games","Capacity filled"],[name,cap.games,cap.util.toFixed(1)+"%"],[other,cb.games,cb.util.toFixed(1)+"%"]],to,to,39);
     }
   }
   return out.sort((a,b)=>b.score-a.score||a.category.localeCompare(b.category));

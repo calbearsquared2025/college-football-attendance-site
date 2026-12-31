@@ -1,4 +1,4 @@
-import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=9902ff5df852";
+import {discoveries,pickDiscovery,crowdProfile,premiums,yearList,discoveryPeriod,advancedDiscoveries,rankProgramInsights,insightKey,qualified} from "./editorial.mjs?v=f1c68b98626d";
 // Only the requested historical view loads the independent game archive.
 const CURRENT=2026;
 const YEARS=[2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012];
@@ -242,7 +242,7 @@ async function boot(){
     metric=["relative","capacity"].includes(params.get("metric"))?params.get("metric"):"absolute";
     visitorSort=["name","count","delta","relative"].includes(params.get("visitorSort"))?params.get("visitorSort"):"delta";
     visitorDirection=params.get("visitorDirection")==="asc"?"asc":"desc";
-    const filterLabel=(k,v)=>k==="capacity"?({eligible:"Eligible capacity",near:"98%+ of nominal capacity",below:"Below 98% of nominal capacity",unavailable:"Capacity unavailable"}[v]||v):k==="postseason"?"Regular season only":k==="host"?"Host: "+labels.host(v):k==="visitor"?"Visitor: "+v:k==="homeNo"?"Home game "+v:labels[k]?.(v)??v;
+    const filterLabel=(k,v)=>k==="capacity"?({eligible:"Eligible capacity",near:"98%+ of listed capacity",below:"Below 98% of listed capacity",unavailable:"Capacity unavailable"}[v]||v):k==="postseason"?"Regular season only":k==="host"?"Host: "+labels.host(v):k==="visitor"?"Visitor: "+v:k==="homeNo"?"Home game "+v:labels[k]?.(v)??v;
     const activeKeys=()=>FILTER_KEYS.filter(k=>state[k]!==EMPTY_FILTERS[k]);
     const rangeLabel=()=>state.min!==""&&state.max!==""?fmt.format(+state.min)+"–"+fmt.format(+state.max):state.min!==""?fmt.format(+state.min)+"+":state.max!==""?"Up to "+fmt.format(+state.max):"";
     function syncURL(){
@@ -305,7 +305,7 @@ async function boot(){
       const baseGames=filterGames(games,{season:state.season,postseason:state.postseason});
       const seasonPool=state.host!=="all"?baseGames.filter(g=>g.schoolId===state.host):state.visitor!=="all"?baseGames.filter(g=>g.opponent===state.visitor):[];
       const reference=pool.length&&!relative&&!distribution&&!capacity&&schoolSelected?summarize(seasonPool).average:null;
-      $("weekly-title").textContent=distribution?"Attendance distribution":capacity?(actual?team+" — "+teamRole+" capacity utilization":"Capacity utilization by "+GROUP_NAMES[key]):actual?team+" — "+teamRole+" attendance":"Attendance by "+GROUP_NAMES[key];
+      $("weekly-title").textContent=distribution?"Attendance distribution":capacity?(actual?team+" — "+teamRole+" capacity filled (%)":"Capacity filled (%) by "+GROUP_NAMES[key]):actual?team+" — "+teamRole+" attendance":"Attendance by "+GROUP_NAMES[key];
       $("game-chart-metric").hidden=distribution;
       document.querySelector('[data-chart="absolute"]').textContent=actual?"Game attendance":"Average attendance";
       root.style.setProperty("--weeks",data.length);
@@ -316,7 +316,7 @@ async function boot(){
       const axis=$("game-axis");axis.replaceChildren();
       const formatTick=v=>relative||capacity?Math.round(v*100)+"%":distribution?fmt.format(v):v===0?"0":(v/1000).toLocaleString("en-US",{maximumFractionDigits:2})+"k";
       for(const tick of scale.ticks){const el=element("span",formatTick(tick),"game-axis-tick");el.style.top=pos(tick)+"%";axis.append(el)}
-      axis.setAttribute("aria-label",distribution?"Number of games":capacity?"Percent of nominal capacity":relative?"Percentage change from usual attendance":"Reported attendance");
+      axis.setAttribute("aria-label",distribution?"Number of games":capacity?"Percent of listed capacity":relative?"Percentage change from usual attendance":"Reported attendance");
       const refKey=$("game-reference-key");
       refKey.hidden=reference==null;
       refKey.textContent=reference==null?"":(teamRole==="home"?"Home average: ":"Away average (reported FBS hosts): ")+fmt.format(reference);
@@ -364,7 +364,7 @@ async function boot(){
       $("game-count").textContent=fmt.format(s.count);$("game-average").textContent=s.average==null?"—":fmt.format(s.average);$("game-total").textContent=fmt.format(s.total);
       if(!data.length)$("game-total").textContent="—";
       const cap=$("game-capacity-note");cap.hidden=metric!=="capacity"&&state.capacity==="all"&&!["utilization","lowUtilization"].includes(rank.value);
-      cap.textContent=s.capacityCount?utilizationLabel(s.utilization)+" of nominal capacity · "+s.nearCapacity+" of "+s.capacityCount+" eligible games at 98%+ · "+s.capacityCount+" of "+s.count+" games covered":"No eligible capacity data in this selection";
+      cap.textContent=s.capacityCount?utilizationLabel(s.utilization)+" of listed capacity · "+s.nearCapacity+" of "+s.capacityCount+" eligible games at 98%+ · "+s.capacityCount+" of "+s.count+" games covered":"No eligible capacity data in this selection";
       const ranked=rankGames(data,rank.value),absoluteDelta=["extra","fewer"].includes(rank.value);
       page=pagination("game",ranked.length,page);
       const hostCount=new Set(data.map(g=>g.schoolId)).size;
@@ -647,7 +647,7 @@ function mountDiscovery(summary,scope,params){
           if(!years.includes(c.season)||c.games<5||filters.host&&String(filters.host)!==String(c.school_id)||c.near_capacity_games/c.games<.8)continue;
           const name=CONTEXT?.names?.[c.school_id];if(!name)continue;
           const headline=name+" regularly approached nominal capacity in "+c.season+".";
-          const detail=c.near_capacity_games+" of "+c.games+" reviewed home games reached at least 98% of nominal capacity; overall utilization was "+(100*c.utilization).toFixed(1)+"%. This is not proof of sellouts.";
+          const detail=c.near_capacity_games+" of "+c.games+" reviewed home games reached at least 98% of listed capacity; overall capacity filled was "+(100*c.utilization).toFixed(1)+"%. This is not proof of sellouts.";
           pool.push({category:"capacity",capacityVerified:true,context:name,subject:String(c.school_id),filters:{host:String(c.school_id),season:String(c.season)},group:"season",headline,detail,period:String(c.season),text:headline+" "+detail,score:10});
         }
       }
@@ -906,8 +906,8 @@ function mountRivalry(summary){
          const latest=[a,b].map(side=>trends.find(t=>t.host===side&&t.year===to&&t.baseline!=null));if(latest.every(Boolean)){const [x,y]=latest;root.append(element("p",`${to}${to===CURRENT?" (provisional)":""}: excluding games against each other, ${names[a]} averaged ${fmt.format(x.baseline)} and ${names[b]} averaged ${fmt.format(y.baseline)} per home game. This baseline excludes only the other team and alternate venues, not all exceptional crowds.`,"pair-story"));}
         const eligible=meetings.filter(g=>g.capacityLift!=null);
         if(eligible.length){
-          const rows=[a,b,null].map(side=>{const s=eligible.filter(g=>!side||g.schoolId===side);return [side?names[side]:"Combined",s.length?(100*mean(s.map(g=>g.utilization))).toFixed(1)+"%":"—",s.length?signed(mean(s.map(g=>g.capacityLift)))+" pp":"—",String(s.length)];});
-          root.append(table(["Host","Avg. capacity filled","Lift vs. other games","Meetings"],rows),element("p","Eligible meetings only. Other-game baseline uses summed crowds / nominal seats; each meeting counts equally.","game-muted"));
+          const rows=[a,b,null].map(side=>{const s=eligible.filter(g=>!side||g.schoolId===side);return [side?names[side]:"Combined",s.length?(100*mean(s.map(g=>g.utilization))).toFixed(1)+"%":"—",s.length?signed(mean(s.map(g=>g.capacityLift))):"—",String(s.length)];});
+          root.append(table(["Host","Avg. capacity filled","Difference vs. other games (percentage points)","Meetings"],rows),element("p","Eligible meetings only. Comparison uses total reported attendance divided by listed capacity for other home games; each meeting counts equally.","game-muted"));
         }
       }
       if(meetings.length){
@@ -1091,8 +1091,8 @@ export function descriptiveInsights(summary,ids,from,to){
     const c=cap.get(id+"/"+y);
     if(c){
       const fill=100*c.attendance/c.capacity;
-      add("capacity_snapshot",c.near_capacity_games===0?name+" did not reach 98% of nominal capacity in any of its "+c.games+" reviewed home games in "+y+".":name+" reached at least 98% of nominal capacity in "+c.near_capacity_games+" of "+c.games+" home games in "+y+".",
-        "Overall utilization: "+fill.toFixed(1)+"%. Nominal capacity is not a confirmed sellout.",
+      add("capacity_snapshot",c.near_capacity_games===0?name+" did not reach 98% of listed capacity in any of its "+c.games+" reviewed home games in "+y+".":name+" reached at least 98% of listed capacity in "+c.near_capacity_games+" of "+c.games+" home games in "+y+".",
+        "Overall capacity filled: "+fill.toFixed(1)+"%. Nominal capacity is not a confirmed sellout.",
         [["Reviewed games","Near capacity","Reported crowd","Nominal seats"],[c.games,c.near_capacity_games,num(c.attendance),num(c.capacity)]],[y],id,9);
     }
     const history=all.filter(r=>r.season<CURRENT&&r.season>=y-9);
@@ -1106,9 +1106,9 @@ export function descriptiveInsights(summary,ids,from,to){
       const similar=peers.map(r=>[r,cap.get(idOf(r)+"/"+y)]).filter(([r,p])=>idOf(r)!==id&&p&&Math.abs(p.average_capacity/c.average_capacity-1)<=.25);
       if(similar.length>=5){
         const m=median(similar.map(([r,p])=>100*p.attendance/p.capacity)),fill=100*c.attendance/c.capacity,d=fill-m;
-        add("venue_peers",Math.abs(d)<1?name+"'s utilization was close to similarly sized venues in "+y+".":name+" filled "+Math.abs(d).toFixed(1)+" percentage points "+(d>0?"more":"less")+" of nominal capacity than the median stadium-size peer in "+y+".",
+        add("venue_peers",Math.abs(d)<1?name+" filled a similar share of capacity to similarly sized venues in "+y+".":name+" filled "+Math.abs(d).toFixed(1)+" percentage points "+(d>0?"more":"less")+" of listed capacity than the median stadium-size peer in "+y+".",
           "Compared with "+similar.length+" qualifying FBS hosts whose average nominal capacity was within 25% of "+name+"'s.",
-          [["Program","Avg. capacity","Utilization"],[name,num(c.average_capacity),fill.toFixed(1)+"%"],...similar.map(([r,p])=>[names.get(idOf(r))||idOf(r),num(p.average_capacity),(100*p.attendance/p.capacity).toFixed(1)+"%"])],[y],id,8);
+          [["Program","Avg. capacity","Capacity filled"],[name,num(c.average_capacity),fill.toFixed(1)+"%"],...similar.map(([r,p])=>[names.get(idOf(r))||idOf(r),num(p.average_capacity),(100*p.attendance/p.capacity).toFixed(1)+"%"])],[y],id,8);
       }
     }
   }else if(ids.length>1){

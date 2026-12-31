@@ -9,7 +9,7 @@ import {
 import {teamPalette, conferenceColor, colorsTooSimilar} from "./palettes.mjs";
 import {normalizeDisruption, disruptionsInSeason, disruptionsStarting, disruptionsForComparison} from "./disruptions.mjs";
 import {suggestedComparisonsFor} from "./suggested-comparisons.mjs?v=d4db359838be";
-import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=9902ff5df852";
+import {qualified as editorialQualified,national as nationalTakeaway,historical as historicalTakeaway,season as seasonTakeaway,conferences as conferenceTakeaway,conferenceInsights,conferenceReportNames} from "./editorial.mjs?v=f1c68b98626d";
 
 import {track} from "./analytics.mjs?v=ff37c3610746";
 
@@ -48,7 +48,7 @@ const recordLabel=r=>r?`${r.wins}–${r.losses}${r.ties?"–"+r.ties:""}`:"—";
 const recordPct=r=>r&&(r.wins+r.losses+r.ties)>0?(r.wins+.5*r.ties)/(r.wins+r.losses+r.ties):null;
 const capacityFor = (id,year) => historicalCapacity.get(`${id}:${year}`);
 const percentCapacity = v => Number.isFinite(v) ? v.toFixed(1)+"%" : "—";
-const ppCapacity = v => Number.isFinite(v) ? (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+" pp" : "—";
+const ppCapacity = v => Number.isFinite(v) ? (v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(1)+" percentage points" : "—";
 function capacityPool(ids,year){
   const all=[...new Set(ids.map(String))], rows=all.map(id=>capacityFor(id,year)).filter(Boolean);
   const seats=rows.reduce((s,r)=>s+r.capacity,0),crowd=rows.reduce((s,r)=>s+r.attendance,0);
@@ -267,7 +267,7 @@ function renderGroupChips() {
     container.append(button);
   }
   if (!state.groupIds.length) {
-    const note = document.createElement("span"); note.textContent = "Add schools to compare their game-weighted average.";
+    const note = document.createElement("span"); note.textContent = "Add schools to compare their average across all reported home games.";
     note.className = "trend-coverage-note"; container.append(note);
   }
   const mapChips=$("mapGroupChips");
@@ -979,7 +979,7 @@ function showTooltip(event, point) {
   if(!event.selection)focusMapMarker(point);
   const tip=$("mapTooltip"), row=point.target;
   const level=state.metric==="attendance";
-  const metric=state.mapCapacity ? (point.value==null?"No eligible capacity data":mapValueLabel(point.value)+(state.mapCapacity==="level"?" of nominal capacity":" utilization change")) : level ? `${attendanceFormat(point.value)} reported attendance / game` :
+  const metric=state.mapCapacity ? (point.value==null?"No eligible capacity data":mapValueLabel(point.value)+(state.mapCapacity==="level"?" of listed capacity":" change in capacity filled")) : level ? `${attendanceFormat(point.value)} reported attendance / game` :
     point.comparison ? `${formattedChange(point.value,state.metric)} change` : "No comparable values";
   tip.replaceChildren();
   const name=document.createElement("b");name.textContent=point.school_name;
@@ -1080,7 +1080,7 @@ function renderMagnitudeKey() {
   key.hidden=state.metric === "attendance";
   if (key.hidden) return;
   samples.replaceChildren();
-  const examples=state.mapCapacity==="change"?[{value:5,label:"5 pp"},{value:25,label:"25 pp"},{value:75,label:"75 pp"}]:state.metric==="pct" ?
+  const examples=state.mapCapacity==="change"?[{value:5,label:"5 points"},{value:25,label:"25 points"},{value:75,label:"75 points"}]:state.metric==="pct" ?
     [{value:5,label:"5%"},{value:25,label:"25%"},{value:75,label:"75%"}] :
     [{value:2500,label:"2,500"},{value:12500,label:"12,500"},{value:37500,label:"37,500"}];
   const ns="http://www.w3.org/2000/svg";
@@ -1139,7 +1139,7 @@ function renderMap() {
     .classed("muted",d => !inFocus(d))
     .classed("unavailable",d => d.value === null)
     .attr("aria-label",d => `${d.school_name}: ${d.value == null ? "unavailable" :
-      mapValueLabel(d.value)+(state.mapCapacity==="level"?" of nominal capacity":state.mapCapacity==="change"?" utilization change":state.metric==="attendance"?" reported average":"")+(mapNeutral(d)?" (near-flat before rounding)":"")}`+
+      mapValueLabel(d.value)+(state.mapCapacity==="level"?" of listed capacity":state.mapCapacity==="change"?" change in capacity filled":state.metric==="attendance"?" reported average":"")+(mapNeutral(d)?" (near-flat before rounding)":"")}`+
       (attendanceContext(d.school_id).length?"; documented attendance context":""))
     .on("mouseenter",showTooltip).on("mousemove",showTooltip).on("mouseleave",hideTooltip)
     .on("focus",showTooltip).on("blur",hideTooltip)
@@ -1183,12 +1183,12 @@ function renderMap() {
     : focusIds===null
       ? `${focusPoints.filter(p=>p.value!==null).length} of ${plotting.length} mapped schools with values`
       : `${focusPoints.length} of ${plotting.length} mapped schools highlighted`;
-  $("mapTitle").textContent = state.mapCapacity==="level"?"Stadium capacity utilization":state.mapCapacity==="change"?"Change in stadium utilization (pp)":state.metric === "attendance" ? "Average reported attendance" : "Change in home attendance";
+  $("mapTitle").textContent = state.mapCapacity==="level"?"Stadium capacity filled (%)":state.mapCapacity==="change"?"Change in capacity filled (percentage points)":state.metric === "attendance" ? "Average reported attendance" : "Change in home attendance";
   $("mapRange").textContent = state.metric === "attendance" ?
     `${state.target} season` : `${state.baseline} → ${state.target}`;
   const riseLegend = $("riseLegendItem");
-  riseLegend.lastElementChild.textContent = state.mapCapacity==="level"?"Nominal utilization":state.metric === "attendance" ? "Reported level" : "Increase";
-  $("flatLegendItem").lastElementChild.textContent=state.mapCapacity==="change"?"Stable (<1 pp)":"Stable (<1%)";
+  riseLegend.lastElementChild.textContent = state.mapCapacity==="level"?"Capacity filled":state.metric === "attendance" ? "Reported level" : "Increase";
+  $("flatLegendItem").lastElementChild.textContent=state.mapCapacity==="change"?"Stable (under 1 percentage point)":"Stable (<1%)";
   riseLegend.querySelector("i").classList.toggle("rise",state.metric!=="attendance");
   riseLegend.querySelector("i").style.backgroundColor = state.metric === "attendance" ? "#a78c50" : "";
   $("fallLegendItem").hidden = state.metric === "attendance";
@@ -1196,7 +1196,7 @@ function renderMap() {
   $("flatLegendItem").hidden = state.metric === "attendance";
   $("markerScaleLegend").hidden=state.metric!=="attendance";
   $("markerScaleLegend").textContent=state.metric==="attendance"
-    ? (state.mapCapacity==="level"?"Circle size = percent of nominal capacity.":"Circle size = reported attendance per game.") : "";
+    ? (state.mapCapacity==="level"?"Circle size = percent of listed capacity.":"Circle size = reported attendance per game.") : "";
   renderMagnitudeKey();
   svg.attr("aria-label",state.mapCapacity?$("mapTitle").textContent+" · "+$("mapRange").textContent:state.metric === "attendance"
     ? `Stadium locations (2026) showing ${state.target} reported attendance level`
@@ -1287,7 +1287,7 @@ function renderSchoolCard() {
   $("selectedStadium").textContent = locations.get(state.schoolId)?.stadium || "2026 stadium location unavailable";
   const cap = capacityFor(state.schoolId,state.target), capNote=$("capacitySchoolSummary");
   capNote.hidden=!cap;
-  capNote.textContent=cap ? `${state.target} · ${(100*cap.utilization).toFixed(1)}% of nominal capacity · ${attendanceFormat(cap.average_capacity)} seats/game · ${cap.near_capacity_games}/${cap.games} games at 98%+ (reviewed archive)${cap.annual_totals_match===false?" · Annual and reviewed game totals differ; see methodology.":""}` : "";
+  capNote.textContent=cap ? `${state.target} · ${(100*cap.utilization).toFixed(1)}% of listed capacity · ${attendanceFormat(cap.average_capacity)} seats/game · ${cap.near_capacity_games}/${cap.games} games at 98%+ (reviewed archive)${cap.annual_totals_match===false?" · Annual and reviewed game totals differ; see methodology.":""}` : "";
   const targetRecord=recordFor(state.schoolId,state.target), baselineRecord=recordFor(state.schoolId,state.baseline);
   const performanceNote=$("performanceSchoolSummary");
   const showBaseline=state.metric!=="attendance"&&state.baseline!==state.target&&baselineRecord;
@@ -1340,7 +1340,7 @@ function renderFullRankings(){
   $("rankingsSearch").setAttribute("aria-label",$("rankingsSearch").placeholder.replace("…",""));
   $("clearRankingsSearch").disabled=!query;
   $("rankingsScope").textContent=[level?to:from+" → "+to,$("moversSubtitle").textContent].filter(Boolean).join(" · ");
-  const labels={name:conferences?"Conference":"School",before:String(from),average:to,difference:"Change / game",pct:"% change",utilization:"% of capacity",utilChange:"Capacity change (pp)"};
+  const labels={name:conferences?"Conference":"School",before:String(from),average:to,difference:"Change / game",pct:"% change",utilization:"% of capacity",utilChange:"Capacity change (percentage points)"};
   for(const th of document.querySelectorAll("[data-ranking-column]")){
     const key=th.dataset.rankingColumn;th.hidden=["utilization","utilChange"].includes(key)?!state.mapCapacity||(key==="utilChange"&&level):level&&["before","difference","pct"].includes(key);
     th.querySelector("button > span").textContent=labels[key];
@@ -1359,7 +1359,7 @@ function renderFullRankings(){
   const selectedIndex=conferences||state.schoolId===null?-1:sorted.findIndex(row=>Number(row.school.school_id)===Number(state.schoolId));
   const selected=selectedIndex<0?null:sorted[selectedIndex];
   const rankLabel=$("selectedRankingPosition");
-  const rankBasis={pct:"% growth",difference:"change / game",average:to+" avg.",before:from+" avg.",name:"A–Z",utilization:"% of capacity",utilChange:"capacity change (pp)"}[rankingSort.key]||"";
+  const rankBasis={pct:"% growth",difference:"change / game",average:to+" avg.",before:from+" avg.",name:"A–Z",utilization:"% of capacity",utilChange:"capacity change (percentage points)"}[rankingSort.key]||"";
   rankLabel.textContent=selected?selected.name+" · #"+(selectedIndex+1)+" ("+rankBasis+(rankingSort.desc?"":" ↑")+")":"";
   rankLabel.hidden=!selected;
   if(!details.open){lastRankingScrollKey=null;return;}
@@ -1744,7 +1744,7 @@ function renderConferenceTrend(){
   const compact=narrowMapQuery.matches,w=compact?Math.max(300,svg.node().parentElement.clientWidth):1050,
     h=(compact?230:300)+Math.max(0,series.length-6)*18,margin=compact?{left:37,right:18,top:18,bottom:28}:{left:65,right:38,top:25,bottom:35};
   svg.attr("viewBox","0 0 "+w+" "+h);
-  svg.append("text").attr("class","conference-axis-unit").attr("x",margin.left).attr("y",11).text(useCapacity?"% of nominal capacity":"Average reported attendance / home game");
+  svg.append("text").attr("class","conference-axis-unit").attr("x",margin.left).attr("y",11).text(useCapacity?"% of listed capacity":"Average reported attendance / home game");
   const x=d3.scaleLinear().domain([FIRST_YEAR,LAST_YEAR]).range([margin.left,w-margin.right]);
   const max=d3.max(series.flatMap(s=>s.data.map(d=>d.average).filter(Number.isFinite)))||(useCapacity?100:100000);
   const y=d3.scaleLinear().domain([0,max*1.08]).nice().range([h-margin.bottom,margin.top]);
@@ -1775,9 +1775,9 @@ function renderConferenceTrend(){
     dots.selectAll("circle").data(points.filter(p=>Number.isFinite(p.d?.average)),p=>p.item.name)
       .join("circle").attr("class","chart-hover-point").attr("cx",x(year)).attr("cy",p=>y(p.d.average)).attr("r",5).attr("fill",p=>p.item.color);
     tooltip.replaceChildren();
-    const head=document.createElement("strong");head.textContent=year+(useCapacity?" capacity utilization":" attendance");tooltip.append(head);
+    const head=document.createElement("strong");head.textContent=year+(useCapacity?" capacity filled":" attendance");tooltip.append(head);
     const metric=document.createElement("small");metric.className="tooltip-metric";
-    metric.textContent=useCapacity?"Percent of nominal capacity":"Average reported attendance per home game";tooltip.append(metric);
+    metric.textContent=useCapacity?"Percent of listed capacity":"Average reported attendance per home game";tooltip.append(metric);
     const coverageNotes=[];
     for(const {item,d} of points){
       const row=document.createElement("div");row.className="tooltip-series";
@@ -1869,7 +1869,7 @@ function renderAveragesSummary(levelMode,allPoints) {
     pct.textContent=p.changePct===null?"—":formattedChange(p.changePct,"pct");
     delta.style.color=themeColor(levelMode?"--ink":p.change===null?"--soft":p.change>=0?"--rise":"--fall");
     pct.style.color=themeColor(p.changePct===null?"--soft":p.changePct>=0?"--rise":"--fall");
-    const detail="Game-weighted across "+p.count+" "+(levelMode?"reporting":"comparable")+" schools.";
+    const detail="Each reported game counts equally across "+p.count+" "+(levelMode?"reporting":"comparable")+" schools.";
     from.title=detail+" "+(levelMode?p.toGames:p.fromGames)+" reported home games.";
     to.title=detail+" "+p.toGames+" reported home games.";
     delta.title=levelMode?"Total reported attendance.":"Change in pooled reported attendance per home game.";
@@ -1887,7 +1887,7 @@ function renderAveragesSummary(levelMode,allPoints) {
   // An active attendance range still narrows that population.
   $("keyDistributionScope").textContent=(scope==="All FBS"&&filtered?"Filtered schools":scope+(filtered?" (filtered)":""));
   $("keyPopulationNote").hidden=false;
-  $("keyPopulationNote").textContent=(levelMode?"Reporting schools":"Same schools in both seasons")+" · game-weighted averages"+(state.mapFocus==="conference"&&groupSelected?" · 2026 conference membership":"")+(levelMode?"":" · Up/down counts include changes under 1%.");
+  $("keyPopulationNote").textContent=(levelMode?"Reporting schools":"Same schools in both seasons")+" · each reported game counts equally"+(state.mapFocus==="conference"&&groupSelected?" · 2026 conference membership":"")+(levelMode?"":" · Up/down counts include changes under 1%.");
   $("keyPopulationNote").title=levelMode?"All FBS reporting schools in the selected season, not a fixed cohort.":"Up/down counts use exact direction, not the map’s near-flat band.";
 }
 function renderStats(allPoints) {
@@ -1954,7 +1954,7 @@ function renderStats(allPoints) {
     const ids=currentPoints.map(p=>p.school_id);
     const comparableIds=ids.filter(id=>capacityFor(id,state.target)&&(state.mapCapacity==="level"||capacityFor(id,state.baseline)));
     const after=capacityPool(comparableIds,state.target),before=capacityPool(comparableIds,state.baseline);
-    capacityNote.textContent="Capacity · "+percentCapacity(after.value)+(state.mapCapacity==="change"&&before.value!=null?" ("+ppCapacity(after.value-before.value)+")":"")+" · "+comparableIds.length+"/"+ids.length+" schools with eligible reviewed games"+(state.mapCapacity==="change"?" in both seasons":"")+". Attendance statistics above use their usual scope.";
+    capacityNote.textContent="% of capacity filled · "+percentCapacity(after.value)+(state.mapCapacity==="change"&&before.value!=null?" ("+ppCapacity(after.value-before.value)+")":"")+" · "+comparableIds.length+"/"+ids.length+" schools with eligible reviewed games"+(state.mapCapacity==="change"?" in both seasons":"")+". Attendance statistics above use their usual scope.";
   }
   const takeaway=nationalTakeaway({from:state.baseline,to:state.target,level:levelMode,
     rows:allPoints.filter(p=>levelMode||p.comparison).map(p=>({name:p.school_name,before:p.baseline,after:p.target}))});
@@ -2252,7 +2252,7 @@ function renderTrendChart() {
   capacityControl.hidden=!capacityPoints.some(d=>d.average!==null);
   capacityToggle.onchange=renderTrendChart;
   const showCapacity=!capacityControl.hidden&&capacityToggle.checked;
-  if(showCapacity){const label=document.createElement("span");label.textContent="– – Average nominal capacity (matched archive totals)";key.append(label);}
+  if(showCapacity){const label=document.createElement("span");label.textContent="– – Average listed capacity (matched archive totals)";key.append(label);}
   const ymax=d3.max(showCapacity?[...observed,...capacityPoints.filter(d=>d.average!==null)]:observed,d=>d.average)||80000;
   const y=d3.scaleLinear().domain([0,Math.max(20000,ymax*1.12)]).nice()
     .range([h-margin.bottom,margin.top]);

@@ -33,7 +33,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <script>window.__PUBLIC_ATTENDANCE_BUILD__ = true;</script>
-  <script type="module" src="./app.js?v=4d8697f4ffaf"></script>
+  <script type="module" src="./app.js?v=a36250093489"></script>
 </head>
 <body>
 <a class="skip-link" href="#explore">Skip to attendance trends</a>
@@ -108,13 +108,13 @@
       <button type="button" class="metric-button" data-metric="absolute" aria-pressed="false">Change / game</button>
       <button type="button" class="metric-button" data-metric="attendance" aria-pressed="false">Attendance level</button>
       <button type="button" class="metric-button" data-metric="capacityLevel" aria-pressed="false">% of capacity</button>
-      <button type="button" class="metric-button" data-metric="capacityChange" aria-pressed="false">Capacity Δ</button>
+      <button type="button" class="metric-button" data-metric="capacityChange" aria-pressed="false">Capacity change</button>
     </div>
   </section>
   <p id="mapFocusNote" class="context-note" role="status" hidden></p>
 
   </div>
-      <section class="map-editorial" aria-label="Attendance insights"><div class="national-brief"><p class="brief-label">National attendance</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><p id="comparableDefinition" class="headline-note">Comparable schools have qualifying attendance in both seasons.</p></div><div class="discovery-slot"><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=ad4c462afd68">Discover a crowd trend</button><section id="discovery" aria-label="Attendance discovery" hidden></section></div></section>
+      <section class="map-editorial" aria-label="Attendance insights"><div class="national-brief"><p class="brief-label">National attendance</p><p id="nationalTakeaway" aria-live="polite">Is your school drawing bigger or smaller crowds?</p><p id="comparableDefinition" class="headline-note">Comparable schools have qualifying attendance in both seasons.</p></div><div class="discovery-slot"><button id="discover" type="button" class="text-button" aria-expanded="false" aria-controls="discovery" data-module="./game-attendance.mjs?v=e3ee4c188978">Discover a crowd trend</button><section id="discovery" aria-label="Attendance discovery" hidden></section></div></section>
     </div>
     <aside class="map-sidebar" aria-label="Key attendance statistics">
       <section class="movers-section" id="moversSection" aria-labelledby="moversTitle" aria-busy="true">
@@ -149,7 +149,7 @@
             <div class="stat"><span id="lossStatLabel">DOWN</span><strong id="lossCount">—</strong><small id="lowSchoolName" hidden></small></div>
           </div>
           <div class="key-comparison-footnote">
-            <span id="keyPopulationNote">Same schools in both seasons · game-weighted averages · Up/down counts include changes under 1%.</span>
+            <span id="keyPopulationNote">Same schools in both seasons · each reported game counts equally · Up/down counts include changes under 1%.</span>
             <p id="capacityPopulationNote" class="context-note" hidden></p>
             <section class="school-card key-school-meta" id="selectedSchoolCard" aria-label="Selected school sources and context" hidden>
               <div class="key-source-line">
@@ -197,7 +197,7 @@
       <div class="rankings-toolbar"><label class="field rankings-search-field"><span>Search</span><input type="search" id="rankingsSearch" placeholder="Search schools…" autocomplete="off"></label><button type="button" id="clearRankingsSearch" class="text-button">Clear search</button><span id="rankingsScope" class="rankings-scope"></span></div>
       <div class="rankings-scroll" role="region" tabindex="0" aria-label="Attendance rankings; scroll horizontally to see all columns">
         <table class="rankings-table" aria-label="Sortable attendance rankings">
-          <thead><tr><th scope="col" class="rank-position">#</th><th scope="col" data-ranking-column="name"><button type="button" data-ranking-sort="name"><span>School</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="before"><button type="button" data-ranking-sort="before"><span>2025</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="average"><button type="button" data-ranking-sort="average"><span>2026</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="difference"><button type="button" data-ranking-sort="difference"><span>Change / game</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="pct"><button type="button" data-ranking-sort="pct"><span>% change</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="utilization" hidden><button type="button" data-ranking-sort="utilization"><span>% of capacity</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="utilChange" hidden><button type="button" data-ranking-sort="utilChange"><span>Capacity change (pp)</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th></tr></thead>
+          <thead><tr><th scope="col" class="rank-position">#</th><th scope="col" data-ranking-column="name"><button type="button" data-ranking-sort="name"><span>School</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="before"><button type="button" data-ranking-sort="before"><span>2025</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="average"><button type="button" data-ranking-sort="average"><span>2026</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="difference"><button type="button" data-ranking-sort="difference"><span>Change / game</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="pct"><button type="button" data-ranking-sort="pct"><span>% change</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="utilization" hidden><button type="button" data-ranking-sort="utilization"><span>% of capacity</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th><th scope="col" data-ranking-column="utilChange" hidden><button type="button" data-ranking-sort="utilChange"><span>Capacity change (percentage points)</span><span class="ranking-sort-indicator" aria-hidden="true"></span></button></th></tr></thead>
           <tbody id="rankingsRows"></tbody>
         </table>
       </div>
@@ -300,7 +300,7 @@
           <option value="fixed">Same schools (2026 members)</option>
         </select>
       </label>
-      <label class="subtle-check" id="conferenceCapacityControl"><input type="checkbox" id="conferenceCapacityMetric"><span>Show capacity utilization</span></label>
+      <label class="subtle-check" id="conferenceCapacityControl"><input type="checkbox" id="conferenceCapacityMetric"><span>Show % of capacity filled</span></label>
       <label class="field"><span>Compare conferences</span><select id="conferenceTrendAdd" aria-label="Add conference to trend chart"></select></label>
       <button type="button" class="text-button" id="conferenceTrendReset" aria-label="Reset conferences">Reset</button>
     </div>
